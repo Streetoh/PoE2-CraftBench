@@ -512,32 +512,30 @@
   word-break: break-word;
 }
 
-/* Floating Top Banner Overlay inside AltarStage — never clips or shifts ItemCard! */
+/* Top Banner Region inside AltarStack — always sits cleanly ABOVE ItemCard with zero overlap */
 .bannerOverlay {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(500px, calc(100% - 24px));
-  max-height: 36%;
-  overflow-y: auto;
-  z-index: 15;
+  position: relative;
+  width: min(500px, 100%);
+  flex-shrink: 0;
+  z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   pointer-events: auto;
 }
 
-/* Center Altar & Stack — cleanly centered vertically and horizontally */
+/* Center Altar & Stack — cleanly centered vertically and horizontally, scrolls safely if tall */
 .altarStack {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  justify-content: safe center;
+  gap: 8px;
   width: 100%;
   max-width: 520px;
   max-height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
   padding: 6px 4px;
 }
 
@@ -550,19 +548,21 @@
 
 .vaalOutcomesList {
   margin: 0;
-  padding: 8px 12px 8px 26px;
-  background: rgba(11, 10, 9, 0.88);
-  border: 1px solid #7d2822;
-  font-size: 12px;
-  color: #f0dfd8;
+  padding: 6px 10px 6px 22px;
+  background: rgba(11, 10, 9, 0.92);
+  border: 1px solid #8c2c24;
+  font-size: 11.2px;
+  line-height: 1.3;
+  color: #f4e2dc;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 .vaalOutcomesList li {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
+  align-items: baseline;
+  gap: 8px;
 }
 .unpublishedTag {
   font-style: normal;
@@ -3370,11 +3370,16 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   border-bottom: 1px solid var(--theme-border);
   padding-bottom: 6px;
+  min-height: 28px;
 }
 .comparePaneBadge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 74px;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -3382,21 +3387,64 @@
   padding: 2px 6px;
   background: var(--theme-accent);
   color: var(--theme-on-accent);
+  flex-shrink: 0;
+}
+.comparePaneBadgeBefore {
+  background: rgba(148, 163, 184, 0.22);
+  color: #e2e8f0;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+}
+.comparePaneBadgeAfter {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  border: 1px solid transparent;
+}
+.comparePaneBaseName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .compareStepSub {
   margin-left: auto;
   font-size: 11px;
   color: var(--theme-text-muted);
   font-family: var(--font-mono);
+  white-space: nowrap;
 }
 .compareStatsBar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
+  min-height: 24px;
   font-size: 12px;
   color: var(--card-text);
   padding-bottom: 6px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.compareStatItem {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.compareStatValPos {
+  color: #6ee7b7;
+}
+.compareStatValNeg {
+  color: #fca5a5;
+}
+.compareStatDeltaPos {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #4ade80;
+}
+.compareStatDeltaNeg {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #f87171;
 }
 .compareSectionLabel {
   font-size: 10.5px;
@@ -3415,17 +3463,41 @@
   color: var(--theme-text-muted);
   font-style: italic;
 }
+.compareCurtainEmpty {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
 .compareModRow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 6px 10px;
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.03);
   border-left: 3px solid transparent;
   font-size: 12.5px;
   color: var(--mod-explicit);
+  box-sizing: border-box;
+}
+.compareCurtainModRow {
+  width: 100%;
+}
+.compareCurtainBeforeRemoved {
+  background: rgba(239, 68, 68, 0.14);
+  border-left-color: #f87171;
+  color: #fecaca;
+}
+.compareModGhost {
+  background: rgba(255, 255, 255, 0.015);
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-left: 3px solid rgba(255, 255, 255, 0.12);
+}
+.compareGhostText {
+  font-size: 11.5px;
+  font-style: italic;
+  color: rgba(255, 255, 255, 0.34);
 }
 .compareModAdded {
   background: rgba(34, 197, 94, 0.16);
@@ -3448,14 +3520,21 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 .compareModText {
-  line-height: 1.3;
+  line-height: 20px;
 }
 .compareRerollFrom {
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: #93c5fd;
+}
+.compareRerollInline {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #93c5fd;
+  white-space: nowrap;
 }
 .compareModMeta {
   display: flex;
@@ -3497,29 +3576,69 @@
 }
 .compareCurtainStage {
   position: relative;
-  min-height: 320px;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
   overflow: hidden;
   border: 1px solid var(--theme-border-input);
+  background: #0d0b0a;
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
 }
-.compareCurtainLayerAfter {
-  position: relative;
-  z-index: 1;
+.compareCurtainPane {
+  border: none;
+  min-height: 0;
+  height: 100%;
+  background: #0d0b0a;
 }
 .compareCurtainLayerBefore {
-  position: absolute;
-  inset: 0;
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+.compareCurtainLayerAfter {
+  grid-area: 1 / 1;
+  position: relative;
   z-index: 2;
+  min-width: 0;
   background: #0d0b0a;
+  will-change: clip-path;
 }
 .compareCurtainDivider {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 3px;
+  width: 2px;
+  transform: translateX(-50%);
   background: var(--theme-accent);
-  box-shadow: 0 0 12px var(--theme-accent);
+  box-shadow: 0 0 10px var(--theme-accent);
   z-index: 3;
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.compareCurtainHandle {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: #14110e;
+  border: 2px solid var(--theme-accent);
+  color: var(--theme-accent);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.85), 0 0 10px var(--theme-accent);
+}
+.compareCurtainControls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .compareCurtainSliderRow {
   display: flex;
@@ -3531,6 +3650,50 @@
 .compareCurtainSliderRow input[type='range'] {
   flex: 1;
   accent-color: var(--theme-accent);
+  cursor: pointer;
+}
+.compareCurtainEndLabel {
+  font-weight: 600;
+  color: var(--theme-text);
+  min-width: 56px;
+}
+.compareCurtainEndLabel:last-of-type {
+  text-align: right;
+}
+.compareCurtainPctReadout {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  min-width: 38px;
+  text-align: right;
+  color: var(--theme-accent);
+  font-weight: 700;
+}
+.compareCurtainQuickBtns {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.compareQuickBtn {
+  padding: 4px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--theme-surface-raised);
+  color: var(--theme-text-muted);
+  border: 1px solid var(--theme-border-input);
+  border-radius: var(--theme-radius-sm);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+.compareQuickBtn:hover {
+  border-color: var(--theme-accent);
+  color: var(--theme-text);
+}
+.compareQuickBtnActive {
+  background: var(--theme-accent);
+  border-color: var(--theme-accent);
+  color: var(--theme-on-accent);
+  font-weight: 700;
 }
 
 
@@ -3944,4 +4107,112 @@
   padding: 18px;
   color: var(--theme-text-muted);
   font-size: 12px;
+}
+
+/* ============================================================================
+   Vaal Orb — Corrupted Enchantments Pool & Risk Chip
+   ============================================================================ */
+.poolPreviewBannerVaal {
+  border-color: rgba(224, 69, 58, 0.8) !important;
+  background: linear-gradient(135deg, rgba(92, 16, 14, 0.65), rgba(32, 8, 8, 0.82)) !important;
+  color: #ffdcd8 !important;
+  box-shadow: inset 0 0 14px rgba(224, 69, 58, 0.22);
+}
+
+.vaalCorruptedSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(224, 69, 58, 0.78);
+  border-radius: var(--theme-radius-sm);
+  background: linear-gradient(180deg, rgba(84, 14, 14, 0.42) 0%, rgba(22, 8, 9, 0.74) 100%);
+  box-shadow:
+    inset 0 0 18px rgba(224, 69, 58, 0.16),
+    0 0 12px rgba(224, 69, 58, 0.22);
+}
+
+.vaalCorruptedHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ff8a80;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(224, 69, 58, 0.35);
+}
+
+.vaalCorruptedBadge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: rgba(224, 69, 58, 0.25);
+  border: 1px solid rgba(255, 122, 112, 0.55);
+  color: #ffd6d2;
+}
+
+.vaalCorruptedList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vaalCorruptedRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 7px;
+  background: rgba(12, 6, 7, 0.68);
+  border: 1px solid rgba(224, 69, 58, 0.35);
+  border-left: 2px solid #e0453a;
+  border-radius: 2px;
+  font-size: 11.5px;
+}
+
+.vaalCorruptedText {
+  color: #f8d8d4;
+  line-height: 1.28;
+  min-width: 0;
+}
+
+.vaalCorruptedMeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.vaalCorruptedIlvl {
+  color: #c69c98;
+  white-space: nowrap;
+}
+
+.vaalCorruptedProb {
+  min-width: 40px;
+  text-align: right;
+  color: #ff9c92;
+  font-weight: 700;
+}
+
+.vaalRiskChip {
+  display: inline-block;
+  padding: 1px 5px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: rgba(224, 69, 58, 0.28);
+  border: 1px solid rgba(255, 118, 108, 0.72);
+  color: #ffc8c2;
+  border-radius: 2px;
+  white-space: nowrap;
 }

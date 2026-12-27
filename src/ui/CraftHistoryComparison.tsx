@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useT } from '../i18n/useT';
 import type {
+  AffixSide,
   AugmentMeta,
   BaseItem,
   ClassData,
@@ -10,7 +11,12 @@ import type {
 } from '../lib/data/types';
 import { renderModLinesWithRanges } from '../lib/i18n-data/render';
 import { useBench } from '../store/useBench';
-import { computeItemDiff, type ModDiffEntry } from '../features/comparison/diffItems';
+import {
+  buildAlignedCurtainRows,
+  computeItemDiff,
+  type AlignedCurtainRow,
+  type ModDiffEntry,
+} from '../features/comparison/diffItems';
 import styles from './ui.module.css';
 
 interface CraftHistoryComparisonProps {
@@ -23,6 +29,37 @@ interface CraftHistoryComparisonProps {
 }
 
 type ViewMode = 'side-by-side' | 'curtain';
+
+interface HeaderStatCell {
+  key: string;
+  label: string;
+  beforeVal: number;
+  afterVal: number;
+  beforeText: string;
+  afterText: string;
+  deltaText: string | null;
+  deltaDir: 'pos' | 'neg' | 'none';
+}
+
+function formatCompactDelta(before: number, after: number, isPercentUnit = false): {
+  deltaText: string | null;
+  deltaDir: 'pos' | 'neg' | 'none';
+} {
+  const diff = Number((after - before).toFixed(2));
+  if (diff === 0) return { deltaText: null, deltaDir: 'none' };
+  const dir: 'pos' | 'neg' = diff > 0 ? 'pos' : 'neg';
+  const sign = diff > 0 ? '+' : '';
+  if (isPercentUnit) {
+    return { deltaText: `${sign}${diff}%`, deltaDir: dir };
+  }
+  if (before > 0) {
+    const pct = Math.round(((after - before) / before) * 100);
+    if (pct !== 0) {
+      return { deltaText: `${pct > 0 ? '+' : ''}${pct}%`, deltaDir: dir };
+    }
+  }
+  return { deltaText: `${sign}${diff}`, deltaDir: dir };
+}
 
 export function CraftHistoryComparison({
   open,
@@ -41,6 +78,9 @@ export function CraftHistoryComparison({
   const [curtainPct, setCurtainPct] = useState(50);
   const [beforeIdx, setBeforeIdx] = useState(0);
   const [afterIdx, setAfterIdx] = useState(0);
+
+  const curtainStageRef = useRef<HTMLDivElement | null>(null);
+  const draggingRef = useRef(false);
 
   // Sync default indices whenever opened or cursor moves
   useEffect(() => {
@@ -62,6 +102,42 @@ export function CraftHistoryComparison({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+
+  const updatePctFromClientX = useCallback((clientX: number) => {
+    const el = curtainStageRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const raw = ((clientX - rect.left) / rect.width) * 100;
+    const clamped = Math.max(0, Math.min(100, raw));
+    const snapped = Math.round(clamped * 2) / 2;
+    setCurtainPct(snapped);
+  }, []);
+
+  const handleCurtainPointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      draggingRef.current = true;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      updatePctFromClientX(e.clientX);
+    },
+    [updatePctFromClientX],
+  );
+
+  const handleCurtainPointerMove = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (!draggingRef.current) return;
+      updatePctFromClientX(e.clientX);
+    },
+    [updatePctFromClientX],
+  );
+
+  const handleCurtainPointerUp = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
+    if (!draggingRef.current) return;
+    draggingRef.current = false;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  }, []);
 
   const allMods = useMemo(
     () => ({
@@ -98,13 +174,24 @@ export function CraftHistoryComparison({
     return computeItemDiff(beforeItem, afterItem, base, classData.mods, allMods, augmentsById);
   }, [beforeItem, afterItem, base, classData, allMods, augmentsById]);
 
+  const alignedPrefixes = useMemo(
+    () => (diff ? buildAlignedCurtainRows(diff.prefixes, 'prefix') : []),
+    [diff],
+  );
+  const alignedSuffixes = useMemo(
+    () => (diff ? buildAlignedCurtainRows(diff.suffixes, 'suffix') : []),
+    [diff],
+  );
+
   if (!open || !diff || !beforeItem || !afterItem || !base || !classData) return null;
 
-  const fmtRoll = (modId: string, values: number[]) => {
+  const getModLines = (modId: string, values: number[]): string[] => {
     const def = allMods[modId];
-    if (!def) return modId;
-    return renderModLinesWithRanges({ values }, def, dataLang, statsIndex).join(' / ');
+    if (!def) return [modId];
+    return renderModLinesWithRanges({ values }, def, dataLang, statsIndex);
   };
+
+  const fmtRoll = (modId: string, values: number[]) => getModLines(modId, values).join(' / ');
 
   const stepLabel = (idx: number) => {
     const entry = historyEntries[idx];
@@ -113,7 +200,76 @@ export function CraftHistoryComparison({
     return `${t('compare.stepLabel', { step })}${tag ? ` · ${tag}` : ''}`;
   };
 
-  const renderModColumn = (side: 'before' | 'after', entries: ModDiffEntry[]) => {
+  const headerStats: HeaderStatCell[] = [];
+  const pushStatCell = (
+    key: string,
+    label: string,
+    bVal: number | undefined,
+    aVal: number | undefined,
+    isPercent = false,
+    prefixPlus = false,
+  ) => {
+    if ((bVal ?? 0) === 0 && (aVal ?? 0) === 0 && key !== 'quality') return;
+    const bv = bVal ?? 0;
+    const av = aVal ?? 0;
+    const { deltaText, deltaDir } = formatCompactDelta(bv, av, isPercent);
+    const fmt = (v: number) => `${prefixPlus ? '+' : ''}${v}${isPercent ? '%' : ''}`;
+    headerStats.push({
+      key,
+      label,
+      beforeVal: bv,
+      afterVal: av,
+      beforeText: fmt(bv),
+      afterText: fmt(av),
+      deltaText,
+      deltaDir,
+    });
+  };
+
+  pushStatCell('dps', t('card.dps'), diff.beforeStats.totalDps, diff.afterStats.totalDps);
+  pushStatCell('armour', t('card.armour'), diff.beforeStats.armour?.value, diff.afterStats.armour?.value);
+  pushStatCell('evasion', t('card.evasion'), diff.beforeStats.evasion?.value, diff.afterStats.evasion?.value);
+  pushStatCell(
+    'energyShield',
+    t('card.energyShield'),
+    diff.beforeStats.energyShield?.value,
+    diff.afterStats.energyShield?.value,
+  );
+  pushStatCell('ward', t('card.ward'), diff.beforeStats.ward?.value, diff.afterStats.ward?.value);
+  pushStatCell('quality', t('card.quality'), beforeItem.quality, afterItem.quality, true, true);
+
+  const renderStatsBar = (side: 'before' | 'after') => (
+    <div className={styles.compareStatsBar} data-compare-stats={side}>
+      {headerStats.map((cell) => {
+        const valText = side === 'before' ? cell.beforeText : cell.afterText;
+        const showDelta = side === 'after' && cell.deltaText !== null;
+        const valCls =
+          side === 'after' && cell.deltaDir === 'pos'
+            ? styles.compareStatValPos
+            : side === 'after' && cell.deltaDir === 'neg'
+            ? styles.compareStatValNeg
+            : undefined;
+        return (
+          <span key={cell.key} className={styles.compareStatItem}>
+            {cell.label}: <strong className={valCls}>{valText}</strong>
+            {showDelta && (
+              <span
+                className={
+                  cell.deltaDir === 'pos'
+                    ? styles.compareStatDeltaPos
+                    : styles.compareStatDeltaNeg
+                }
+              >
+                {cell.deltaText}
+              </span>
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+
+  const renderSideBySideModColumn = (side: 'before' | 'after', entries: ModDiffEntry[]) => {
     const visible =
       side === 'before'
         ? entries.filter((e) => e.status !== 'added')
@@ -161,39 +317,168 @@ export function CraftHistoryComparison({
     });
   };
 
-  const renderPane = (side: 'before' | 'after') => {
+  const renderCurtainModColumn = (
+    side: 'before' | 'after',
+    affixSide: AffixSide,
+    rows: AlignedCurtainRow[],
+  ) => {
+    if (rows.length === 0) {
+      return (
+        <div className={`${styles.compareEmptyMods} ${styles.compareCurtainEmpty}`}>
+          {t('compare.noMods')}
+        </div>
+      );
+    }
+
+    const emptyLabel = affixSide === 'prefix' ? t('compare.emptyPrefix') : t('compare.emptySuffix');
+
+    return rows.map((row, rowIndex) => {
+      const beforeLines =
+        row.before && row.before.beforeRoll
+          ? getModLines(row.before.modId, row.before.beforeRoll.values)
+          : [];
+      const afterLines =
+        row.after && row.after.afterRoll
+          ? getModLines(row.after.modId, row.after.afterRoll.values)
+          : [];
+      const maxLines = Math.max(1, beforeLines.length, afterLines.length);
+      const syncedMinHeight = maxLines * 20 + 16;
+
+      const entry = side === 'before' ? row.before : row.after;
+      const roll = side === 'before' ? entry?.beforeRoll : entry?.afterRoll;
+      const lines = side === 'before' ? beforeLines : afterLines;
+
+      if (!entry || !roll) {
+        return (
+          <div
+            key={`${side}-${row.key}`}
+            className={`${styles.compareModRow} ${styles.compareModGhost}`}
+            style={{ minHeight: `${syncedMinHeight}px` }}
+            data-curtain-row={`${affixSide}-${rowIndex}`}
+            data-diff-status="empty"
+          >
+            <div className={styles.compareModMain}>
+              <span className={styles.compareGhostText}>{emptyLabel}</span>
+            </div>
+          </div>
+        );
+      }
+
+      const isBeforeReplacedOrRemoved =
+        side === 'before' && (row.kind === 'replaced' || row.kind === 'removed');
+      const isAfterReplacedOrAdded =
+        side === 'after' && (row.kind === 'replaced' || row.kind === 'added');
+      const isRerolledAfter = side === 'after' && row.kind === 'rerolled';
+
+      const rowCls = [
+        styles.compareModRow,
+        styles.compareCurtainModRow,
+        isBeforeReplacedOrRemoved ? styles.compareCurtainBeforeRemoved : '',
+        isAfterReplacedOrAdded ? styles.compareModAdded : '',
+        isRerolledAfter ? styles.compareModRerolled : '',
+      ]
+        .filter(Boolean)
+        .join(' ');
+
+      return (
+        <div
+          key={`${side}-${row.key}`}
+          className={rowCls}
+          style={{ minHeight: `${syncedMinHeight}px` }}
+          data-curtain-row={`${affixSide}-${rowIndex}`}
+          data-diff-status={row.kind}
+        >
+          <div className={styles.compareModMain}>
+            {lines.map((line, li) => (
+              <span key={li} className={styles.compareModText}>
+                {line}
+              </span>
+            ))}
+          </div>
+          <div className={styles.compareModMeta}>
+            {isRerolledAfter && entry.beforeRoll && (
+              <span className={styles.compareRerollInline}>
+                ({entry.beforeRoll.values.join('/')}→{roll.values.join('/')})
+              </span>
+            )}
+            {entry.tier !== undefined && <span className={styles.compareTier}>T{entry.tier}</span>}
+            {isBeforeReplacedOrRemoved && (
+              <span className={styles.compareChipRemoved}>{t('compare.modRemoved')}</span>
+            )}
+            {isAfterReplacedOrAdded && (
+              <span className={styles.compareChipAdded}>{t('compare.modAdded')}</span>
+            )}
+            {isRerolledAfter && (
+              <span className={styles.compareChipRerolled}>{t('compare.modRerolled')}</span>
+            )}
+          </div>
+        </div>
+      );
+    });
+  };
+
+  const renderSideBySidePane = (side: 'before' | 'after') => {
     const it = side === 'before' ? beforeItem : afterItem;
-    const stats = side === 'before' ? diff.beforeStats : diff.afterStats;
     const idx = side === 'before' ? beforeIdx : afterIdx;
 
     return (
       <div className={styles.comparePane} data-compare-pane={side}>
         <div className={styles.comparePaneHeader}>
-          <span className={styles.comparePaneBadge}>
+          <span
+            className={`${styles.comparePaneBadge} ${
+              side === 'before' ? styles.comparePaneBadgeBefore : styles.comparePaneBadgeAfter
+            }`}
+          >
             {side === 'before' ? t('compare.before') : t('compare.after')}
           </span>
-          <strong>{base.name[dataLang]}</strong>
+          <strong className={styles.comparePaneBaseName}>{base.name[dataLang]}</strong>
           <span className={styles.compareStepSub}>
             {t(`card.rarity.${it.rarity}`)} · {stepLabel(idx)}
           </span>
         </div>
 
-        <div className={styles.compareStatsBar}>
-          {stats.totalDps !== undefined && stats.totalDps > 0 && (
-            <span>{t('card.dps')}: <strong>{stats.totalDps}</strong></span>
-          )}
-          {stats.armour && <span>{t('card.armour')}: <strong>{stats.armour.value}</strong></span>}
-          {stats.evasion && <span>{t('card.evasion')}: <strong>{stats.evasion.value}</strong></span>}
-          {stats.energyShield && <span>{t('card.energyShield')}: <strong>{stats.energyShield.value}</strong></span>}
-          {stats.ward && <span>{t('card.ward')}: <strong>{stats.ward.value}</strong></span>}
-          <span>{t('card.quality')}: <strong>+{it.quality}%</strong></span>
-        </div>
+        {renderStatsBar(side)}
 
         <div className={styles.compareSectionLabel}>{t('card.prefixes')}</div>
-        <div className={styles.compareModList}>{renderModColumn(side, diff.prefixes)}</div>
+        <div className={styles.compareModList}>{renderSideBySideModColumn(side, diff.prefixes)}</div>
 
         <div className={styles.compareSectionLabel}>{t('card.suffixes')}</div>
-        <div className={styles.compareModList}>{renderModColumn(side, diff.suffixes)}</div>
+        <div className={styles.compareModList}>{renderSideBySideModColumn(side, diff.suffixes)}</div>
+      </div>
+    );
+  };
+
+  const renderCurtainPane = (side: 'before' | 'after') => {
+    const it = side === 'before' ? beforeItem : afterItem;
+    const idx = side === 'before' ? beforeIdx : afterIdx;
+
+    return (
+      <div className={`${styles.comparePane} ${styles.compareCurtainPane}`} data-compare-pane={side}>
+        <div className={styles.comparePaneHeader}>
+          <span
+            className={`${styles.comparePaneBadge} ${
+              side === 'before' ? styles.comparePaneBadgeBefore : styles.comparePaneBadgeAfter
+            }`}
+          >
+            {side === 'before' ? t('compare.before') : t('compare.after')}
+          </span>
+          <strong className={styles.comparePaneBaseName}>{base.name[dataLang]}</strong>
+          <span className={styles.compareStepSub}>
+            {t(`card.rarity.${it.rarity}`)} · {stepLabel(idx)}
+          </span>
+        </div>
+
+        {renderStatsBar(side)}
+
+        <div className={styles.compareSectionLabel}>{t('card.prefixes')}</div>
+        <div className={styles.compareModList}>
+          {renderCurtainModColumn(side, 'prefix', alignedPrefixes)}
+        </div>
+
+        <div className={styles.compareSectionLabel}>{t('card.suffixes')}</div>
+        <div className={styles.compareModList}>
+          {renderCurtainModColumn(side, 'suffix', alignedSuffixes)}
+        </div>
       </div>
     );
   };
@@ -211,6 +496,8 @@ export function CraftHistoryComparison({
       : diff.verdict === 'loss'
       ? t('compare.powerLoss')
       : t('compare.powerNeutral');
+
+  const showDivider = curtainPct > 0 && curtainPct < 100;
 
   return (
     <div className={styles.modalBackdrop} onClick={onClose} role="presentation">
@@ -325,37 +612,97 @@ export function CraftHistoryComparison({
         {/* Comparison Viewport */}
         {mode === 'side-by-side' ? (
           <div className={styles.compareSideGrid}>
-            {renderPane('before')}
-            {renderPane('after')}
+            {renderSideBySidePane('before')}
+            {renderSideBySidePane('after')}
           </div>
         ) : (
           <div className={styles.compareCurtainWrap}>
-            <div className={styles.compareCurtainStage}>
-              <div className={styles.compareCurtainLayerAfter}>{renderPane('after')}</div>
-              <div
-                className={styles.compareCurtainLayerBefore}
-                style={{ clipPath: `inset(0 ${100 - curtainPct}% 0 0)` }}
-              >
-                {renderPane('before')}
+            <div
+              ref={curtainStageRef}
+              className={styles.compareCurtainStage}
+              data-curtain-stage="true"
+              data-curtain-pct={curtainPct}
+              onPointerDown={handleCurtainPointerDown}
+              onPointerMove={handleCurtainPointerMove}
+              onPointerUp={handleCurtainPointerUp}
+              onPointerCancel={handleCurtainPointerUp}
+              style={{ ['--reveal' as string]: `${curtainPct}%` }}
+            >
+              {/* Base layer: Before (100% visible at 0%) */}
+              <div className={styles.compareCurtainLayerBefore} data-curtain-layer="before">
+                {renderCurtainPane('before')}
               </div>
+
+              {/* Top layer: After (revealed progressively left-to-right from 0% to 100%) */}
               <div
-                className={styles.compareCurtainDivider}
-                style={{ left: `${curtainPct}%` }}
-                aria-hidden="true"
-              />
+                className={styles.compareCurtainLayerAfter}
+                data-curtain-layer="after"
+                style={{ clipPath: `inset(0 calc(100% - var(--reveal)) 0 0)` }}
+              >
+                {renderCurtainPane('after')}
+              </div>
+
+              {showDivider && (
+                <div
+                  className={styles.compareCurtainDivider}
+                  data-curtain-divider="true"
+                  style={{ left: `${curtainPct}%` }}
+                  aria-hidden="true"
+                >
+                  <div
+                    className={styles.compareCurtainHandle}
+                    data-curtain-handle="true"
+                    title={t('compare.dragHandle')}
+                  >
+                    ⇄
+                  </div>
+                </div>
+              )}
             </div>
-            <label className={styles.compareCurtainSliderRow}>
-              <span>{t('compare.before')}</span>
-              <input
-                type="range"
-                min={5}
-                max={95}
-                value={curtainPct}
-                onChange={(e) => setCurtainPct(Number(e.target.value))}
-                aria-label={t('compare.sliderHint')}
-              />
-              <span>{t('compare.after')}</span>
-            </label>
+
+            <div className={styles.compareCurtainControls}>
+              <label className={styles.compareCurtainSliderRow}>
+                <span className={styles.compareCurtainEndLabel}>{t('compare.before')}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={0.5}
+                  value={curtainPct}
+                  onChange={(e) => setCurtainPct(Number(e.target.value))}
+                  aria-label={t('compare.sliderHint')}
+                />
+                <span className={styles.compareCurtainEndLabel}>{t('compare.after')}</span>
+                <span className={styles.compareCurtainPctReadout}>{Math.round(curtainPct)}%</span>
+              </label>
+
+              <div className={styles.compareCurtainQuickBtns}>
+                <button
+                  type="button"
+                  data-curtain-jump="0"
+                  className={`${styles.compareQuickBtn} ${curtainPct === 0 ? styles.compareQuickBtnActive : ''}`}
+                  onClick={() => setCurtainPct(0)}
+                >
+                  {t('compare.jumpBefore')}
+                </button>
+                <button
+                  type="button"
+                  data-curtain-jump="50"
+                  className={`${styles.compareQuickBtn} ${curtainPct === 50 ? styles.compareQuickBtnActive : ''}`}
+                  onClick={() => setCurtainPct(50)}
+                >
+                  {t('compare.jumpMid')}
+                </button>
+                <button
+                  type="button"
+                  data-curtain-jump="100"
+                  className={`${styles.compareQuickBtn} ${curtainPct === 100 ? styles.compareQuickBtnActive : ''}`}
+                  onClick={() => setCurtainPct(100)}
+                >
+                  {t('compare.jumpAfter')}
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>

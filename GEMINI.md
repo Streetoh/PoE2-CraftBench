@@ -58,3 +58,4 @@ Path of Exile 2 Crafting App/
    - Alchemy: Normal o Magic (en Magic elimina los mods existentes y genera 4).
    - Sockets por clase: 0 (Ring, Amulet, Belt, Quiver, Jewel), 2 (Body Armour, armas 2M), 1 (resto de armaduras, escudos, foco, armas 1M).
 6. **Puerto reservado:** Nunca usar el puerto `3847` (reservado para MediaVault Aux).
+7. **Sincronización automática de `github/` (sin publicar):** Tras cada cambio verificado en el proyecto, sincronizar siempre `src/`, `public/`, `docs/`, `scripts/` y los archivos raíz (`GEMINI.md`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`) dentro de `github/`, preservando intactos `github/.git/`, `github/.github/`, `github/README.md`, `github/.gitignore` y `github/.gitattributes`. Nunca hacer `git push` ni publicar: el usuario hace el publish manualmente.

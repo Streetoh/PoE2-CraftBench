@@ -74,19 +74,53 @@ export const SOCKETS_BY_CLASS: Record<string, number> = {
   sceptre: 1,
 };
 
+export const VAAL_EXCEED_QUALITY_CLASSES = new Set(['wand', 'staff', 'sceptre']);
+
+export const VAAL_EXCEED_SOCKET_CLASSES = new Set([
+  'body-armour',
+  'helmet',
+  'gloves',
+  'boots',
+  'tower-shield',
+  'targe',
+  'crest-shield',
+  'buckler',
+  'focus',
+  'one-hand-sword',
+  'one-hand-axe',
+  'one-hand-mace',
+  'spear',
+  'claw',
+  'dagger',
+  'flail',
+  'two-hand-sword',
+  'two-hand-axe',
+  'two-hand-mace',
+  'warstaff',
+  'bow',
+  'crossbow',
+  'talisman',
+]);
+
 export interface VaalOutcomeSpec {
-  id: 'nothing' | 'implicit' | 'reroll';
-  labelKey: 'risk.vaal.outcome.nothing' | 'risk.vaal.outcome.implicit' | 'risk.vaal.outcome.reroll';
+  id: 'nothing' | 'implicit' | 'reroll' | 'exceed';
+  labelKey:
+    | 'risk.vaal.outcome.nothing'
+    | 'risk.vaal.outcome.implicit'
+    | 'risk.vaal.outcome.reroll'
+    | 'risk.vaal.outcome.exceed';
   probabilityPublished: false;
 }
 
 /**
+ * 4 real PoE 2 Vaal Orb outcomes on Magic/Rare equipment (Omen of Corruption removes 'nothing').
  * Issue #1: NEVER invent Vaal Orb percentages. Show "probability unpublished".
  */
 export const VAAL_OUTCOMES: readonly VaalOutcomeSpec[] = [
   { id: 'nothing', labelKey: 'risk.vaal.outcome.nothing', probabilityPublished: false },
   { id: 'implicit', labelKey: 'risk.vaal.outcome.implicit', probabilityPublished: false },
   { id: 'reroll', labelKey: 'risk.vaal.outcome.reroll', probabilityPublished: false },
+  { id: 'exceed', labelKey: 'risk.vaal.outcome.exceed', probabilityPublished: false },
 ];
 
 export function isAddOrb(key: CurrencyKey): boolean {

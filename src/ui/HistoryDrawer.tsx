@@ -344,6 +344,10 @@ export function HistoryDrawer({
                                 ? t('history.vaalImplicit')
                                 : entry.corruptedOutcome === 'reroll'
                                 ? t('history.vaalReroll')
+                                : entry.corruptedOutcome === 'exceed-socket'
+                                ? t('history.vaalExceedSocket')
+                                : entry.corruptedOutcome === 'exceed-quality'
+                                ? t('history.vaalExceedQuality')
                                 : t('history.vaalNothing')}
                             </div>
                           )}

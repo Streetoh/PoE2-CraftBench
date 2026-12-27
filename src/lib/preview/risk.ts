@@ -8,7 +8,13 @@ import type {
   OmenKey,
   ReasonKey,
 } from '../data/types';
-import { CURRENCY_MIN_MOD_LEVEL, VAAL_OUTCOMES, type VaalOutcomeSpec } from '../engine/currency-rules';
+import {
+  CURRENCY_MIN_MOD_LEVEL,
+  VAAL_EXCEED_QUALITY_CLASSES,
+  VAAL_EXCEED_SOCKET_CLASSES,
+  VAAL_OUTCOMES,
+  type VaalOutcomeSpec,
+} from '../engine/currency-rules';
 import { canApply, getAllExplicitRolls, hasMutableRange, type CraftContext } from '../engine/currency';
 import {
   collectItemExplicitModTags,
@@ -22,10 +28,16 @@ import {
 import { canApplyEssence } from '../engine/essences';
 import { canApplyQualityCurrency, canSocketAugment } from '../engine/augments-quality';
 import { canApplyBone, canApplyConquerorItem } from '../engine/leagues';
-import { computeModPool, type EligiblePoolResult } from '../engine/pool';
+import {
+  computeCorruptedPool,
+  computeModPool,
+  type CorruptedPoolResult,
+  type EligiblePoolResult,
+} from '../engine/pool';
 
 export type LinePreview =
   | { kind: 'remove'; p: number; guaranteed?: boolean; whittlingTie?: boolean }
+  | { kind: 'vaal-risk' }
   | { kind: 'protected'; byOmen?: boolean }
   | { kind: 'reroll'; pChange: number }
   | { kind: 'fracture'; p: number }
@@ -59,10 +71,16 @@ export interface Preview {
   implicitLines?: Record<string, LinePreview>;
   openSlots: OpenSlotPreview[];
   pool?: EligiblePoolResult;
+  corruptedPool?: CorruptedPoolResult;
   favorites: FavoriteRisk[];
-  terminal?: { outcomes: readonly VaalOutcomeSpec[]; noNothing?: boolean };
+  terminal?: {
+    outcomes: readonly VaalOutcomeSpec[];
+    noNothing?: boolean;
+    exceedMode?: 'socket' | 'quality' | 'none';
+  };
   alchemyFromMagic?: boolean;
   chaosFullAffixNote?: boolean;
+  vaalFullAffixNote?: boolean;
   minModLevel?: number;
   activeOmensApplied?: OmenKey[];
   ghostMod?: GhostModPreview;
@@ -360,22 +378,59 @@ export function previewCurrency(item: Item, currencyKey: CurrencyKey, ctx: Craft
 
     case 'vaal': {
       const noNothing = activeOmens.includes('corruption');
-      const outcomes = noNothing ? VAAL_OUTCOMES.filter((o) => o.id !== 'nothing') : VAAL_OUTCOMES;
+      const canExceedSocket = VAAL_EXCEED_SOCKET_CLASSES.has(ctx.base.classSlug);
+      const canExceedQuality = VAAL_EXCEED_QUALITY_CLASSES.has(ctx.base.classSlug);
+      const exceedMode: 'socket' | 'quality' | 'none' = canExceedSocket
+        ? 'socket'
+        : canExceedQuality
+        ? 'quality'
+        : 'none';
+
+      const outcomes = VAAL_OUTCOMES.filter((o) => {
+        if (noNothing && o.id === 'nothing') return false;
+        if (o.id === 'exceed' && exceedMode === 'none') return false;
+        return true;
+      });
+
+      const removableSides = {
+        prefix: item.prefixes.some((r) => !r.fractured),
+        suffix: item.suffixes.some((r) => !r.fractured),
+      };
+
       for (const e of explicits) {
         if (e.roll.fractured) {
           lines[e.roll.uid] = { kind: 'protected' };
-        } else if (e.roll.favorite) {
-          favorites.push({ uid: e.roll.uid, modId: e.roll.modId, pLoseOrAlter: 'unknown' });
+        } else {
+          lines[e.roll.uid] = { kind: 'vaal-risk' };
+          if (e.roll.favorite) {
+            favorites.push({ uid: e.roll.uid, modId: e.roll.modId, pLoseOrAlter: 'unknown' });
+          }
         }
       }
+
+      const corruptedPool = computeCorruptedPool(item, ctx.base, ctx.corruptedMods, ctx.weightMode);
+      pool = computeModPool(item, ctx.base, ctx.mods, {
+        minModLevel: 0,
+        weightMode: ctx.weightMode,
+        allowFullSideIfRemovable: true,
+        removableSides,
+        capMode: item.rarity === 'magic' ? 'magic' : 'rare',
+      });
+      const isFull =
+        item.prefixes.length >= item.affixLimits.prefix &&
+        item.suffixes.length >= item.affixLimits.suffix;
+
       return {
         legal: true,
         currencyKey,
         tool,
         lines,
         openSlots: [],
+        pool,
+        corruptedPool,
         favorites,
-        terminal: { outcomes, noNothing },
+        vaalFullAffixNote: isFull && (removableSides.prefix || removableSides.suffix),
+        terminal: { outcomes, noNothing, exceedMode },
         activeOmensApplied: relevantOmens,
       };
     }

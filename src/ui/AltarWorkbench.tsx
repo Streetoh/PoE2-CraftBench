@@ -170,6 +170,18 @@ export function AltarWorkbench({
             detail: t('log.corrupted.reroll', { count: entry.removed.length }),
           });
         }
+        if (entry.corruptedOutcome === 'exceed-socket') {
+          return t('log.applied', {
+            orb: orbName,
+            detail: t('log.corrupted.exceedSocket'),
+          });
+        }
+        if (entry.corruptedOutcome === 'exceed-quality') {
+          return t('log.applied', {
+            orb: orbName,
+            detail: t('log.corrupted.exceedQuality', { quality: entry.qualityValue ?? 0 }),
+          });
+        }
         return t('log.applied', { orb: orbName, detail: t('log.corrupted.nothing') });
       }
       if (entry.currencyKey === 'mirror') {
@@ -270,101 +282,109 @@ export function AltarWorkbench({
 
   return (
     <main className={styles.centerCol}>
-      {hasBanners && (
-        <div className={styles.bannerOverlay}>
-          {activeOmens.length > 0 && (
-            <div className={styles.activeOmensStrip}>
-              {activeOmens.map((ok) => {
-                const om = phase2?.omens.find((o) => o.key === ok);
-                const pinned = pinnedOmens.includes(ok);
-                return (
-                  <button
-                    key={ok}
-                    type="button"
-                    className={`${styles.activeOmenBadge} ${pinned ? styles.activeOmenPinned : ''}`}
-                    title={`${om?.name[dataLang] ?? ok}\n${om?.description[dataLang] ?? ''}`}
-                    onClick={() => toggleOmen(ok)}
-                  >
-                    {om?.icon && (
-                      <ItemSprite icon={om.icon} remoteIcon={om.remoteIcon} alt="" className={styles.miniOmenIcon} />
-                    )}
-                    <span>{om?.name[dataLang].replace(/^Omen of (the )?/i, '') ?? ok}</span>
-                    {pinned && <span aria-hidden="true">📌</span>}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {item?.pendingDesecration && (
-            <div className={styles.wellPendingBanner}>
-              <span>{t('well.pendingBanner')}</span>
-              <button type="button" className={styles.primaryBtn} onClick={() => setWellOfSoulsOpen(true)}>
-                {t('well.openBtn')}
-              </button>
-            </div>
-          )}
-
-          {preview && !preview.legal && preview.reason && (
-            <div className={styles.bannerSlot}>
-              <DangerBanner tone="illegal" message={t(preview.reason)} />
-            </div>
-          )}
-
-          {favBanner && (
-            <div className={styles.bannerSlot}>
-              <DangerBanner
-                tone="favorite-risk"
-                message={favBanner.message}
-                probability={favBanner.pct}
-              />
-            </div>
-          )}
-
-          {!favBanner && actionRisk && actionRisk.summaryKey && !preview?.terminal && !preview?.alchemyFromMagic && (
-            <div className={styles.bannerSlot} data-action-risk-banner="true">
-              <DangerBanner
-                tone={actionRisk.severity === 'reroll' ? 'favorite-risk' : 'favorite-risk'}
-                message={t(actionRisk.summaryKey, actionRisk.summaryParams)}
-                probability={
-                  actionRisk.maxProbability === 'unknown'
-                    ? t('risk.vaal.unpublished')
-                    : typeof actionRisk.maxProbability === 'number' && actionRisk.maxProbability > 0
-                    ? fmtPct(actionRisk.maxProbability, '')
-                    : undefined
-                }
-              />
-            </div>
-          )}
-
-          {preview?.legal && preview.alchemyFromMagic && (
-            <div className={styles.bannerSlot}>
-              <DangerBanner tone="favorite-risk" message={t('risk.alchemy.magicWarn')} probability="100%" />
-            </div>
-          )}
-
-          {preview?.legal && preview.terminal && (
-            <div className={styles.bannerSlot}>
-              <DangerBanner
-                tone="terminal"
-                message={t('risk.vaal.title')}
-                probability={t('risk.vaal.unpublished')}
-              />
-              <ul className={styles.vaalOutcomesList}>
-                {preview.terminal.outcomes.map((o) => (
-                  <li key={o.id}>
-                    <span>{t(o.labelKey)}</span>
-                    <em className={styles.unpublishedTag}>{t('risk.vaal.unpublished')}</em>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
-
       <AltarStage state={stageState} reduced={reduced}>
         <div className={styles.altarStack}>
+          {hasBanners && (
+            <div className={styles.bannerOverlay} data-altar-banners="true">
+              {activeOmens.length > 0 && (
+                <div className={styles.activeOmensStrip}>
+                  {activeOmens.map((ok) => {
+                    const om = phase2?.omens.find((o) => o.key === ok);
+                    const pinned = pinnedOmens.includes(ok);
+                    return (
+                      <button
+                        key={ok}
+                        type="button"
+                        className={`${styles.activeOmenBadge} ${pinned ? styles.activeOmenPinned : ''}`}
+                        title={`${om?.name[dataLang] ?? ok}\n${om?.description[dataLang] ?? ''}`}
+                        onClick={() => toggleOmen(ok)}
+                      >
+                        {om?.icon && (
+                          <ItemSprite icon={om.icon} remoteIcon={om.remoteIcon} alt="" className={styles.miniOmenIcon} />
+                        )}
+                        <span>{om?.name[dataLang].replace(/^Omen of (the )?/i, '') ?? ok}</span>
+                        {pinned && <span aria-hidden="true">📌</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {item?.pendingDesecration && (
+                <div className={styles.wellPendingBanner}>
+                  <span>{t('well.pendingBanner')}</span>
+                  <button type="button" className={styles.primaryBtn} onClick={() => setWellOfSoulsOpen(true)}>
+                    {t('well.openBtn')}
+                  </button>
+                </div>
+              )}
+
+              {preview && !preview.legal && preview.reason && (
+                <div className={styles.bannerSlot}>
+                  <DangerBanner tone="illegal" message={t(preview.reason)} />
+                </div>
+              )}
+
+              {favBanner && (
+                <div className={styles.bannerSlot}>
+                  <DangerBanner
+                    tone="favorite-risk"
+                    message={favBanner.message}
+                    probability={favBanner.pct}
+                  />
+                </div>
+              )}
+
+              {!favBanner && actionRisk && actionRisk.summaryKey && !preview?.terminal && !preview?.alchemyFromMagic && (
+                <div className={styles.bannerSlot} data-action-risk-banner="true">
+                  <DangerBanner
+                    tone="favorite-risk"
+                    message={t(actionRisk.summaryKey, actionRisk.summaryParams)}
+                    probability={
+                      actionRisk.maxProbability === 'unknown'
+                        ? t('risk.vaal.unpublished')
+                        : typeof actionRisk.maxProbability === 'number' && actionRisk.maxProbability > 0
+                        ? fmtPct(actionRisk.maxProbability, '')
+                        : undefined
+                    }
+                  />
+                </div>
+              )}
+
+              {preview?.legal && preview.alchemyFromMagic && (
+                <div className={styles.bannerSlot}>
+                  <DangerBanner tone="favorite-risk" message={t('risk.alchemy.magicWarn')} probability="100%" />
+                </div>
+              )}
+
+              {preview?.legal && preview.terminal && (
+                <div className={styles.bannerSlot} data-vaal-terminal-banner="true">
+                  <DangerBanner
+                    tone="terminal"
+                    message={t('risk.vaal.title')}
+                    probability={t('risk.vaal.unpublished')}
+                  />
+                  <ul className={styles.vaalOutcomesList}>
+                    {preview.terminal.outcomes.map((o) => {
+                      const labelKey =
+                        o.id === 'exceed' && preview.terminal?.exceedMode === 'quality'
+                          ? 'risk.vaal.outcome.exceedQuality'
+                          : o.id === 'exceed' && preview.terminal?.exceedMode === 'socket'
+                          ? 'risk.vaal.outcome.exceedSocket'
+                          : o.labelKey;
+                      return (
+                        <li key={o.id}>
+                          <span>{t(labelKey)}</span>
+                          <em className={styles.unpublishedTag}>{t('risk.vaal.unpublished')}</em>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
           {item?.mirrored && (
             <div className={styles.readOnlyNote}>{t('mirrors.readOnly')}</div>
           )}

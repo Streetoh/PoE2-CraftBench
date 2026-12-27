@@ -14,7 +14,12 @@ import type {
   ReasonKey,
   WeightMode,
 } from '../data/types';
-import { CURRENCY_MIN_MOD_LEVEL, SOCKETS_BY_CLASS } from './currency-rules';
+import {
+  CURRENCY_MIN_MOD_LEVEL,
+  SOCKETS_BY_CLASS,
+  VAAL_EXCEED_QUALITY_CLASSES,
+  VAAL_EXCEED_SOCKET_CLASSES,
+} from './currency-rules';
 import {
   collectItemExplicitModTags,
   getRelevantOmensForCurrency,
@@ -22,8 +27,8 @@ import {
   resolveAnnulRemovalTargets,
   resolveChaosRemovalTargets,
 } from './omens';
-import { computeModPool } from './pool';
-import { buildTierLookup, modRawSpawnWeight, getItemTagSet } from './tiers';
+import { computeCorruptedPool, computeModPool } from './pool';
+import { buildTierLookup } from './tiers';
 import { nextInt, pickUniform, pickWeighted, type RngState } from './rng';
 
 export interface CraftContext {
@@ -742,37 +747,91 @@ export function applyCurrency(
     case 'vaal': {
       item.corrupted = true;
       const noNothing = activeOmens.includes('corruption');
-      const outcomes: Array<'nothing' | 'implicit' | 'reroll'> = [];
+      const outcomes: Array<'nothing' | 'implicit' | 'reroll' | 'exceed'> = [];
       if (!noNothing) outcomes.push('nothing');
 
-      const baseTags = getItemTagSet(ctx.base);
-      const eligibleCorrupted = Object.values(ctx.corruptedMods ?? {}).filter(
-        (m) => modRawSpawnWeight(m, baseTags) > 0,
-      );
+      const corruptedPool = computeCorruptedPool(item, ctx.base, ctx.corruptedMods, ctx.weightMode);
+      const eligibleCorrupted = corruptedPool.candidates;
       if (eligibleCorrupted.length > 0) outcomes.push('implicit');
       if (getAllExplicitRolls(item).some((e) => !e.roll.fractured)) outcomes.push('reroll');
+
+      const canExceedSocket = VAAL_EXCEED_SOCKET_CLASSES.has(ctx.base.classSlug);
+      const canExceedQuality = VAAL_EXCEED_QUALITY_CLASSES.has(ctx.base.classSlug);
+      if (canExceedSocket || canExceedQuality) outcomes.push('exceed');
+
       if (outcomes.length === 0) outcomes.push('nothing');
 
       const chosen = pickUniform(cur, outcomes);
       cur = chosen.state;
 
+      if (chosen.item === 'exceed') {
+        if (canExceedSocket) {
+          const maxExceededSockets = Math.max(1, ctx.base.maxSockets || SOCKETS_BY_CLASS[ctx.base.classSlug] || 1) + 1;
+          if (item.sockets < maxExceededSockets) {
+            item.sockets += 1;
+            item.socketedAugments = [...(item.socketedAugments ?? []), null];
+          }
+          return {
+            item,
+            rngState: cur,
+            log: [{ type: 'corrupted-exceed-socket', currencyKey, count: item.sockets }],
+            addedUids: [],
+            changedUids: [],
+            consumedOmens,
+            historyPayload: {
+              kind: 'currency',
+              currencyKey,
+              omensUsed: consumedOmens.length > 0 ? consumedOmens : undefined,
+              added: [],
+              removed: [],
+              rerolled: [],
+              corruptedOutcome: 'exceed-socket',
+            },
+          };
+        }
+        if (canExceedQuality) {
+          const qRoll = nextInt(cur, 1, 23);
+          cur = qRoll.state;
+          item.quality = qRoll.value;
+          return {
+            item,
+            rngState: cur,
+            log: [{ type: 'corrupted-exceed-quality', currencyKey, count: item.quality }],
+            addedUids: [],
+            changedUids: [],
+            consumedOmens,
+            historyPayload: {
+              kind: 'currency',
+              currencyKey,
+              omensUsed: consumedOmens.length > 0 ? consumedOmens : undefined,
+              added: [],
+              removed: [],
+              rerolled: [],
+              qualityValue: item.quality,
+              corruptedOutcome: 'exceed-quality',
+            },
+          };
+        }
+      }
+
       if (chosen.item === 'implicit' && eligibleCorrupted.length > 0) {
-        const impPick = pickUniform(cur, eligibleCorrupted);
+        const impPick = pickWeighted(cur, eligibleCorrupted, (c) => c.weight);
         cur = impPick.state;
-        const rolled = rollModValues(cur, impPick.item);
+        const rolled = rollModValues(cur, impPick.item.mod);
         cur = rolled.state;
         const cRoll: ModRoll = {
           uid: nextUid('cimp'),
-          modId: impPick.item.id,
+          modId: impPick.item.mod.id,
           values: rolled.values,
           fractured: false,
           favorite: false,
         };
+        // PoE 2: Corrupted Enchantment is added WITHOUT removing natural item.implicits
         item.corruptedImplicits = [cRoll];
         return {
           item,
           rngState: cur,
-          log: [{ type: 'corrupted-implicit', currencyKey, modId: impPick.item.id }],
+          log: [{ type: 'corrupted-implicit', currencyKey, modId: impPick.item.mod.id }],
           addedUids: [],
           changedUids: [],
           consumedOmens,

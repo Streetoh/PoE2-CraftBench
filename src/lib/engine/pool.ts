@@ -213,3 +213,79 @@ export function computeModPool(
     openSides: { prefix: prefixOpen, suffix: suffixOpen },
   };
 }
+
+export interface CorruptedCandidate {
+  mod: ModDef;
+  weight: number;
+  probability: number;
+  eligible: boolean;
+  excludedBy?: 'ilvl';
+}
+
+export interface CorruptedPoolResult {
+  candidates: CorruptedCandidate[];
+  all: CorruptedCandidate[];
+  totalWeight: number;
+}
+
+function isJewelOnlyCorruptedMod(mod: ModDef): boolean {
+  return (
+    mod.id.startsWith('CorruptionJewel') ||
+    (mod.weights.length === 1 && mod.weights[0].tag === 'default' && mod.weights[0].w > 0)
+  );
+}
+
+/**
+ * Computes the real PoE 2 Vaal Corrupted Enchantment pool for a base item and itemLevel.
+ * Strictly separates Jewel-domain corrupted mods (`CorruptionJewel*`) from equipment mods.
+ */
+export function computeCorruptedPool(
+  item: Item,
+  base: BaseItem,
+  corruptedMods: Record<string, ModDef> | undefined,
+  weightMode: WeightMode = 'estimated',
+): CorruptedPoolResult {
+  if (!corruptedMods) {
+    return { candidates: [], all: [], totalWeight: 0 };
+  }
+  const baseTags = getItemTagSet(base);
+  const isJewelBase = base.classSlug === 'jewel' || baseTags.has('jewel');
+
+  const all: CorruptedCandidate[] = [];
+  let totalWeight = 0;
+
+  for (const mod of Object.values(corruptedMods)) {
+    const jewelMod = isJewelOnlyCorruptedMod(mod);
+    if (jewelMod !== isJewelBase) continue;
+
+    const rawW = modRawSpawnWeight(mod, baseTags);
+    if (rawW <= 0) continue;
+
+    if (mod.reqLevel > item.ilvl) {
+      all.push({ mod, weight: 0, probability: 0, eligible: false, excludedBy: 'ilvl' });
+      continue;
+    }
+
+    const weight = weightMode === 'uniform' ? 1 : Math.max(1, rawW);
+    totalWeight += weight;
+    all.push({ mod, weight, probability: 0, eligible: true });
+  }
+
+  if (totalWeight > 0) {
+    for (const c of all) {
+      if (c.eligible) c.probability = c.weight / totalWeight;
+    }
+  }
+
+  all.sort((a, b) => {
+    if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
+    if (b.weight !== a.weight) return b.weight - a.weight;
+    return a.mod.id.localeCompare(b.mod.id);
+  });
+
+  return {
+    candidates: all.filter((c) => c.eligible),
+    all,
+    totalWeight,
+  };
+}

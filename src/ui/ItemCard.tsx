@@ -212,6 +212,7 @@ function ModLineRow({
 
   const isReroll = linePreview?.kind === 'reroll';
   const isRemove = linePreview?.kind === 'remove';
+  const isVaalRisk = linePreview?.kind === 'vaal-risk';
   const isWhittlingGuaranteed = isRemove && Boolean(linePreview.guaranteed);
   const isWhittlingTie = isRemove && Boolean(linePreview.whittlingTie);
   const isProtected = linePreview?.kind === 'protected';
@@ -236,7 +237,11 @@ function ModLineRow({
     isStandardFractured ? styles.modFractured : '',
     showNew ? (reduced ? styles.modNewlyAddedReduced : styles.modNewlyAdded) : '',
     showChanged ? (reduced ? styles.modChangedReduced : styles.modDivineChanged) : '',
-    isWhittlingGuaranteed ? styles.modWhittlingGuaranteed : isRemove ? styles.modRiskRemove : '',
+    isWhittlingGuaranteed
+      ? styles.modWhittlingGuaranteed
+      : isRemove || isVaalRisk
+      ? styles.modRiskRemove
+      : '',
     isProtectedByOmen ? styles.modProtectedOmen : isProtected ? styles.modProtected : '',
     isReroll ? styles.modReroll : '',
     isFracture ? styles.modFractureCand : '',
@@ -287,6 +292,7 @@ function ModLineRow({
           roll.desecrated ||
           roll.conqueror ||
           isRemove ||
+          isVaalRisk ||
           isProtected ||
           isFracture ||
           isReroll ||
@@ -328,6 +334,9 @@ function ModLineRow({
               <span className={styles.riskChip}>
                 {t('card.riskChip', { pct: fmtPct(linePreview.p) })}
               </span>
+            )}
+            {isVaalRisk && (
+              <span className={styles.vaalRiskChip}>{t('card.vaalRiskChip')}</span>
             )}
             {isProtected && (
               <span className={isProtectedByOmen ? styles.protectedOmenChip : styles.protectedChip}>

@@ -447,7 +447,7 @@ export interface HistoryEntry {
   removed: HistoryModRecord[];
   rerolled: HistoryRerollRecord[];
   fractured?: HistoryModRecord & { locked: boolean };
-  corruptedOutcome?: 'nothing' | 'implicit' | 'reroll';
+  corruptedOutcome?: 'nothing' | 'implicit' | 'reroll' | 'exceed-socket' | 'exceed-quality';
   qualityValue?: number;
   ilvlValue?: number;
   baseName?: LocalizedText;
@@ -464,6 +464,8 @@ export interface CraftLogEvent {
     | 'corrupted-nothing'
     | 'corrupted-implicit'
     | 'corrupted-reroll'
+    | 'corrupted-exceed-socket'
+    | 'corrupted-exceed-quality'
     | 'mirrored';
   currencyKey: CurrencyKey;
   modId?: string;

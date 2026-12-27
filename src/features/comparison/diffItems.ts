@@ -50,6 +50,79 @@ export interface ItemComparisonDiff {
   primaryDeltaLabel: string | null;
 }
 
+export type AlignedRowKind = 'unchanged' | 'rerolled' | 'replaced' | 'removed' | 'added';
+
+export interface AlignedCurtainRow {
+  key: string;
+  side: AffixSide;
+  kind: AlignedRowKind;
+  before: ModDiffEntry | null;
+  after: ModDiffEntry | null;
+}
+
+/**
+ * Aligns Before and After modifier lists for a single affix side (prefix or suffix)
+ * into a unified slot-aligned array so Curtain Slider layers always share the exact
+ * same row count and vertical slot positions:
+ * - Unchanged / rerolled mods stay on the exact same row in both layers.
+ * - Removed and added mods on the same side are paired 1-to-1 as 'replaced' in the
+ *   removed mod's slot so sliding reveals the new mod directly over the replaced one.
+ * - Unpaired removals leave a ghost empty slot on After; unpaired additions leave a
+ *   ghost empty slot on Before.
+ */
+export function buildAlignedCurtainRows(
+  entries: ModDiffEntry[],
+  side: AffixSide,
+): AlignedCurtainRow[] {
+  const addedQueue = entries.filter((e) => e.status === 'added');
+  let addedCursor = 0;
+  const rows: AlignedCurtainRow[] = [];
+
+  for (const e of entries) {
+    if (e.status === 'unchanged' || e.status === 'rerolled') {
+      rows.push({
+        key: `${side}-same-${e.uid}`,
+        side,
+        kind: e.status,
+        before: e,
+        after: e,
+      });
+    } else if (e.status === 'removed') {
+      const pairedAdded = addedCursor < addedQueue.length ? addedQueue[addedCursor++] : null;
+      if (pairedAdded) {
+        rows.push({
+          key: `${side}-rep-${e.uid}-${pairedAdded.uid}`,
+          side,
+          kind: 'replaced',
+          before: e,
+          after: pairedAdded,
+        });
+      } else {
+        rows.push({
+          key: `${side}-rem-${e.uid}`,
+          side,
+          kind: 'removed',
+          before: e,
+          after: null,
+        });
+      }
+    }
+  }
+
+  while (addedCursor < addedQueue.length) {
+    const added = addedQueue[addedCursor++];
+    rows.push({
+      key: `${side}-add-${added.uid}`,
+      side,
+      kind: 'added',
+      before: null,
+      after: added,
+    });
+  }
+
+  return rows;
+}
+
 function valuesEqual(a: number[], b: number[]): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) {

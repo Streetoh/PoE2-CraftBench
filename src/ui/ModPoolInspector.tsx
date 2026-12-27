@@ -162,6 +162,20 @@ export function ModPoolInspector({
   const prefixes = useMemo(() => filterFamily('prefix'), [families, query, activeTag, candidateById, blockingByGroup, dataLang]);
   const suffixes = useMemo(() => filterFamily('suffix'), [families, query, activeTag, candidateById, blockingByGroup, dataLang]);
 
+  const isVaalPreview = Boolean(preview?.legal && preview.currencyKey === 'vaal' && preview.corruptedPool);
+  const filteredCorrupted = useMemo(() => {
+    if (!isVaalPreview || !preview?.corruptedPool) return [];
+    const q = query.trim().toLowerCase();
+    return preview.corruptedPool.all.filter((c) => {
+      if (!q) return true;
+      return (
+        renderModRangeText(c.mod, dataLang).toLowerCase().includes(q) ||
+        c.mod.family.toLowerCase().includes(q) ||
+        (c.mod.modTags ?? []).some((tg) => tg.toLowerCase().includes(q))
+      );
+    });
+  }, [isVaalPreview, preview, query, dataLang]);
+
   const orbName =
     preview && manifest
       ? manifest.currencies.find((c) => c.key === preview.currencyKey)?.name[dataLang]
@@ -300,10 +314,15 @@ export function ModPoolInspector({
           </div>
 
           {/* Active preview context badges */}
-          {orbName && preview?.legal && preview.pool && (
-            <div className={styles.poolPreviewBanner}>
+          {orbName && preview?.legal && (preview.pool || isVaalPreview) && (
+            <div className={`${styles.poolPreviewBanner} ${isVaalPreview ? styles.poolPreviewBannerVaal : ''}`}>
               <strong>{t('pool.filteredFor', { orb: orbName })}</strong>
               {preview.chaosFullAffixNote && <div>{t('pool.chaosNote')}</div>}
+              {isVaalPreview && (
+                <div>
+                  {preview.vaalFullAffixNote ? t('pool.vaalFullNote') : t('pool.vaalRerollNote')}
+                </div>
+              )}
             </div>
           )}
 
@@ -342,6 +361,47 @@ export function ModPoolInspector({
               <div className={styles.emptyState}>{t('altar.empty.title')}</div>
             ) : (
               <>
+                {isVaalPreview && preview?.corruptedPool && (
+                  <div className={styles.vaalCorruptedSection} data-vaal-corrupted-pool="true">
+                    <div className={styles.vaalCorruptedHeader}>
+                      <span>{t('pool.vaalCorruptedTitle')}</span>
+                      <span className={styles.vaalCorruptedBadge}>
+                        {t('pool.vaalCorruptedCount', {
+                          count: preview.corruptedPool.candidates.length,
+                        })}
+                      </span>
+                    </div>
+                    {filteredCorrupted.length === 0 ? (
+                      <div className={styles.poolEmpty}>{t('pool.empty')}</div>
+                    ) : (
+                      <div className={styles.vaalCorruptedList}>
+                        {filteredCorrupted.map((c) => (
+                          <div
+                            key={c.mod.id}
+                            data-vaal-enchant-id={c.mod.id}
+                            className={`${styles.vaalCorruptedRow} ${
+                              !c.eligible ? styles.tierRowLocked : ''
+                            }`}
+                          >
+                            <div className={styles.vaalCorruptedText}>
+                              {renderModRangeText(c.mod, dataLang)}
+                            </div>
+                            <div className={styles.vaalCorruptedMeta}>
+                              <span className={styles.vaalCorruptedIlvl}>
+                                {c.excludedBy === 'ilvl'
+                                  ? `🔒 ${t('card.mod.ilvl', { ilvl: c.mod.reqLevel })}`
+                                  : t('card.mod.ilvl', { ilvl: c.mod.reqLevel })}
+                              </span>
+                              <span className={styles.vaalCorruptedProb}>
+                                {c.eligible ? fmtProb(c.probability) : '—'}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
                 {renderSection(t('pool.prefixes'), prefixes)}
                 {renderSection(t('pool.suffixes'), suffixes)}
               </>
