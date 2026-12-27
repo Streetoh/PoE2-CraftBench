@@ -16,6 +16,7 @@ import { getActionRiskSummary, type Preview } from '../lib/preview/risk';
 import { useBench } from '../store/useBench';
 import { useUI } from '../store/useUI';
 import type { AltarStageProps, DangerBannerProps } from '../themes/contract';
+import { CraftChecklistWidget } from './CraftChecklistWidget';
 import { ItemCard } from './ItemCard';
 import { ItemSprite } from './ItemSprite';
 import { MirrorShelf } from './MirrorShelf';
@@ -68,6 +69,7 @@ export function AltarWorkbench({
   const setBasePickerOpen = useUI((s) => s.setBasePickerOpen);
   const setWellOfSoulsOpen = useUI((s) => s.setWellOfSoulsOpen);
   const setComparisonOpen = useUI((s) => s.setComparisonOpen);
+  const setCraftAdvisorOpen = useUI((s) => s.setCraftAdvisorOpen);
   const setHeldTool = useUI((s) => s.setHeldTool);
   const clearModHighlights = useUI((s) => s.clearModHighlights);
   const flashNonce = useUI((s) => s.applyFlashNonce);
@@ -283,6 +285,7 @@ export function AltarWorkbench({
 
   return (
     <main className={styles.centerCol}>
+      <CraftChecklistWidget />
       <AltarStage state={stageState} reduced={reduced}>
         <div className={styles.altarStack}>
           {hasBanners && (
@@ -472,6 +475,29 @@ export function AltarWorkbench({
                       ⇄ {t('compare.openBtn')}
                     </button>
                   )}
+                  <button
+                    type="button"
+                    className={styles.advisorTriggerBtn}
+                    onClick={() => setCraftAdvisorOpen(true, 'target')}
+                    title={t('advisor.triggerTooltip')}
+                    data-craft-advisor-trigger="true"
+                  >
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 20 20"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <circle cx="10" cy="10" r="7.5" />
+                      <polygon points="10,4.5 12,10 10,15.5 8,10" fill="currentColor" stroke="none" />
+                    </svg>
+                    <span>{t('advisor.triggerBtn')}</span>
+                  </button>
                 </div>
                 <button
                   type="button"

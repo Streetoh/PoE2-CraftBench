@@ -5734,3 +5734,1183 @@
   gap: 10px;
   margin-top: 10px;
 }
+
+/* ==========================================================================
+   Craft Advisor Trigger, Modal & Collapsible Floating Route Checklist
+   ========================================================================== */
+.advisorTriggerBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  background: color-mix(in srgb, var(--theme-accent) 18%, var(--theme-surface-raised));
+  border: 1px solid var(--theme-accent);
+  border-radius: var(--theme-radius-sm);
+  color: var(--theme-accent);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--theme-accent) 22%, transparent);
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.advisorTriggerBtn:hover {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--theme-accent) 44%, transparent);
+  transform: translateY(-1px);
+}
+
+.advisorModalBox {
+  position: relative;
+  width: min(860px, 94vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 24px 20px;
+  background:
+    radial-gradient(
+      ellipse at top center,
+      color-mix(in srgb, var(--theme-accent) 10%, transparent) 0%,
+      transparent 55%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--theme-surface) 95%, var(--theme-bg)) 0%,
+      color-mix(in srgb, var(--theme-bg) 96%, var(--theme-surface)) 100%
+    );
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 78%, var(--theme-border));
+  border-radius: var(--theme-radius-md);
+  color: var(--theme-text);
+  font-family: var(--theme-font-body);
+  box-shadow:
+    var(--theme-shadow-panel),
+    var(--theme-shadow-glow-accent),
+    0 24px 64px rgba(0, 0, 0, 0.88);
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-border-input) transparent;
+}
+
+.advisorBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.advisorSourceBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  background: color-mix(in srgb, var(--theme-bg) 60%, var(--theme-surface));
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius-sm);
+}
+
+.advisorSourceTag {
+  font-size: 12px;
+  color: var(--theme-text-muted);
+  font-weight: 600;
+}
+
+.advisorSourceActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.advisorSmallBtn {
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: var(--theme-surface-raised);
+  border: 1px solid var(--theme-border-input);
+  border-radius: var(--theme-radius-sm);
+  color: var(--theme-text);
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+.advisorSmallBtn:hover {
+  border-color: var(--theme-accent);
+  color: var(--theme-accent);
+}
+
+.advisorPasteBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--theme-bg) 72%, var(--theme-surface));
+  border: 1px solid var(--theme-border-input);
+  border-radius: var(--theme-radius-sm);
+}
+
+.advisorPasteFooter {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.advisorDiagCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--theme-surface-raised) 76%, var(--theme-bg));
+  border: 1px solid var(--theme-border-input);
+  border-radius: var(--theme-radius-sm);
+}
+
+.advisorDiagTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.advisorDiagBase {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.advisorBaseSprite {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.advisorDiagItemTitle {
+  font-family: var(--theme-font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--theme-accent);
+}
+
+.advisorDiagSub {
+  font-size: 12px;
+  color: var(--theme-text-muted);
+}
+
+.advisorIlvlBadge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 6px 10px;
+  background: color-mix(in srgb, var(--theme-bg) 76%, var(--theme-surface));
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius-sm);
+  font-size: 11.5px;
+  color: var(--theme-text);
+  max-width: 420px;
+  text-align: right;
+}
+
+.advisorIlvlBadgeOptimal {
+  border-color: var(--theme-accent);
+  background: color-mix(in srgb, var(--theme-accent) 12%, var(--theme-bg));
+}
+
+.advisorIlvlLabel {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--theme-accent);
+  font-weight: 700;
+}
+
+.advisorAnatomyRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.advisorAnatomyPill {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 2px;
+  border: 1px solid var(--theme-border-input);
+  background: color-mix(in srgb, var(--theme-bg) 78%, var(--theme-surface));
+  color: var(--theme-text);
+}
+
+.advisorPillFractured {
+  border-color: #c9ae73;
+  color: #e8d29c;
+  background: rgba(201, 174, 115, 0.14);
+}
+
+.advisorPillDesecrated {
+  border-color: #35d49a;
+  color: #9bf5d1;
+  background: rgba(53, 212, 154, 0.14);
+}
+
+.advisorPillCow {
+  border-color: #e84c5a;
+  color: #ffb8bf;
+  background: rgba(232, 76, 90, 0.16);
+}
+
+.advisorPillEssence {
+  border-color: #6ec4ff;
+  color: #bce4ff;
+  background: rgba(110, 196, 255, 0.14);
+}
+
+.advisorPillVaal {
+  border-color: var(--theme-danger);
+  color: #ffc2bc;
+  background: color-mix(in srgb, var(--theme-danger) 18%, var(--theme-bg));
+}
+
+.advisorRouteTabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.advisorRouteTab {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 9px 12px;
+  background: color-mix(in srgb, var(--theme-bg) 62%, var(--theme-surface));
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius-sm);
+  color: var(--theme-text-muted);
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 130ms ease, background-color 130ms ease, color 130ms ease;
+}
+
+.advisorRouteTab:hover {
+  border-color: var(--theme-border-input);
+  color: var(--theme-text);
+}
+
+.advisorRouteTabActive {
+  border-color: var(--theme-accent);
+  background: color-mix(in srgb, var(--theme-accent) 16%, var(--theme-surface-raised));
+  color: var(--theme-text);
+  box-shadow: inset 0 0 14px color-mix(in srgb, var(--theme-accent) 15%, transparent);
+}
+
+.advisorRouteTabActive strong {
+  color: var(--theme-accent);
+}
+
+.advisorRouteBadge {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--theme-accent) 22%, transparent);
+  color: var(--theme-accent);
+}
+
+.advisorRoutePanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.advisorRouteHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.advisorRouteSummary {
+  margin: 0;
+  font-size: 13px;
+  color: var(--theme-text-muted);
+  flex: 1;
+  min-width: 240px;
+}
+
+.advisorStepList,
+.advisorNextList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.advisorStepCard {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 13px;
+  background: color-mix(in srgb, var(--theme-bg) 68%, var(--theme-surface));
+  border: 1px solid var(--theme-border);
+  border-left: 3px solid var(--theme-accent);
+  border-radius: var(--theme-radius-sm);
+}
+
+.advisorStepLocked {
+  border-left-color: var(--theme-danger);
+  background: color-mix(in srgb, var(--theme-danger) 12%, var(--theme-bg));
+}
+
+.advisorNextCardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.advisorStepHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.advisorStepNum {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.advisorStepTitle {
+  font-size: 13.5px;
+  color: var(--theme-text);
+  line-height: 1.3;
+}
+
+.advisorToolRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.advisorToolChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 5px;
+  background: color-mix(in srgb, var(--theme-surface-raised) 88%, var(--theme-bg));
+  border: 1px solid var(--theme-border-input);
+  border-radius: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--theme-text);
+}
+
+.advisorToolIconWrap {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.advisorToolIcon {
+  width: 21px;
+  height: 21px;
+  object-fit: contain;
+}
+
+.advisorToolTier {
+  position: absolute;
+  right: -3px;
+  bottom: -2px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  padding: 0 3px;
+  border-radius: 2px;
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+.advisorStepWhy {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: var(--theme-text-muted);
+}
+
+.advisorWhyTag {
+  color: var(--theme-text);
+  font-weight: 700;
+}
+
+.advisorRiskNote {
+  padding: 6px 9px;
+  font-size: 11.5px;
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--theme-warning) 65%, transparent);
+  background: color-mix(in srgb, var(--theme-warning) 14%, var(--theme-bg));
+  color: color-mix(in srgb, var(--theme-warning) 32%, #ffffff);
+}
+
+.advisorRiskDanger {
+  border-color: color-mix(in srgb, var(--theme-danger) 80%, transparent);
+  background: color-mix(in srgb, var(--theme-danger) 18%, var(--theme-bg));
+  color: color-mix(in srgb, var(--theme-danger) 28%, #ffffff);
+  font-weight: 600;
+}
+
+.advisorPickupBtn {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  background: var(--theme-accent);
+  border: 1px solid var(--theme-accent);
+  border-radius: var(--theme-radius-sm);
+  color: var(--theme-on-accent);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.advisorPickupBtn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.advisorSectionTitle {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--theme-accent);
+}
+
+.advisorModsBox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--theme-bg) 56%, var(--theme-surface));
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius-sm);
+}
+
+.advisorModsEmpty {
+  font-size: 12px;
+  color: var(--theme-text-muted);
+}
+
+.advisorModList {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.advisorModRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 9px;
+  background: color-mix(in srgb, var(--theme-surface) 84%, var(--theme-bg));
+  border: 1px solid var(--theme-border);
+  border-radius: 2px;
+}
+
+.advisorModRowKeep {
+  border-color: color-mix(in srgb, var(--theme-success) 68%, transparent);
+  background: color-mix(in srgb, var(--theme-success) 10%, var(--theme-surface));
+}
+
+.advisorModRowReplace {
+  border-color: color-mix(in srgb, var(--theme-danger) 70%, transparent);
+  background: color-mix(in srgb, var(--theme-danger) 12%, var(--theme-surface));
+}
+
+.advisorModInfo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+  font-size: 12.5px;
+}
+
+.advisorModSide {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--theme-accent);
+}
+
+.advisorModText {
+  color: var(--theme-text);
+}
+
+.advisorModIlvl {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--theme-text-muted);
+}
+
+.advisorMiniTag {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 2px;
+  border: 1px solid var(--theme-border-input);
+  color: var(--theme-text-muted);
+}
+
+.advisorModToggle {
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.advisorModBtn {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--theme-bg) 72%, var(--theme-surface));
+  border: 1px solid var(--theme-border);
+  border-radius: 2px;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+}
+
+.advisorModBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.advisorModBtnKeepActive {
+  border-color: var(--theme-success);
+  background: color-mix(in srgb, var(--theme-success) 22%, var(--theme-bg));
+  color: var(--theme-text);
+}
+
+.advisorModBtnReplaceActive {
+  border-color: var(--theme-danger);
+  background: color-mix(in srgb, var(--theme-danger) 24%, var(--theme-bg));
+  color: #ffffff;
+}
+
+.advisorDisclaimer {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--theme-border) 75%, transparent);
+  font-size: 11px;
+  color: var(--theme-text-muted);
+  line-height: 1.35;
+}
+
+/* Floating Collapsible Craft Checklist inside centerCol (never shifts --col-side or covers ItemCard) */
+.checklistCard {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 30;
+  width: 256px;
+  max-height: calc(100% - 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--theme-surface) 92%, var(--theme-bg));
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 76%, var(--theme-border));
+  border-radius: var(--theme-radius-md);
+  box-shadow:
+    var(--theme-shadow-panel),
+    0 12px 32px rgba(0, 0, 0, 0.78);
+  color: var(--theme-text);
+  backdrop-filter: blur(6px);
+}
+
+.checklistHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.checklistTitleCol {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.checklistTitle {
+  font-family: var(--theme-font-display);
+  font-size: 13px;
+  color: var(--theme-accent);
+  letter-spacing: 0.04em;
+}
+
+.checklistTarget {
+  font-size: 11px;
+  color: var(--theme-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.checklistHeadActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.checklistProgressBadge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--theme-accent) 20%, var(--theme-bg));
+  border: 1px solid var(--theme-accent);
+  color: var(--theme-accent);
+}
+
+.checklistIconBtn {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--theme-surface-raised);
+  border: 1px solid var(--theme-border-input);
+  border-radius: 2px;
+  color: var(--theme-text);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.checklistIconBtn:hover {
+  border-color: var(--theme-accent);
+  color: var(--theme-accent);
+}
+
+.checklistRouteMeta {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--theme-text-muted);
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--theme-border);
+}
+
+.checklistSteps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow-y: auto;
+  max-height: 300px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-border-input) transparent;
+}
+
+.checklistStepRow {
+  padding: 4px 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--theme-bg) 62%, var(--theme-surface));
+  border: 1px solid var(--theme-border);
+}
+
+.checklistStepDone {
+  opacity: 0.56;
+}
+
+.checklistStepDone .checklistStepText {
+  text-decoration: line-through;
+}
+
+.checklistStepLabel {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.checklistCheckbox {
+  margin-top: 2px;
+  accent-color: var(--theme-accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.checklistStepNum {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--theme-accent);
+  flex-shrink: 0;
+}
+
+.checklistStepText {
+  color: var(--theme-text);
+}
+
+.checklistFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--theme-border);
+}
+
+.checklistDetailsBtn {
+  flex: 1;
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--theme-accent) 16%, var(--theme-surface-raised));
+  border: 1px solid var(--theme-accent);
+  border-radius: 2px;
+  color: var(--theme-accent);
+  cursor: pointer;
+}
+
+.checklistDetailsBtn:hover {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+.checklistCloseBtn {
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid var(--theme-border-input);
+  border-radius: 2px;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+}
+
+.checklistCloseBtn:hover {
+  border-color: var(--theme-danger);
+  color: var(--theme-danger);
+}
+
+.checklistPillWrap {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--theme-accent);
+  border-radius: var(--theme-radius-sm);
+  background: color-mix(in srgb, var(--theme-surface) 94%, var(--theme-bg));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
+}
+
+.checklistPillBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  color: var(--theme-text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.checklistPillRetry {
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--theme-border);
+  color: var(--theme-warning);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.checklistPillRetry:hover {
+  background: color-mix(in srgb, var(--theme-warning) 20%, transparent);
+  color: #fff2d6;
+}
+
+.checklistPillClose {
+  padding: 6px 8px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid var(--theme-border);
+  color: var(--theme-text-muted);
+  cursor: pointer;
+}
+
+.checklistPillClose:hover {
+  color: var(--theme-danger);
+}
+
+/* Optional Collapsible League Prices Drawer, Bail-out, Break-Even & Volume Craft */
+.advisorPricesWrap {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius-sm);
+  background: color-mix(in srgb, var(--theme-bg) 62%, var(--theme-surface));
+}
+
+.advisorPricesToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  background: transparent;
+  border: none;
+  color: var(--theme-text);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: color 120ms ease;
+}
+
+.advisorPricesToggle:hover {
+  color: var(--theme-accent);
+}
+
+.advisorPricesBadge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 2px;
+  border: 1px solid var(--theme-accent);
+  background: color-mix(in srgb, var(--theme-accent) 18%, var(--theme-bg));
+  color: var(--theme-accent);
+}
+
+.advisorPricesPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 9px 11px 11px;
+  border-top: 1px solid var(--theme-border);
+}
+
+.advisorPricesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.advisorPricesHint {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--theme-text-muted);
+  flex: 1;
+  min-width: 240px;
+}
+
+.advisorPricesControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.advisorPricesUnitLabel {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--theme-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.advisorPricesUnitGroup {
+  display: inline-flex;
+  border: 1px solid var(--theme-border-input);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.advisorPricesUnitBtn {
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--theme-bg) 75%, var(--theme-surface));
+  border: none;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+}
+
+.advisorPricesUnitBtnActive {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+}
+
+.advisorPricesClearBtn {
+  padding: 3px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid var(--theme-border-input);
+  border-radius: 2px;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+}
+
+.advisorPricesClearBtn:hover {
+  border-color: var(--theme-danger);
+  color: var(--theme-danger);
+}
+
+.advisorPricesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 7px;
+}
+
+.advisorPriceField {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  background: color-mix(in srgb, var(--theme-surface) 84%, var(--theme-bg));
+  border: 1px solid var(--theme-border);
+  border-radius: 2px;
+  font-size: 11.5px;
+}
+
+.advisorPriceBaseField {
+  border-color: color-mix(in srgb, var(--theme-accent) 62%, var(--theme-border));
+  background: color-mix(in srgb, var(--theme-accent) 10%, var(--theme-surface));
+}
+
+.advisorPriceName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--theme-text);
+  font-weight: 600;
+}
+
+.advisorPriceNameText {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.advisorPriceSprite {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.advisorPriceInputWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.advisorPriceInput {
+  width: 64px;
+  padding: 3px 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  background: color-mix(in srgb, var(--theme-bg) 86%, var(--theme-surface));
+  color: var(--theme-text);
+  border: 1px solid var(--theme-border-input);
+  border-radius: 2px;
+  text-align: right;
+}
+
+.advisorPriceInput:focus-visible {
+  outline: none;
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent) 26%, transparent);
+}
+
+.advisorPriceUnitTag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--theme-text-muted);
+  min-width: 22px;
+}
+
+.advisorBailoutBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 10px;
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--theme-warning) 72%, transparent);
+  border-left: 3px solid var(--theme-warning);
+  background: color-mix(in srgb, var(--theme-warning) 12%, var(--theme-bg));
+}
+
+.advisorBailoutBadge {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: color-mix(in srgb, var(--theme-warning) 48%, #ffffff);
+}
+
+.advisorBailoutText {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.38;
+  color: var(--theme-text);
+}
+
+.advisorCostBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 10px;
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 42%, var(--theme-border));
+  background: color-mix(in srgb, var(--theme-surface-raised) 66%, var(--theme-bg));
+}
+
+.advisorCostTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.advisorCostLabel {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--theme-accent);
+}
+
+.advisorCostMeta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--theme-text-muted);
+}
+
+.advisorCostText {
+  margin: 0;
+  font-size: 11.8px;
+  line-height: 1.38;
+  color: var(--theme-text);
+}
+
+.advisorVerdictBadge {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.advisorVerdictContinue {
+  background: color-mix(in srgb, var(--theme-success) 24%, var(--theme-bg));
+  border: 1px solid var(--theme-success);
+  color: #d8ffe9;
+}
+
+.advisorVerdictVolume {
+  background: color-mix(in srgb, var(--theme-warning) 26%, var(--theme-bg));
+  border: 1px solid var(--theme-warning);
+  color: #fff2d6;
+}
+
+.advisorStepVolumeCraft {
+  border-left-color: var(--theme-warning);
+  border-color: color-mix(in srgb, var(--theme-warning) 62%, var(--theme-border));
+  background: color-mix(in srgb, var(--theme-warning) 11%, var(--theme-bg));
+}
+
+.advisorFreshBaseBtn {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  background: color-mix(in srgb, var(--theme-warning) 24%, var(--theme-surface-raised));
+  border: 1px solid var(--theme-warning);
+  border-radius: var(--theme-radius-sm);
+  color: #fff5df;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.advisorFreshBaseBtn:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.checklistAttemptBadge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--theme-warning) 18%, var(--theme-bg));
+  border: 1px solid color-mix(in srgb, var(--theme-warning) 68%, var(--theme-border));
+  color: color-mix(in srgb, var(--theme-warning) 42%, #ffffff);
+  white-space: nowrap;
+}
+
+.checklistRetryBtn {
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--theme-warning) 16%, var(--theme-surface-raised));
+  border: 1px solid color-mix(in srgb, var(--theme-warning) 68%, var(--theme-border));
+  border-radius: 2px;
+  color: #fff2d6;
+  cursor: pointer;
+  text-align: center;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.checklistRetryBtn:hover {
+  background: color-mix(in srgb, var(--theme-warning) 28%, var(--theme-surface-raised));
+  border-color: var(--theme-warning);
+}

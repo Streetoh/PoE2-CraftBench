@@ -116,6 +116,7 @@ export interface BenchState {
 
   // Omens
   toggleOmen: (key: OmenKey) => void;
+  activateOmens: (keys: OmenKey[]) => void;
   togglePinOmen: (key: OmenKey) => void;
   clearActiveOmens: () => void;
 
@@ -614,6 +615,19 @@ export const useBench = create<BenchState>()(
 
       toggleOmen: (key) => {
         set((s) => ({ activeOmens: toggleOmenSelection(s.activeOmens, key) }));
+      },
+
+      activateOmens: (keys) => {
+        if (keys.length === 0) return;
+        set((s) => {
+          let next = [...s.activeOmens];
+          for (const key of keys) {
+            if (!next.includes(key)) {
+              next = toggleOmenSelection(next, key);
+            }
+          }
+          return { activeOmens: next };
+        });
       },
 
       togglePinOmen: (key) => {

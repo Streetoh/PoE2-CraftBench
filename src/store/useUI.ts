@@ -1,5 +1,6 @@
 import { create } from 'zustand';
-import type { AffixSide, BenchTool, CurrencyKey } from '../lib/data/types';
+import type { TranslationKey } from '../i18n/locales/en';
+import type { AffixSide, BenchTool, CurrencyKey, Item } from '../lib/data/types';
 import type { FeedbackCategory } from '../lib/feedback';
 import type { ImportVerificationReport } from '../lib/io/item-parser';
 import {
@@ -26,6 +27,27 @@ export interface FeedbackPrefill {
   diagnosticReport?: string | null;
 }
 
+export interface PracticeChecklistStep {
+  id: string;
+  stepNumber: number;
+  titleKey: TranslationKey;
+  titleParams?: Record<string, string | number>;
+  whyKey: TranslationKey;
+  whyParams?: Record<string, string | number>;
+}
+
+export interface PracticePlanState {
+  routeId: 'recommended' | 'budget' | 'endgame';
+  routeTitleKey: TranslationKey;
+  targetName: string;
+  optimalIlvl: number;
+  steps: PracticeChecklistStep[];
+  checkedIds: Record<string, boolean>;
+  collapsed: boolean;
+  attemptCount: number;
+  practiceItemTemplate: Item;
+}
+
 export interface UIState {
   trayTab: TrayTabId;
   heldTool: BenchTool | null;
@@ -44,6 +66,9 @@ export interface UIState {
   importVerification: ImportVerificationReport | null;
   feedbackOpen: boolean;
   feedbackPrefill: FeedbackPrefill | null;
+  craftAdvisorOpen: boolean;
+  craftAdvisorMode: 'target' | 'next';
+  practicePlan: PracticePlanState | null;
   wellOfSoulsOpen: boolean;
   pendingTargetTool: BenchTool | null;
   architectSlot: ArchitectSlotTarget | null;
@@ -77,6 +102,12 @@ export interface UIState {
     verification?: ImportVerificationReport | null,
   ) => void;
   setFeedbackOpen: (open: boolean, prefill?: FeedbackPrefill | null) => void;
+  setCraftAdvisorOpen: (open: boolean, mode?: 'target' | 'next') => void;
+  startPracticePlan: (plan: Omit<PracticePlanState, 'checkedIds' | 'collapsed' | 'attemptCount'>) => void;
+  togglePracticeStep: (stepId: string) => void;
+  resetPracticeAttempt: () => void;
+  setPracticeCollapsed: (collapsed: boolean) => void;
+  clearPracticePlan: () => void;
   setWellOfSoulsOpen: (open: boolean) => void;
   setPendingTargetTool: (tool: BenchTool | null) => void;
   setArchitectSlot: (slot: ArchitectSlotTarget | null) => void;
@@ -111,6 +142,9 @@ export const useUI = create<UIState>((set, get) => ({
   importVerification: null,
   feedbackOpen: false,
   feedbackPrefill: null,
+  craftAdvisorOpen: false,
+  craftAdvisorMode: 'target',
+  practicePlan: null,
   wellOfSoulsOpen: false,
   pendingTargetTool: null,
   architectSlot: null,
@@ -166,6 +200,40 @@ export const useUI = create<UIState>((set, get) => ({
       feedbackOpen,
       feedbackPrefill: feedbackOpen ? (prefill ?? null) : null,
     }),
+  setCraftAdvisorOpen: (craftAdvisorOpen, mode) =>
+    set((s) => ({
+      craftAdvisorOpen,
+      craftAdvisorMode: mode ?? s.craftAdvisorMode,
+    })),
+  startPracticePlan: (plan) =>
+    set({
+      practicePlan: {
+        ...plan,
+        checkedIds: {},
+        attemptCount: 1,
+        collapsed: typeof window !== 'undefined' && window.innerWidth < 1620,
+      },
+    }),
+  togglePracticeStep: (stepId) =>
+    set((s) => {
+      if (!s.practicePlan) return s;
+      const next = { ...s.practicePlan.checkedIds, [stepId]: !s.practicePlan.checkedIds[stepId] };
+      return { practicePlan: { ...s.practicePlan, checkedIds: next } };
+    }),
+  resetPracticeAttempt: () =>
+    set((s) => {
+      if (!s.practicePlan) return s;
+      return {
+        practicePlan: {
+          ...s.practicePlan,
+          checkedIds: {},
+          attemptCount: s.practicePlan.attemptCount + 1,
+        },
+      };
+    }),
+  setPracticeCollapsed: (collapsed) =>
+    set((s) => (s.practicePlan ? { practicePlan: { ...s.practicePlan, collapsed } } : s)),
+  clearPracticePlan: () => set({ practicePlan: null }),
   setWellOfSoulsOpen: (wellOfSoulsOpen) => set({ wellOfSoulsOpen }),
   setPendingTargetTool: (pendingTargetTool) => set({ pendingTargetTool }),
   setArchitectSlot: (architectSlot) => set({ architectSlot }),

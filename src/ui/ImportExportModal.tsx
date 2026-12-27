@@ -40,6 +40,7 @@ export function ImportExportModal({
   const preVerification = useUI((s) => s.importVerification);
   const setOpen = useUI((s) => s.setImportExportOpen);
   const setFeedbackOpen = useUI((s) => s.setFeedbackOpen);
+  const setCraftAdvisorOpen = useUI((s) => s.setCraftAdvisorOpen);
   const clearModHighlights = useUI((s) => s.clearModHighlights);
 
   const importParsedItem = useBench((s) => s.importParsedItem);
@@ -83,7 +84,7 @@ export function ImportExportModal({
 
   if (!open) return null;
 
-  const handleParse = async () => {
+  const handleParse = async (openAdvisorAfter = false) => {
     setErrorMsg('');
     setStatusMsg('');
     setStatusTone('ok');
@@ -106,6 +107,7 @@ export function ImportExportModal({
         importProjectState(proj.item, proj.spent, proj.checkpoints as never);
         clearModHighlights();
         setOpen(false);
+        if (openAdvisorAfter) setCraftAdvisorOpen(true, 'target');
         return;
       }
       setErrorMsg(proj.error);
@@ -142,7 +144,10 @@ export function ImportExportModal({
       );
       setUnresolved(res.unresolvedLines);
       setVerification(ver);
-      if (!hasIssues) {
+      if (openAdvisorAfter) {
+        setOpen(false);
+        setCraftAdvisorOpen(true, 'target');
+      } else if (!hasIssues) {
         setOpen(false);
       }
     } catch (err) {
@@ -308,7 +313,15 @@ export function ImportExportModal({
               </div>
             )}
             <div className={styles.ieFooter}>
-              <button type="button" className={styles.primaryBtn} onClick={handleParse}>
+              <button
+                type="button"
+                className={styles.iconBtn}
+                data-import-and-plan-btn="true"
+                onClick={() => void handleParse(true)}
+              >
+                {t('ie.importAndPlanBtn')}
+              </button>
+              <button type="button" className={styles.primaryBtn} onClick={() => void handleParse(false)}>
                 {t('ie.importBtn')}
               </button>
             </div>

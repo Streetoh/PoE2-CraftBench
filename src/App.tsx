@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useT } from './i18n/useT';
 import { buildAllModsLookup, loadAllBaseSummaries, loadClass, loadCorrupted, loadManifest, loadPhase2 } from './lib/data/repository';
-import type { BaseItem, BenchTool, ClassData, CorruptedData, Manifest, Phase2Data } from './lib/data/types';
+import type { AdvisorPickupAction, CraftRoute } from './lib/craft-advisor';
+import type { BaseItem, BenchTool, ClassData, CorruptedData, Item, Manifest, Phase2Data } from './lib/data/types';
 import type { CraftContext } from './lib/engine/currency';
 import { renderModLines } from './lib/i18n-data/render';
 import { findBaseFromPasteText, parseItemTextWithData } from './lib/io/item-parser';
@@ -39,6 +40,9 @@ const CraftHistoryComparison = lazy(() =>
 );
 const FeedbackModal = lazy(() =>
   import('./ui/FeedbackModal').then((m) => ({ default: m.FeedbackModal })),
+);
+const CraftAdvisorModal = lazy(() =>
+  import('./ui/CraftAdvisorModal').then((m) => ({ default: m.CraftAdvisorModal })),
 );
 
 function usePrefersReducedMotion(): boolean {
@@ -98,6 +102,8 @@ export function App() {
   const setComparisonOpen = useUI((s) => s.setComparisonOpen);
   const setImportExportOpen = useUI((s) => s.setImportExportOpen);
   const setFeedbackOpen = useUI((s) => s.setFeedbackOpen);
+  const setCraftAdvisorOpen = useUI((s) => s.setCraftAdvisorOpen);
+  const startPracticePlan = useUI((s) => s.startPracticePlan);
   const setWellOfSoulsOpen = useUI((s) => s.setWellOfSoulsOpen);
   const setPendingTargetTool = useUI((s) => s.setPendingTargetTool);
   const setIsOverAltar = useUI((s) => s.setIsOverAltar);
@@ -243,6 +249,7 @@ export function App() {
     setComparisonOpen(false);
     setImportExportOpen(false);
     setFeedbackOpen(false);
+    setCraftAdvisorOpen(false);
     setWellOfSoulsOpen(false);
     setPendingTargetTool(null);
     setHeldTool(null);
@@ -276,6 +283,7 @@ export function App() {
     setComparisonOpen,
     setImportExportOpen,
     setFeedbackOpen,
+    setCraftAdvisorOpen,
     setWellOfSoulsOpen,
     setPendingTargetTool,
     setHeldTool,
@@ -593,6 +601,7 @@ export function App() {
         !useUI.getState().appearanceOpen &&
         !useUI.getState().importExportOpen &&
         !useUI.getState().feedbackOpen &&
+        !useUI.getState().craftAdvisorOpen &&
         !useUI.getState().architectSlot
       ) {
         e.preventDefault();
@@ -681,6 +690,54 @@ export function App() {
       dispatchTutorial({ type: 'BASE_SELECTED' });
     },
     [manifest, selectBase, clearModHighlights, setHeldTool, dispatchTutorial],
+  );
+
+  const handlePracticeRoute = useCallback(
+    (route: CraftRoute, targetCls: ClassData, targetName: string, optimalIlvl: number) => {
+      setClassData(targetCls);
+      importParsedItem(route.practiceItem, targetName);
+      clearModHighlights();
+      setHeldTool(null);
+      startPracticePlan({
+        routeId: route.id,
+        routeTitleKey: route.titleKey,
+        targetName,
+        optimalIlvl,
+        practiceItemTemplate: route.practiceItem,
+        steps: route.steps.map((s) => ({
+          id: s.id,
+          stepNumber: s.stepNumber,
+          titleKey: s.titleKey,
+          titleParams: s.titleParams,
+          whyKey: s.whyKey,
+          whyParams: s.whyParams,
+        })),
+      });
+      setCraftAdvisorOpen(false);
+    },
+    [importParsedItem, clearModHighlights, setHeldTool, startPracticePlan, setCraftAdvisorOpen, t],
+  );
+
+  const handleAdvisorLoadFreshBase = useCallback(
+    (freshItem: Item) => {
+      importParsedItem(freshItem, freshItem.baseName?.en ?? freshItem.baseId);
+      clearModHighlights();
+      setHeldTool(null);
+      setCraftAdvisorOpen(false);
+    },
+    [importParsedItem, clearModHighlights, setHeldTool, setCraftAdvisorOpen],
+  );
+
+  const handleAdvisorPickup = useCallback(
+    (action: AdvisorPickupAction) => {
+      if (action.omenKeys && action.omenKeys.length > 0) {
+        useBench.getState().activateOmens(action.omenKeys);
+      }
+      setTrayTab(action.tab);
+      setHeldTool(action.tool);
+      setCraftAdvisorOpen(false);
+    },
+    [setTrayTab, setHeldTool, setCraftAdvisorOpen],
   );
 
   const activeDragVisual: ActiveDragVisual | null = useMemo(() => {
@@ -849,6 +906,17 @@ export function App() {
           classData={classData}
           corruptedData={corruptedData}
           phase2Data={phase2}
+        />
+        <CraftAdvisorModal
+          manifest={manifest}
+          item={item}
+          base={activeBase}
+          classData={classData}
+          corruptedData={corruptedData}
+          phase2={phase2}
+          onPracticeRoute={handlePracticeRoute}
+          onPickupAction={handleAdvisorPickup}
+          onLoadFreshBase={handleAdvisorLoadFreshBase}
         />
       </Suspense>
 
