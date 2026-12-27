@@ -129,9 +129,9 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
                   dispatchTutorial({ type: 'ILVL_CHANGED' });
                 }}
                 style={{
-                  ['--ilvl-pct' as string]: `${Math.max(0, Math.min(100, (((item?.ilvl ?? 82) - 1) / 99) * 100))}%`,
+                  ['--range-pct' as string]: `${Math.max(0, Math.min(100, (((item?.ilvl ?? 82) - 1) / 99) * 100))}%`,
                 }}
-                className={styles.ilvlSlider}
+                className={`${styles.themedRangeSlider} ${styles.ilvlSlider}`}
                 data-ilvl-slider="true"
                 aria-label={t('topbar.ilvl')}
               />

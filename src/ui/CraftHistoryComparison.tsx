@@ -678,6 +678,9 @@ export function CraftHistoryComparison({
                   step={0.5}
                   value={curtainPct}
                   onChange={(e) => setCurtainPct(Number(e.target.value))}
+                  style={{ ['--range-pct' as string]: `${curtainPct}%` }}
+                  className={`${styles.themedRangeSlider} ${styles.curtainRangeSlider}`}
+                  data-curtain-range-slider="true"
                   aria-label={t('compare.sliderHint')}
                 />
                 <span className={styles.compareCurtainEndLabel}>{t('compare.after')}</span>

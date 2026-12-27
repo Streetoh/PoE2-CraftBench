@@ -180,10 +180,13 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
       const r = el.getBoundingClientRect();
       if (r.width <= 0 || r.height <= 0) continue;
       const pad = spec.pad ?? DEFAULT_CUTOUT_PAD;
-      const left = Math.max(0, r.left - pad);
-      const top = Math.max(0, r.top - pad);
-      const width = Math.min(vw - left, r.width + pad * 2);
-      const height = Math.min(vh - top, r.height + pad * 2);
+      const left = Math.max(0, Math.min(vw, r.left - pad));
+      const top = Math.max(0, Math.min(vh, r.top - pad));
+      const right = Math.max(left, Math.min(vw, r.right + pad));
+      const bottom = Math.max(top, Math.min(vh, r.bottom + pad));
+      const width = right - left;
+      const height = bottom - top;
+      if (width <= 0 || height <= 0) continue;
       out.push({
         spec,
         rect: { left: r.left, top: r.top, width: r.width, height: r.height },
@@ -238,7 +241,7 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
 
   const arrowedTargets = measured.filter((m) => m.spec.arrow);
   const cardW = 356;
-  const cardH = isSkipCallout ? 136 : 186;
+  const cardH = isSkipCallout ? 136 : cue?.jokeKey ? 236 : 186;
   const cardPos = computeCardPlacementForTargets(
     measured.map((m) => m.cutout),
     viewport.w,
@@ -368,6 +371,11 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
             </span>
           </div>
           <p className={styles.tutorialCardBody}>{t(cue.bodyKey, cue.bodyParams)}</p>
+          {cue.jokeKey && (
+            <p className={styles.tutorialCardJoke} data-tutorial-cow-joke="true">
+              {t(cue.jokeKey)}
+            </p>
+          )}
           <div className={styles.tutorialCardFooter}>
             <button
               type="button"

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BenchTutorialSnapshot } from '../../store/useBench';
 import {
+  buildCowTutorialOutcomeMessage,
   computeArrowAndCardLayout,
   computeCardPlacementForTargets,
   INITIAL_TUTORIAL_STATE,
@@ -11,6 +12,7 @@ import {
   TUTORIAL_TOTAL_STEPS,
   writeTutorialSeen,
   type TutorialLiveContext,
+  type TutorialModSnapshot,
 } from './tutorialMachine';
 
 const mockSnapshot: BenchTutorialSnapshot = {
@@ -168,8 +170,20 @@ describe('Interactive 13-step multi-spotlight tutorial state machine', () => {
     tr = reduceTutorial(tr.state, {
       type: 'COW_APPLIED',
       change: {
-        oldStat: { en: '+24% to Fire Resistance', es: '+24% a la resistencia al fuego' },
-        newStat: { en: '+18% to Chaos Resistance', es: '+18% a la resistencia al caos' },
+        oldMod: {
+          text: { en: '+24% to Fire Resistance', es: '+24% a la resistencia al fuego' },
+          statId: 'base_fire_damage_resistance_%',
+          value: 24,
+          min: 20,
+          max: 25,
+        },
+        newMod: {
+          text: { en: '+18% to Chaos Resistance', es: '+18% a la resistencia al caos' },
+          statId: 'base_chaos_damage_resistance_%',
+          value: 18,
+          min: 10,
+          max: 20,
+        },
         newModUid: 'conq-uid-42',
       },
     });
@@ -182,6 +196,7 @@ describe('Interactive 13-step multi-spotlight tutorial state machine', () => {
       oldStat: '+24% to Fire Resistance',
       newStat: '+18% to Chaos Resistance',
     });
+    expect(step7bEn?.jokeKey).toBe('tutorial.step7b.joke.diffHigh');
     const step7bEs = resolveTutorialStepCue(tr.state, { ...baseLiveCtx, lang: 'es' });
     expect(step7bEs?.bodyParams).toEqual({
       oldStat: '+24% a la resistencia al fuego',
@@ -190,9 +205,13 @@ describe('Interactive 13-step multi-spotlight tutorial state machine', () => {
     tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
     expect(tr.state.stepIndex).toBe(7);
 
-    // Step 8: Mod Pool Inspector
+    // Step 8: Mod Pool Inspector — clicking multiple tag filters NEVER auto-advances until Next
     expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targets[0].id).toBe('pool-inspector');
     tr = reduceTutorial(tr.state, { type: 'POOL_INTERACTED' });
+    tr = reduceTutorial(tr.state, { type: 'POOL_INTERACTED' });
+    tr = reduceTutorial(tr.state, { type: 'POOL_INTERACTED' });
+    expect(tr.state.stepIndex).toBe(7); // still on Step 8!
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
     expect(tr.state.stepIndex).toBe(8);
 
     // Step 9: Simple vs Advanced — illuminates ItemCard + toggle, NEVER auto-advances on click
@@ -292,5 +311,93 @@ describe('Interactive 13-step multi-spotlight tutorial state machine', () => {
     );
     expect(cardPos.x).toBeGreaterThanOrEqual(16);
     expect(cardPos.y).toBeGreaterThanOrEqual(16);
+  });
+
+  it('builds humorous CoW outcome messages across all branches in both EN and ES', () => {
+    const oldLife: TutorialModSnapshot = {
+      text: { en: '+40 to maximum Life', es: '+40 a la vida máxima' },
+      statId: 'base_maximum_life',
+      value: 40,
+      min: 30,
+      max: 50,
+    };
+    const worseLife: TutorialModSnapshot = {
+      text: { en: '+35 to maximum Life', es: '+35 a la vida máxima' },
+      statId: 'base_maximum_life',
+      value: 35,
+      min: 30,
+      max: 50,
+    };
+    const equalLife: TutorialModSnapshot = { ...oldLife };
+    const betterLife: TutorialModSnapshot = {
+      text: { en: '+48 to maximum Life', es: '+48 a la vida máxima' },
+      statId: 'base_maximum_life',
+      value: 48,
+      min: 30,
+      max: 50,
+    };
+    const diffLow: TutorialModSnapshot = {
+      text: { en: '+12% to Chaos Resistance', es: '+12% a la resistencia al caos' },
+      statId: 'base_chaos_damage_resistance_%',
+      value: 12,
+      min: 10,
+      max: 20,
+    };
+    const diffHigh: TutorialModSnapshot = {
+      text: { en: '+19% to Chaos Resistance', es: '+19% a la resistencia al caos' },
+      statId: 'base_chaos_damage_resistance_%',
+      value: 19,
+      min: 10,
+      max: 20,
+    };
+    const diffFixed: TutorialModSnapshot = {
+      text: { en: 'Grants Skill: Withering Presence', es: 'Otorga la habilidad: Presencia marchitante' },
+      statId: 'granted_skill',
+      value: 1,
+      min: 1,
+      max: 1,
+    };
+
+    // Branch 1: Same stat — new <= old
+    const sameWorseEn = buildCowTutorialOutcomeMessage(oldLife, worseLife, 'en');
+    const sameWorseEs = buildCowTutorialOutcomeMessage(oldLife, equalLife, 'es');
+    expect(sameWorseEn.branch).toBe('same-worse');
+    expect(sameWorseEn.fullMessage).toContain('+40 to maximum Life');
+    expect(sameWorseEn.fullMessage).toContain('+35 to maximum Life');
+    expect(sameWorseEn.joke).toContain('average PoE player luck');
+    expect(sameWorseEs.branch).toBe('same-worse');
+    expect(sameWorseEs.joke).toContain('jugador promedio de PoE');
+
+    // Branch 1: Same stat — new > old
+    const sameBetterEn = buildCowTutorialOutcomeMessage(oldLife, betterLife, 'en');
+    const sameBetterEs = buildCowTutorialOutcomeMessage(oldLife, betterLife, 'es');
+    expect(sameBetterEn.branch).toBe('same-better');
+    expect(sameBetterEn.joke).toContain('league RNG');
+    expect(sameBetterEs.branch).toBe('same-better');
+    expect(sameBetterEs.joke).toContain('toda tu suerte de la liga');
+
+    // Branch 2: Different stat — low roll (<= 50%)
+    const lowEn = buildCowTutorialOutcomeMessage(oldLife, diffLow, 'en');
+    const lowEs = buildCowTutorialOutcomeMessage(oldLife, diffLow, 'es');
+    expect(lowEn.branch).toBe('diff-low');
+    expect(lowEn.joke).toContain('low end');
+    expect(lowEs.branch).toBe('diff-low');
+    expect(lowEs.joke).toContain('parte baja del rango');
+
+    // Branch 2: Different stat — high roll (> 50%)
+    const highEn = buildCowTutorialOutcomeMessage(oldLife, diffHigh, 'en');
+    const highEs = buildCowTutorialOutcomeMessage(oldLife, diffHigh, 'es');
+    expect(highEn.branch).toBe('diff-high');
+    expect(highEn.joke).toContain('top of the roll');
+    expect(highEs.branch).toBe('diff-high');
+    expect(highEs.joke).toContain('más alto del rango');
+
+    // Branch 2: Different stat — fixed value (no variable range)
+    const fixedEn = buildCowTutorialOutcomeMessage(oldLife, diffFixed, 'en');
+    const fixedEs = buildCowTutorialOutcomeMessage(oldLife, diffFixed, 'es');
+    expect(fixedEn.branch).toBe('diff-fixed');
+    expect(fixedEn.joke.length).toBeGreaterThan(10);
+    expect(fixedEs.branch).toBe('diff-fixed');
+    expect(fixedEs.joke.length).toBeGreaterThan(10);
   });
 });

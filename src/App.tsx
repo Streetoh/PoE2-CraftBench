@@ -374,27 +374,36 @@ export function App() {
               const latestEntry = benchState.historyEntries[benchState.cursor];
               const removedRec = latestEntry?.removed[0];
               const addedRec = latestEntry?.added[0];
-              const formatRec = (
+              const buildSnapshot = (
                 rec: { modId: string; values: number[] } | undefined,
-                lang: 'en' | 'es',
-              ): string => {
-                if (!rec) return '';
-                const def = allLookup.mods[rec.modId];
-                if (!def) return rec.modId;
-                const sIdx = lang === 'es' ? allLookup.statsEs : allLookup.statsEn;
-                return renderModLines({ values: rec.values }, def, lang, sIdx).join(' / ');
+                fallbackEn: string,
+                fallbackEs: string,
+              ) => {
+                const def = rec ? allLookup.mods[rec.modId] : undefined;
+                const formatLang = (lang: 'en' | 'es', fallback: string): string => {
+                  if (!rec) return fallback;
+                  if (!def) return rec.modId;
+                  const sIdx = lang === 'es' ? allLookup.statsEs : allLookup.statsEn;
+                  return renderModLines({ values: rec.values }, def, lang, sIdx).join(' / ');
+                };
+                const primaryStat = def?.stats[0];
+                const primaryValue = rec?.values[0];
+                return {
+                  text: {
+                    en: formatLang('en', fallbackEn),
+                    es: formatLang('es', fallbackEs),
+                  },
+                  statId: primaryStat?.id ?? null,
+                  value: typeof primaryValue === 'number' ? primaryValue : null,
+                  min: typeof primaryStat?.min === 'number' ? primaryStat.min : null,
+                  max: typeof primaryStat?.max === 'number' ? primaryStat.max : null,
+                };
               };
               dispatchTutorial({
                 type: 'COW_APPLIED',
                 change: {
-                  oldStat: {
-                    en: formatRec(removedRec, 'en') || 'previous modifier',
-                    es: formatRec(removedRec, 'es') || 'modificador anterior',
-                  },
-                  newStat: {
-                    en: formatRec(addedRec, 'en') || 'Conqueror modifier',
-                    es: formatRec(addedRec, 'es') || 'modificador de Conquistador',
-                  },
+                  oldMod: buildSnapshot(removedRec, 'previous modifier', 'modificador anterior'),
+                  newMod: buildSnapshot(addedRec, 'Conqueror modifier', 'modificador de Conquistador'),
                   newModUid: out.addedUids[0] ?? '',
                 },
               });

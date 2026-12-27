@@ -7,7 +7,6 @@ import { buildFamiliesForBase } from '../lib/engine/tiers';
 import { renderModRangeText } from '../lib/i18n-data/render';
 import type { Preview } from '../lib/preview/risk';
 import { useBench } from '../store/useBench';
-import { useUI } from '../store/useUI';
 import type { HeadingProps, PanelFrameProps } from '../themes/contract';
 import { MonteCarloSimulator } from './MonteCarloSimulator';
 import styles from './ui.module.css';
@@ -64,7 +63,6 @@ export function ModPoolInspector({
   const { t, dataLang } = useT();
   const weightMode = useBench((s) => s.settings.weightMode);
   const setWeightMode = useBench((s) => s.setWeightMode);
-  const dispatchTutorial = useUI((s) => s.dispatchTutorial);
   const [query, setQuery] = useState('');
   const [activeTag, setActiveTag] = useState<string>('all');
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
@@ -102,7 +100,6 @@ export function ModPoolInspector({
       else next.add(key);
       return next;
     });
-    dispatchTutorial({ type: 'POOL_INTERACTED' });
   };
 
   const blockingByGroup = useMemo(() => {
@@ -336,12 +333,7 @@ export function ModPoolInspector({
               className={styles.poolSearch}
               placeholder={t('pool.search')}
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                if (e.target.value.trim().length > 0) {
-                  dispatchTutorial({ type: 'POOL_INTERACTED' });
-                }
-              }}
+              onChange={(e) => setQuery(e.target.value)}
             />
 
             {/* Tag Filter Chips */}
@@ -349,10 +341,7 @@ export function ModPoolInspector({
               <button
                 type="button"
                 className={`${styles.filterChipSmall} ${activeTag === 'all' ? styles.filterChipActive : ''}`}
-                onClick={() => {
-                  setActiveTag('all');
-                  dispatchTutorial({ type: 'POOL_INTERACTED' });
-                }}
+                onClick={() => setActiveTag('all')}
               >
                 {t('pool.allTags')}
               </button>
@@ -360,11 +349,9 @@ export function ModPoolInspector({
                 <button
                   key={tag}
                   type="button"
+                  data-pool-tag-chip={tag}
                   className={`${styles.filterChipSmall} ${activeTag === tag ? styles.filterChipActive : ''}`}
-                  onClick={() => {
-                    setActiveTag(tag);
-                    dispatchTutorial({ type: 'POOL_INTERACTED' });
-                  }}
+                  onClick={() => setActiveTag(tag)}
                 >
                   {tag.replace(/_/g, ' ')}
                 </button>

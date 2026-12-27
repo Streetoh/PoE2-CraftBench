@@ -1,4 +1,5 @@
 import type { TranslationKey } from '../../i18n/locales/en';
+import { translate } from '../../i18n/translate';
 import type { BenchTool, LocalizedText, Rarity } from '../../lib/data/types';
 import type { BenchTutorialSnapshot } from '../../store/useBench';
 
@@ -43,10 +44,93 @@ export const TUTORIAL_STEPS: readonly TutorialStepId[] = [
 export type WellPoolTutorialStage = 'prompt' | 'viewing' | 'choose';
 export type CompareTutorialSubStep = 'prompt' | 'side-by-side' | 'curtain';
 
+export interface TutorialModSnapshot {
+  text: LocalizedText;
+  statId: string | null;
+  value: number | null;
+  min: number | null;
+  max: number | null;
+}
+
 export interface TutorialCowChange {
-  oldStat: LocalizedText;
-  newStat: LocalizedText;
+  oldMod: TutorialModSnapshot;
+  newMod: TutorialModSnapshot;
   newModUid: string;
+}
+
+export type CowOutcomeBranch =
+  | 'same-worse'
+  | 'same-better'
+  | 'diff-low'
+  | 'diff-high'
+  | 'diff-fixed';
+
+export interface CowTutorialOutcome {
+  branch: CowOutcomeBranch;
+  jokeKey: TranslationKey;
+  intro: string;
+  joke: string;
+  fullMessage: string;
+}
+
+export function classifyCowOutcome(
+  oldMod: TutorialModSnapshot,
+  newMod: TutorialModSnapshot,
+): CowOutcomeBranch {
+  if (
+    oldMod.statId &&
+    newMod.statId &&
+    oldMod.statId === newMod.statId &&
+    oldMod.value !== null &&
+    newMod.value !== null
+  ) {
+    return newMod.value > oldMod.value ? 'same-better' : 'same-worse';
+  }
+
+  if (
+    newMod.min !== null &&
+    newMod.max !== null &&
+    newMod.max > newMod.min &&
+    newMod.value !== null
+  ) {
+    const ratio = (newMod.value - newMod.min) / (newMod.max - newMod.min);
+    return ratio > 0.5 ? 'diff-high' : 'diff-low';
+  }
+
+  return 'diff-fixed';
+}
+
+const COW_JOKE_KEYS: Record<CowOutcomeBranch, TranslationKey> = {
+  'same-worse': 'tutorial.step7b.joke.sameWorse',
+  'same-better': 'tutorial.step7b.joke.sameBetter',
+  'diff-low': 'tutorial.step7b.joke.diffLow',
+  'diff-high': 'tutorial.step7b.joke.diffHigh',
+  'diff-fixed': 'tutorial.step7b.joke.diffFixed',
+};
+
+/**
+ * Pure, testable outcome narrator for Step 7B (Conquerors of Wraeclast / Bloodvial):
+ * reports the exact before -> after stat change followed by a tailored humorous PoE comment.
+ */
+export function buildCowTutorialOutcomeMessage(
+  oldMod: TutorialModSnapshot,
+  newMod: TutorialModSnapshot,
+  lang: 'en' | 'es',
+): CowTutorialOutcome {
+  const branch = classifyCowOutcome(oldMod, newMod);
+  const jokeKey = COW_JOKE_KEYS[branch];
+  const intro = translate(lang, 'tutorial.step7b.body', {
+    oldStat: oldMod.text[lang],
+    newStat: newMod.text[lang],
+  });
+  const joke = translate(lang, jokeKey);
+  return {
+    branch,
+    jokeKey,
+    intro,
+    joke,
+    fullMessage: `${intro}\n${joke}`,
+  };
 }
 
 export interface TutorialState {
@@ -361,7 +445,8 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
       return { state, restoreSnapshot: null, markSeen: false };
 
     case 'POOL_INTERACTED':
-      return advanceFrom(state, 'mod-pool-inspector');
+      // Intentionally NEVER auto-advance in Step 8 (ModPoolInspector): user explores tags freely and clicks Next
+      return { state, restoreSnapshot: null, markSeen: false };
 
     case 'VIEW_MODE_TOGGLED':
       // Intentionally NEVER auto-advance in Step 9 (Simple / Advanced): user explores freely and clicks Next
@@ -450,6 +535,7 @@ export interface TutorialStepCue {
   titleKey: TranslationKey;
   bodyKey: TranslationKey;
   bodyParams?: Record<string, string | number>;
+  jokeKey?: TranslationKey;
   showNextBtn: boolean;
   isFinalStep: boolean;
   pausedForModal: boolean;
@@ -715,6 +801,11 @@ export function resolveTutorialStepCue(
 
     case 'conquerors-bloodvial': {
       if (state.cowChange) {
+        const outcome = buildCowTutorialOutcomeMessage(
+          state.cowChange.oldMod,
+          state.cowChange.newMod,
+          ctx.lang,
+        );
         return {
           ...base,
           subStep: '7B-explain',
@@ -725,9 +816,10 @@ export function resolveTutorialStepCue(
           titleKey: 'tutorial.step7b.title',
           bodyKey: 'tutorial.step7b.body',
           bodyParams: {
-            oldStat: state.cowChange.oldStat[ctx.lang],
-            newStat: state.cowChange.newStat[ctx.lang],
+            oldStat: state.cowChange.oldMod.text[ctx.lang],
+            newStat: state.cowChange.newMod.text[ctx.lang],
           },
+          jokeKey: outcome.jokeKey,
           showNextBtn: true,
         };
       }
