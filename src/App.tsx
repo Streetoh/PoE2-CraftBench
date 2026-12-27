@@ -1,7 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { useT } from './i18n/useT';
 import { buildAllModsLookup, loadAllBaseSummaries, loadClass, loadCorrupted, loadManifest, loadPhase2 } from './lib/data/repository';
-import type { AdvisorPickupAction, CraftRoute } from './lib/craft-advisor';
+import {
+  detectRouteDeviation,
+  type AdvisorPickupAction,
+  type AppliedPracticeAction,
+  type CraftRoute,
+} from './lib/craft-advisor';
 import type { BaseItem, BenchTool, ClassData, CorruptedData, Item, Manifest, Phase2Data } from './lib/data/types';
 import type { CraftContext } from './lib/engine/currency';
 import { renderModLines } from './lib/i18n-data/render';
@@ -26,6 +31,7 @@ import { TargetModPickerModal } from './ui/TargetModPickerModal';
 import { DragLayer, type ActiveDragVisual } from './ui/DragLayer';
 import { TutorialWelcomeModal } from './ui/TutorialWelcomeModal';
 import { TutorialOverlay } from './ui/TutorialOverlay';
+import { AdvisorTutorialOverlay } from './ui/AdvisorTutorialOverlay';
 import { readTutorialSeen } from './features/tutorial/tutorialMachine';
 import styles from './ui/ui.module.css';
 
@@ -104,6 +110,8 @@ export function App() {
   const setFeedbackOpen = useUI((s) => s.setFeedbackOpen);
   const setCraftAdvisorOpen = useUI((s) => s.setCraftAdvisorOpen);
   const startPracticePlan = useUI((s) => s.startPracticePlan);
+  const markPracticeStepsDone = useUI((s) => s.markPracticeStepsDone);
+  const setPracticeDeviation = useUI((s) => s.setPracticeDeviation);
   const setWellOfSoulsOpen = useUI((s) => s.setWellOfSoulsOpen);
   const setPendingTargetTool = useUI((s) => s.setPendingTargetTool);
   const setIsOverAltar = useUI((s) => s.setIsOverAltar);
@@ -347,6 +355,8 @@ export function App() {
         }
       }
 
+      const prevItemSnapshot = useBench.getState().item;
+      const omensBeforeApply = [...useBench.getState().activeOmens];
       const out = applyTool(tool, craftCtx, opts);
       if (out.applied) {
         triggerApplyFlash();
@@ -362,6 +372,48 @@ export function App() {
         if (out.addedUids.length > 0) addModHighlights(out.addedUids, 'new');
         if (out.changedUids.length > 0) addModHighlights(out.changedUids, 'changed');
         if (out.openedWellOfSouls) setWellOfSoulsOpen(true);
+
+        // Evaluate Craft Checklist route progress / deviation (non-blocking)
+        const uiState = useUI.getState();
+        const plan = uiState.practicePlan;
+        if (
+          plan &&
+          uiState.tutorial.phase === 'idle' &&
+          prevItemSnapshot &&
+          cur &&
+          activeBase &&
+          !out.openedWellOfSouls
+        ) {
+          const activeStep = plan.steps.find((s) => !plan.checkedIds[s.id]);
+          if (activeStep) {
+            const action: AppliedPracticeAction =
+              tool.kind === 'league' &&
+              phase2?.leagueItems.find((li) => li.key === tool.key)?.league === 'conquerors'
+                ? { kind: 'cow', leagueKey: tool.key }
+                : { kind: 'tool', tool, activeOmens: omensBeforeApply };
+            const devRes = detectRouteDeviation({
+              activeStep,
+              allSteps: plan.steps,
+              checkedIds: plan.checkedIds,
+              action,
+              prevItem: prevItemSnapshot,
+              nextItem: cur,
+              base: activeBase,
+              ctx: { manifest, phase2 },
+              lang: useBench.getState().settings.langMode,
+            });
+            if (devRes.status === 'deviated' || devRes.status === 'corrupted_terminal') {
+              setPracticeDeviation(devRes);
+            } else {
+              if (devRes.status === 'on_track' && plan.deviation) {
+                setPracticeDeviation(null);
+              }
+              if (devRes.autoCompleteStepIds && devRes.autoCompleteStepIds.length > 0) {
+                markPracticeStepsDone(devRes.autoCompleteStepIds);
+              }
+            }
+          }
+        }
 
         if (useUI.getState().tutorial.phase === 'active') {
           if (tool.kind === 'orb') {
@@ -424,6 +476,8 @@ export function App() {
     [
       craftCtx,
       phase2,
+      manifest,
+      activeBase,
       allLookup,
       applyTool,
       triggerApplyFlash,
@@ -433,6 +487,8 @@ export function App() {
       setPendingTargetTool,
       setHeldTool,
       dispatchTutorial,
+      markPracticeStepsDone,
+      setPracticeDeviation,
     ],
   );
 
@@ -581,6 +637,7 @@ export function App() {
           e.preventDefault();
           undo();
           clearModHighlights();
+          setPracticeDeviation(null);
         }
       } else if (
         (e.ctrlKey || e.metaKey) &&
@@ -677,6 +734,7 @@ export function App() {
     setDraggingTool,
     setIsOverAltar,
     setAltHeld,
+    setPracticeDeviation,
   ]);
 
   const handleSelectBase = useCallback(
@@ -693,7 +751,13 @@ export function App() {
   );
 
   const handlePracticeRoute = useCallback(
-    (route: CraftRoute, targetCls: ClassData, targetName: string, optimalIlvl: number) => {
+    (
+      route: CraftRoute,
+      targetCls: ClassData,
+      targetName: string,
+      optimalIlvl: number,
+      targetItem: Item,
+    ) => {
       setClassData(targetCls);
       importParsedItem(route.practiceItem, targetName);
       clearModHighlights();
@@ -703,19 +767,14 @@ export function App() {
         routeTitleKey: route.titleKey,
         targetName,
         optimalIlvl,
+        targetItem,
+        originalRoute: route,
         practiceItemTemplate: route.practiceItem,
-        steps: route.steps.map((s) => ({
-          id: s.id,
-          stepNumber: s.stepNumber,
-          titleKey: s.titleKey,
-          titleParams: s.titleParams,
-          whyKey: s.whyKey,
-          whyParams: s.whyParams,
-        })),
+        steps: route.steps,
       });
       setCraftAdvisorOpen(false);
     },
-    [importParsedItem, clearModHighlights, setHeldTool, startPracticePlan, setCraftAdvisorOpen, t],
+    [importParsedItem, clearModHighlights, setHeldTool, startPracticePlan, setCraftAdvisorOpen],
   );
 
   const handleAdvisorLoadFreshBase = useCallback(
@@ -880,11 +939,40 @@ export function App() {
         }}
         onChooseOption={(idx) => {
           if (!craftCtx) return;
+          const prevSnap = useBench.getState().item;
+          const boneKey = prevSnap?.pendingDesecration?.boneKey;
           const out = chooseDesecration(idx, craftCtx);
           if (out.applied) {
             triggerApplyFlash();
             if (out.addedUids.length > 0) addModHighlights(out.addedUids, 'new');
             dispatchTutorial({ type: 'DESECRATED_REVEALED' });
+            const uiState = useUI.getState();
+            const plan = uiState.practicePlan;
+            const cur = useBench.getState().item;
+            if (plan && uiState.tutorial.phase === 'idle' && prevSnap && cur && activeBase) {
+              const activeStep = plan.steps.find((s) => !plan.checkedIds[s.id]);
+              if (activeStep) {
+                const devRes = detectRouteDeviation({
+                  activeStep,
+                  allSteps: plan.steps,
+                  checkedIds: plan.checkedIds,
+                  action: { kind: 'desecrate-reveal', boneKey },
+                  prevItem: prevSnap,
+                  nextItem: cur,
+                  base: activeBase,
+                  ctx: { manifest, phase2 },
+                  lang: useBench.getState().settings.langMode,
+                });
+                if (devRes.status === 'deviated' || devRes.status === 'corrupted_terminal') {
+                  setPracticeDeviation(devRes);
+                } else {
+                  if (plan.deviation) setPracticeDeviation(null);
+                  if (devRes.autoCompleteStepIds && devRes.autoCompleteStepIds.length > 0) {
+                    markPracticeStepsDone(devRes.autoCompleteStepIds);
+                  }
+                }
+              }
+            }
           }
         }}
       />
@@ -969,6 +1057,8 @@ export function App() {
       />
 
       <TutorialOverlay phase2={phase2} reduced={reduced} />
+
+      <AdvisorTutorialOverlay reduced={reduced} />
 
       {swUpdateReady && (
         <div className={styles.swToast} role="status">

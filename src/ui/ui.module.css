@@ -6914,3 +6914,321 @@
   background: color-mix(in srgb, var(--theme-warning) 28%, var(--theme-surface-raised));
   border-color: var(--theme-warning);
 }
+
+/* ==========================================================================
+   Craft Advisor Header Actions, Active Checklist Step, Deviation Banner
+   & Dynamic CurrencyTray / ItemCard Golden Highlights (GPU-only)
+   ========================================================================== */
+.advisorHeaderActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.checklistRouteMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--theme-border);
+}
+
+.checklistRouteMetaText {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--theme-text-muted);
+}
+
+.checklistAdaptedBadge {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  border-radius: 2px;
+  border: 1px solid color-mix(in srgb, #f0c05a 78%, var(--theme-accent));
+  background: color-mix(in srgb, #f0c05a 18%, var(--theme-bg));
+  color: #ffe7a8;
+  white-space: nowrap;
+}
+
+.checklistStepRowInner {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.checklistStepBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.checklistStepClickable:hover .checklistStepText {
+  color: #ffe7a8;
+}
+
+.checklistStepTopLine {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+.checklistStepActive {
+  border-color: color-mix(in srgb, #f0c05a 86%, var(--theme-accent));
+  border-left: 3px solid #f0c05a;
+  background: color-mix(in srgb, #f0c05a 12%, var(--theme-surface-raised));
+  box-shadow: inset 0 0 12px rgba(240, 192, 90, 0.14);
+}
+
+.checklistActiveMetaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.checklistActiveBadge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 1px 5px;
+  border-radius: 2px;
+  background: rgba(240, 192, 90, 0.22);
+  border: 1px solid #f0c05a;
+  color: #ffe9ad;
+}
+
+.checklistJumpBtn {
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  background: color-mix(in srgb, #f0c05a 18%, var(--theme-bg));
+  border: 1px solid color-mix(in srgb, #f0c05a 72%, var(--theme-accent));
+  border-radius: 2px;
+  color: #ffe9ad;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.checklistJumpBtn:hover {
+  background: #f0c05a;
+  color: #161108;
+}
+
+.checklistDeviationBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px;
+  border-radius: var(--theme-radius-sm);
+  font-size: 11.2px;
+  line-height: 1.35;
+}
+
+.checklistDeviationAmber {
+  border: 1px solid color-mix(in srgb, var(--theme-warning) 80%, #f0c05a);
+  border-left: 3px solid var(--theme-warning);
+  background: color-mix(in srgb, var(--theme-warning) 16%, var(--theme-bg));
+  color: var(--theme-text);
+}
+
+.checklistDeviationCrimson {
+  border: 1px solid color-mix(in srgb, var(--theme-danger) 84%, #ff5a67);
+  border-left: 3px solid var(--theme-danger);
+  background: color-mix(in srgb, var(--theme-danger) 20%, var(--theme-bg));
+  color: var(--theme-text);
+}
+
+.checklistPillAmber {
+  border-color: var(--theme-warning);
+}
+
+.checklistPillCrimson {
+  border-color: var(--theme-danger);
+}
+
+.checklistDeviationHead {
+  font-size: 11.2px;
+  font-weight: 800;
+  color: #fff2d1;
+}
+
+.checklistDeviationCrimson .checklistDeviationHead {
+  color: #ffd0d5;
+}
+
+.checklistDeviationBody {
+  margin: 0;
+  font-size: 11px;
+  color: var(--theme-text);
+}
+
+.checklistDeviationActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.checklistDevBtnPrimary {
+  flex: 1 1 auto;
+  padding: 4px 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--theme-accent);
+  border: 1px solid var(--theme-accent);
+  border-radius: 2px;
+  color: var(--theme-on-accent);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.checklistDevBtnPrimary:hover {
+  filter: brightness(1.08);
+}
+
+.checklistDevBtnSecondary {
+  flex: 1 1 auto;
+  padding: 4px 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--theme-surface-raised) 88%, var(--theme-bg));
+  border: 1px solid var(--theme-border-input);
+  border-radius: 2px;
+  color: var(--theme-text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.checklistDevBtnSecondary:hover {
+  border-color: var(--theme-accent);
+  color: var(--theme-accent);
+}
+
+.checklistDevBtnGhost {
+  width: 100%;
+  padding: 3px 7px;
+  font-size: 10.5px;
+  font-weight: 600;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--theme-border-input) 80%, transparent);
+  border-radius: 2px;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+  text-align: center;
+}
+
+.checklistDevBtnGhost:hover {
+  border-color: var(--theme-text-muted);
+  color: var(--theme-text);
+}
+
+/* Dynamic CurrencyTray & Tab Golden Highlights (GPU-only opacity pulse, zero layout shift) */
+@keyframes advisorGoldPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.advisorHighlight {
+  position: relative;
+  border-color: color-mix(in srgb, #f0c05a 86%, var(--theme-accent)) !important;
+  background: color-mix(in srgb, #f0c05a 12%, var(--theme-surface-raised)) !important;
+  box-shadow: inset 0 0 10px rgba(240, 192, 90, 0.24), 0 0 0 1px rgba(240, 192, 90, 0.52);
+}
+
+.advisorHighlight::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 1.5px solid #f0c05a;
+  box-shadow: 0 0 12px rgba(240, 192, 90, 0.65);
+  pointer-events: none;
+  animation: advisorGoldPulse 1.75s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.advisorStepMicroTag {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 4;
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  border-radius: 2px;
+  background: rgba(24, 18, 7, 0.92);
+  border: 1px solid #f0c05a;
+  color: #ffe8a3;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.trayTabAdvisorHighlight {
+  position: relative;
+  border-color: color-mix(in srgb, #f0c05a 85%, var(--theme-accent)) !important;
+  color: #ffe8a3 !important;
+  box-shadow: inset 0 0 10px rgba(240, 192, 90, 0.22);
+}
+
+.trayTabAdvisorDot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f0c05a;
+  box-shadow: 0 0 8px #f0c05a;
+  pointer-events: none;
+  animation: advisorGoldPulse 1.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.advisorTierChipHighlight {
+  border-color: #f0c05a !important;
+  color: #ffe8a3 !important;
+  background: rgba(240, 192, 90, 0.18) !important;
+  box-shadow: 0 0 8px rgba(240, 192, 90, 0.42);
+}
+
+.cardAdvisorTarget {
+  box-shadow:
+    0 0 0 1.5px rgba(240, 192, 90, 0.78),
+    0 0 24px rgba(240, 192, 90, 0.28),
+    var(--theme-shadow-panel);
+}
+
+:global([data-reduced='true']) .advisorHighlight::after,
+:global([data-reduced='true']) .trayTabAdvisorDot {
+  animation: none;
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advisorHighlight::after,
+  .trayTabAdvisorDot {
+    animation: none;
+    opacity: 0.9;
+  }
+}

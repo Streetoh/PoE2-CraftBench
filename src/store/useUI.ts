@@ -1,8 +1,22 @@
 import { create } from 'zustand';
 import type { TranslationKey } from '../i18n/locales/en';
-import type { AffixSide, BenchTool, CurrencyKey, Item } from '../lib/data/types';
+import type {
+  AdvisorTabId,
+  CraftRoute,
+  CraftRouteStep,
+  RouteDeviationResult,
+} from '../lib/craft-advisor';
+import type { AffixSide, BenchTool, CurrencyKey, EssenceTier, Item } from '../lib/data/types';
 import type { FeedbackCategory } from '../lib/feedback';
 import type { ImportVerificationReport } from '../lib/io/item-parser';
+import {
+  INITIAL_ADVISOR_TUTORIAL_STATE,
+  readAdvisorTutorialSeen,
+  reduceAdvisorTutorial,
+  writeAdvisorTutorialSeen,
+  type AdvisorTutorialEvent,
+  type AdvisorTutorialState,
+} from '../features/tutorial/advisorTutorialMachine';
 import {
   INITIAL_TUTORIAL_STATE,
   reduceTutorial,
@@ -27,13 +41,11 @@ export interface FeedbackPrefill {
   diagnosticReport?: string | null;
 }
 
-export interface PracticeChecklistStep {
-  id: string;
-  stepNumber: number;
-  titleKey: TranslationKey;
-  titleParams?: Record<string, string | number>;
-  whyKey: TranslationKey;
-  whyParams?: Record<string, string | number>;
+export interface TrayJumpRequest {
+  nonce: number;
+  tab: AdvisorTabId;
+  subTier?: EssenceTier;
+  targetId: string;
 }
 
 export interface PracticePlanState {
@@ -41,11 +53,15 @@ export interface PracticePlanState {
   routeTitleKey: TranslationKey;
   targetName: string;
   optimalIlvl: number;
-  steps: PracticeChecklistStep[];
+  targetItem: Item;
+  originalRoute: CraftRoute;
+  steps: CraftRouteStep[];
   checkedIds: Record<string, boolean>;
   collapsed: boolean;
   attemptCount: number;
   practiceItemTemplate: Item;
+  adapted: boolean;
+  deviation: RouteDeviationResult | null;
 }
 
 export interface UIState {
@@ -69,6 +85,7 @@ export interface UIState {
   craftAdvisorOpen: boolean;
   craftAdvisorMode: 'target' | 'next';
   practicePlan: PracticePlanState | null;
+  trayJumpRequest: TrayJumpRequest | null;
   wellOfSoulsOpen: boolean;
   pendingTargetTool: BenchTool | null;
   architectSlot: ArchitectSlotTarget | null;
@@ -77,6 +94,7 @@ export interface UIState {
   altHeld: boolean;
   modHighlights: Record<string, ModHighlightKind>;
   tutorial: TutorialState;
+  advisorTutorial: AdvisorTutorialState;
   pendingRestoreSnapshot: BenchTutorialSnapshot | null;
 
   setTrayTab: (tab: TrayTabId) => void;
@@ -103,11 +121,18 @@ export interface UIState {
   ) => void;
   setFeedbackOpen: (open: boolean, prefill?: FeedbackPrefill | null) => void;
   setCraftAdvisorOpen: (open: boolean, mode?: 'target' | 'next') => void;
-  startPracticePlan: (plan: Omit<PracticePlanState, 'checkedIds' | 'collapsed' | 'attemptCount'>) => void;
+  startPracticePlan: (
+    plan: Omit<PracticePlanState, 'checkedIds' | 'collapsed' | 'attemptCount' | 'adapted' | 'deviation'>,
+  ) => void;
   togglePracticeStep: (stepId: string) => void;
+  markPracticeStepsDone: (stepIds: string[]) => void;
   resetPracticeAttempt: () => void;
   setPracticeCollapsed: (collapsed: boolean) => void;
+  setPracticeDeviation: (deviation: RouteDeviationResult | null) => void;
+  applyAdaptedPracticeRoute: (steps: CraftRouteStep[], checkedIds: Record<string, boolean>) => void;
   clearPracticePlan: () => void;
+  requestTrayJump: (req: Omit<TrayJumpRequest, 'nonce'>) => void;
+  clearTrayJumpRequest: () => void;
   setWellOfSoulsOpen: (open: boolean) => void;
   setPendingTargetTool: (tool: BenchTool | null) => void;
   setArchitectSlot: (slot: ArchitectSlotTarget | null) => void;
@@ -121,6 +146,7 @@ export interface UIState {
 
   // Interactive tutorial actions
   dispatchTutorial: (event: TutorialEvent) => void;
+  dispatchAdvisorTutorial: (event: AdvisorTutorialEvent) => void;
   consumePendingRestore: () => BenchTutorialSnapshot | null;
 }
 
@@ -145,6 +171,7 @@ export const useUI = create<UIState>((set, get) => ({
   craftAdvisorOpen: false,
   craftAdvisorMode: 'target',
   practicePlan: null,
+  trayJumpRequest: null,
   wellOfSoulsOpen: false,
   pendingTargetTool: null,
   architectSlot: null,
@@ -153,6 +180,7 @@ export const useUI = create<UIState>((set, get) => ({
   altHeld: false,
   modHighlights: {},
   tutorial: { ...INITIAL_TUTORIAL_STATE },
+  advisorTutorial: { ...INITIAL_ADVISOR_TUTORIAL_STATE },
   pendingRestoreSnapshot: null,
 
   setTrayTab: (trayTab) => set({ trayTab }),
@@ -208,36 +236,99 @@ export const useUI = create<UIState>((set, get) => ({
     get().dispatchTutorial({
       type: craftAdvisorOpen ? 'ADVISOR_OPENED' : 'ADVISOR_CLOSED',
     });
+    if (craftAdvisorOpen) {
+      const mainTutorialActive = get().tutorial.phase !== 'idle';
+      get().dispatchAdvisorTutorial({
+        type: 'MODAL_OPENED',
+        mainTutorialActive,
+        alreadySeen: readAdvisorTutorialSeen(),
+      });
+    } else {
+      get().dispatchAdvisorTutorial({ type: 'MODAL_CLOSED' });
+    }
   },
-  startPracticePlan: (plan) =>
+  startPracticePlan: (plan) => {
+    const initialChecked: Record<string, boolean> = {};
+    // Step 1 is already satisfied because practicing loads the recommended starting base onto the altar
+    if (plan.steps[0] && plan.steps[0].stepKind === 'base') {
+      initialChecked[plan.steps[0].id] = true;
+    }
     set({
       practicePlan: {
         ...plan,
-        checkedIds: {},
+        checkedIds: initialChecked,
         attemptCount: 1,
+        adapted: false,
+        deviation: null,
         collapsed: typeof window !== 'undefined' && window.innerWidth < 1620,
       },
-    }),
+      trayJumpRequest: null,
+    });
+  },
   togglePracticeStep: (stepId) =>
     set((s) => {
       if (!s.practicePlan) return s;
       const next = { ...s.practicePlan.checkedIds, [stepId]: !s.practicePlan.checkedIds[stepId] };
       return { practicePlan: { ...s.practicePlan, checkedIds: next } };
     }),
+  markPracticeStepsDone: (stepIds) =>
+    set((s) => {
+      if (!s.practicePlan || stepIds.length === 0) return s;
+      const next = { ...s.practicePlan.checkedIds };
+      let changed = false;
+      for (const id of stepIds) {
+        if (!next[id]) {
+          next[id] = true;
+          changed = true;
+        }
+      }
+      return changed ? { practicePlan: { ...s.practicePlan, checkedIds: next } } : s;
+    }),
   resetPracticeAttempt: () =>
     set((s) => {
       if (!s.practicePlan) return s;
+      const origSteps = s.practicePlan.originalRoute.steps;
+      const keepStep1: Record<string, boolean> = {};
+      if (origSteps[0]) {
+        keepStep1[origSteps[0].id] = true;
+      }
       return {
         practicePlan: {
           ...s.practicePlan,
-          checkedIds: {},
+          steps: origSteps,
+          checkedIds: keepStep1,
           attemptCount: s.practicePlan.attemptCount + 1,
+          adapted: false,
+          deviation: null,
         },
+        trayJumpRequest: null,
       };
     }),
   setPracticeCollapsed: (collapsed) =>
     set((s) => (s.practicePlan ? { practicePlan: { ...s.practicePlan, collapsed } } : s)),
-  clearPracticePlan: () => set({ practicePlan: null }),
+  setPracticeDeviation: (deviation) =>
+    set((s) => (s.practicePlan ? { practicePlan: { ...s.practicePlan, deviation } } : s)),
+  applyAdaptedPracticeRoute: (steps, checkedIds) =>
+    set((s) =>
+      s.practicePlan
+        ? {
+            practicePlan: {
+              ...s.practicePlan,
+              steps,
+              checkedIds,
+              adapted: true,
+              deviation: null,
+            },
+          }
+        : s,
+    ),
+  clearPracticePlan: () => set({ practicePlan: null, trayJumpRequest: null }),
+  requestTrayJump: (req) =>
+    set({
+      trayTab: req.tab,
+      trayJumpRequest: { ...req, nonce: Date.now() + Math.random() },
+    }),
+  clearTrayJumpRequest: () => set({ trayJumpRequest: null }),
   setWellOfSoulsOpen: (wellOfSoulsOpen) => set({ wellOfSoulsOpen }),
   setPendingTargetTool: (pendingTargetTool) => set({ pendingTargetTool }),
   setArchitectSlot: (architectSlot) => set({ architectSlot }),
@@ -287,10 +378,19 @@ export const useUI = create<UIState>((set, get) => ({
       ...(res.closeBasePicker ? { basePickerOpen: false } : {}),
       ...(res.closeComparison ? { comparisonOpen: false } : {}),
       ...(res.closeImport ? { importExportOpen: false } : {}),
-      ...(res.closeCraftAdvisor ? { craftAdvisorOpen: false } : {}),
+      ...(res.closeCraftAdvisor
+        ? { craftAdvisorOpen: false, advisorTutorial: { ...INITIAL_ADVISOR_TUTORIAL_STATE } }
+        : {}),
       ...(res.releaseHeldTool ? { heldTool: null, draggingTool: null, isOverAltar: false } : {}),
       ...(res.setComparisonMode ? { comparisonMode: res.setComparisonMode } : {}),
     }));
+  },
+
+  dispatchAdvisorTutorial: (event) => {
+    const cur = get().advisorTutorial;
+    const res = reduceAdvisorTutorial(cur, event);
+    if (res.markSeen) writeAdvisorTutorialSeen();
+    set({ advisorTutorial: res.state });
   },
 
   consumePendingRestore: () => {

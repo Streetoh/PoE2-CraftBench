@@ -40,7 +40,13 @@ interface CraftAdvisorModalProps {
   classData: ClassData | null;
   corruptedData: CorruptedData | null;
   phase2: Phase2Data | null;
-  onPracticeRoute: (route: CraftRoute, targetCls: ClassData, targetName: string, optimalIlvl: number) => void;
+  onPracticeRoute: (
+    route: CraftRoute,
+    targetCls: ClassData,
+    targetName: string,
+    optimalIlvl: number,
+    targetItem: Item,
+  ) => void;
   onPickupAction: (action: AdvisorPickupAction) => void;
   onLoadFreshBase: (freshItem: Item) => void;
 }
@@ -150,6 +156,8 @@ export function CraftAdvisorModal({
   const open = useUI((s) => s.craftAdvisorOpen);
   const initialMode = useUI((s) => s.craftAdvisorMode);
   const setCraftAdvisorOpen = useUI((s) => s.setCraftAdvisorOpen);
+  const mainTutorialPhase = useUI((s) => s.tutorial.phase);
+  const dispatchAdvisorTutorial = useUI((s) => s.dispatchAdvisorTutorial);
 
   const weightMode = useBench((s) => s.settings.weightMode);
   const toggleFavorite = useBench((s) => s.toggleFavorite);
@@ -449,16 +457,34 @@ export function CraftAdvisorModal({
             </h2>
             <p className={styles.feedbackSubtitle}>{t('advisor.subtitle')}</p>
           </div>
-          <button
-            type="button"
-            className={styles.feedbackCloseBtn}
-            onClick={() => setCraftAdvisorOpen(false)}
-            aria-label={t('advisor.close')}
-            title={`${t('advisor.close')} (Esc)`}
-            data-craft-advisor-close="true"
-          >
-            ×
-          </button>
+          <div className={styles.advisorHeaderActions}>
+            <button
+              type="button"
+              className={styles.helpBtn}
+              onClick={() =>
+                dispatchAdvisorTutorial({
+                  type: 'OPEN_MANUAL',
+                  mainTutorialActive: mainTutorialPhase !== 'idle',
+                })
+              }
+              aria-label={t('advisorTutorial.helpBtnTooltip')}
+              title={t('advisorTutorial.helpBtnTooltip')}
+              data-advisor-help-btn="true"
+              data-tutorial-target="advisor-help-btn"
+            >
+              ?
+            </button>
+            <button
+              type="button"
+              className={styles.feedbackCloseBtn}
+              onClick={() => setCraftAdvisorOpen(false)}
+              aria-label={t('advisor.close')}
+              title={`${t('advisor.close')} (Esc)`}
+              data-craft-advisor-close="true"
+            >
+              ×
+            </button>
+          </div>
         </div>
 
         {/* Mode Switcher */}
@@ -668,7 +694,11 @@ export function CraftAdvisorModal({
                 {renderDiagnosis(targetPlan.diagnosis, activeTarget.item)}
 
                 {/* Route selector */}
-                <div className={styles.advisorRouteTabs} role="tablist">
+                <div
+                  className={styles.advisorRouteTabs}
+                  role="tablist"
+                  data-tutorial-target="advisor-route-tabs"
+                >
                   {targetPlan.routes.map((rt) => {
                     const active = selectedRoute?.id === rt.id;
                     return (
@@ -714,6 +744,7 @@ export function CraftAdvisorModal({
                             activeTarget.classData,
                             targetName,
                             targetPlan.diagnosis.optimalIlvl,
+                            activeTarget.item,
                           );
                         }}
                       >

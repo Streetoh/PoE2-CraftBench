@@ -111,6 +111,7 @@ interface ItemCardProps {
   phase2Data: Phase2Data | null;
   preview: Preview | null;
   isOverAltar: boolean;
+  advisorHoldingTarget?: boolean;
   reduced: boolean;
   viewModeOverride?: 'advanced' | 'simple';
   onCardClick: (shiftKey: boolean) => void;
@@ -435,6 +436,7 @@ export function ItemCard({
   phase2Data,
   preview,
   isOverAltar,
+  advisorHoldingTarget = false,
   reduced,
   viewModeOverride,
   onCardClick,
@@ -574,8 +576,11 @@ export function ItemCard({
   return (
     <div
       key={flashNonce > 0 ? `card-${flashNonce}` : 'card'}
-      className={`${styles.itemCard} ${rarityClass} ${dropStateClass} ${flashNonce > 0 ? styles.cardFlash : ''}`}
+      className={`${styles.itemCard} ${rarityClass} ${dropStateClass} ${
+        advisorHoldingTarget && !isTerminalPreview ? `${styles.cardAdvisorTarget} is-advisor-card-highlight` : ''
+      } ${flashNonce > 0 ? styles.cardFlash : ''}`}
       data-item-card="true"
+      data-advisor-card-highlight={advisorHoldingTarget ? 'true' : undefined}
       data-tutorial-target="item-card"
       data-card-view-mode={isSimpleView ? 'simple' : 'advanced'}
       data-alt-peek={isAltPeeking ? 'true' : 'false'}

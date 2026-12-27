@@ -353,23 +353,11 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
         return { ...res, closeImport: true };
       }
 
-      // Step 12 (Craft Advisor):
-      // - Sub-step A ('prompt'): Next skips cleanly to Monte Carlo & Appearance
-      // - Sub-step B ('routes'): Next moves to Sub-step C ('next-practice') keeping modal open
-      // - Sub-step C ('next-practice'): Next closes CraftAdvisorModal cleanly and advances
+      // Step 12 (Craft Advisor): single brief step pointing to trigger below ItemCard;
+      // Next advances directly without entering the modal (modal has its own independent mini-tutorial).
       if (curId === 'craft-advisor') {
-        if (state.advisorSubStep === 'routes') {
-          return {
-            state: { ...state, advisorSubStep: 'next-practice' },
-            restoreSnapshot: null,
-            markSeen: false,
-          };
-        }
-        if (state.advisorSubStep === 'next-practice') {
-          const res = advanceStep(state);
-          return { ...res, closeCraftAdvisor: true };
-        }
-        return advanceStep(state);
+        const res = advanceStep(state);
+        return { ...res, closeCraftAdvisor: true };
       }
 
       return advanceStep(state);
@@ -527,25 +515,8 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
       return { state, restoreSnapshot: null, markSeen: false };
 
     case 'ADVISOR_OPENED':
-      if (curId === 'craft-advisor' && state.advisorSubStep === 'prompt') {
-        return {
-          state: { ...state, advisorSubStep: 'routes' },
-          restoreSnapshot: null,
-          markSeen: false,
-        };
-      }
-      return { state, restoreSnapshot: null, markSeen: false };
-
     case 'ADVISOR_CLOSED':
-      // Safe recovery if user closes CraftAdvisorModal via Esc or × during Sub-step B or C:
-      // return cleanly to Sub-step A pointing at the Craft Advisor button (never orphaned/stuck).
-      if (curId === 'craft-advisor' && state.advisorSubStep !== 'prompt') {
-        return {
-          state: { ...state, advisorSubStep: 'prompt' },
-          restoreSnapshot: null,
-          markSeen: false,
-        };
-      }
+      // Main tutorial never enters CraftAdvisorModal; CraftAdvisorModal owns its own independent mini-tutorial.
       return { state, restoreSnapshot: null, markSeen: false };
   }
 }
@@ -1001,37 +972,8 @@ export function resolveTutorialStepCue(
       };
 
     case 'craft-advisor': {
-      if (ctx.craftAdvisorOpen && state.advisorSubStep === 'routes') {
-        return {
-          ...base,
-          subStep: 'advisor-B',
-          targets: [
-            { id: 'advisor-modal', arrow: false, ring: false, pad: 4 },
-            { id: 'advisor-prices-bar', arrow: true, ring: true, pad: 5, preferredSide: 'left' },
-            { id: 'advisor-route-panel', arrow: true, ring: true, pad: 5, preferredSide: 'left' },
-          ],
-          titleKey: 'tutorial.stepAdvisorB.title',
-          bodyKey: 'tutorial.stepAdvisorB.body',
-          showNextBtn: true,
-        };
-      }
-      if (ctx.craftAdvisorOpen && state.advisorSubStep === 'next-practice') {
-        return {
-          ...base,
-          subStep: 'advisor-C',
-          targets: [
-            { id: 'advisor-modal', arrow: false, ring: false, pad: 4 },
-            { id: 'advisor-tab-next', arrow: true, ring: true, pad: 5, preferredSide: 'right' },
-            { id: 'advisor-practice-btn', arrow: true, ring: true, pad: 5, preferredSide: 'right' },
-          ],
-          titleKey: 'tutorial.stepAdvisorC.title',
-          bodyKey: 'tutorial.stepAdvisorC.body',
-          showNextBtn: true,
-        };
-      }
       return {
         ...base,
-        subStep: 'advisor-A',
         targets: [
           { id: 'item-card', arrow: false, ring: false, pad: 6 },
           { id: 'craft-advisor-trigger', arrow: true, ring: true, pad: 6, preferredSide: 'bottom' },
@@ -1039,6 +981,7 @@ export function resolveTutorialStepCue(
         titleKey: 'tutorial.stepAdvisorA.title',
         bodyKey: 'tutorial.stepAdvisorA.body',
         showNextBtn: true,
+        pausedForModal: ctx.craftAdvisorOpen,
       };
     }
 

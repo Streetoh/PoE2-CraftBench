@@ -68,6 +68,7 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
   const historyOpen = useUI((s) => s.historyOpen);
   const setHistoryOpen = useUI((s) => s.setHistoryOpen);
   const clearModHighlights = useUI((s) => s.clearModHighlights);
+  const setPracticeDeviation = useUI((s) => s.setPracticeDeviation);
   const dispatchTutorial = useUI((s) => s.dispatchTutorial);
 
   const canUndo = cursor > 0;
@@ -163,6 +164,7 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
               onClick={() => {
                 undo();
                 clearModHighlights();
+                setPracticeDeviation(null);
               }}
               title={`${t('topbar.undo')} (Ctrl+Z)`}
               aria-keyshortcuts="Control+Z"

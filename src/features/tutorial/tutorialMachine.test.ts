@@ -244,47 +244,21 @@ describe('Interactive multi-spotlight tutorial state machine', () => {
     tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
     expect(tr.state.stepIndex).toBe(11);
 
-    // Step 12: Craft Advisor (A -> B -> C -> Next closes modal & advances to Monte Carlo + Appearance)
-    const advisorA = resolveTutorialStepCue(tr.state, baseLiveCtx);
-    expect(advisorA?.stepId).toBe('craft-advisor');
-    expect(advisorA?.subStep).toBe('advisor-A');
-    expect(advisorA?.targets.map((t) => t.id)).toEqual(['item-card', 'craft-advisor-trigger']);
+    // Step 12: Craft Advisor (single brief step pointing to trigger below ItemCard; never enters modal)
+    const advisorCue = resolveTutorialStepCue(tr.state, baseLiveCtx);
+    expect(advisorCue?.stepId).toBe('craft-advisor');
+    expect(advisorCue?.targets.map((t) => t.id)).toEqual(['item-card', 'craft-advisor-trigger']);
+    expect(advisorCue?.showNextBtn).toBe(true);
+    expect(advisorCue?.pausedForModal).toBe(false);
 
-    // Opening CraftAdvisorModal advances to Sub-step B (routes + prices/bail-out, manual Next only)
+    // Opening modal manually during step 12 pauses main overlay without entering internal sub-steps
     tr = reduceTutorial(tr.state, { type: 'ADVISOR_OPENED' });
     expect(tr.state.stepIndex).toBe(11);
-    const advisorB = resolveTutorialStepCue(tr.state, { ...baseLiveCtx, craftAdvisorOpen: true });
-    expect(advisorB?.subStep).toBe('advisor-B');
-    expect(advisorB?.showNextBtn).toBe(true);
-    expect(advisorB?.targets.map((t) => t.id)).toEqual([
-      'advisor-modal',
-      'advisor-prices-bar',
-      'advisor-route-panel',
-    ]);
+    expect(
+      resolveTutorialStepCue(tr.state, { ...baseLiveCtx, craftAdvisorOpen: true })?.pausedForModal,
+    ).toBe(true);
 
-    // Pressing Next in Sub-step B moves to Sub-step C (multi-target: Next Step tab + Practice button)
-    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
-    expect(tr.state.stepIndex).toBe(11);
-    expect(tr.closeCraftAdvisor).toBeUndefined();
-    const advisorC = resolveTutorialStepCue(tr.state, { ...baseLiveCtx, craftAdvisorOpen: true });
-    expect(advisorC?.subStep).toBe('advisor-C');
-    expect(advisorC?.showNextBtn).toBe(true);
-    expect(advisorC?.targets.map((t) => t.id)).toEqual([
-      'advisor-modal',
-      'advisor-tab-next',
-      'advisor-practice-btn',
-    ]);
-
-    // Closing manually via Esc / × during Sub-step C recovers cleanly back to Sub-step A (never stuck)
-    tr = reduceTutorial(tr.state, { type: 'ADVISOR_CLOSED' });
-    expect(tr.state.stepIndex).toBe(11);
-    expect(tr.state.advisorSubStep).toBe('prompt');
-    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.subStep).toBe('advisor-A');
-
-    // Re-opening -> B -> C -> Next closes CraftAdvisorModal cleanly and advances to Monte Carlo & Appearance
-    tr = reduceTutorial(tr.state, { type: 'ADVISOR_OPENED' });
-    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
-    expect(tr.state.advisorSubStep).toBe('next-practice');
+    // Pressing Next advances cleanly to Step 13 (Monte Carlo + Appearance)
     tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
     expect(tr.closeCraftAdvisor).toBe(true);
     expect(tr.state.stepIndex).toBe(12);
@@ -316,22 +290,17 @@ describe('Interactive multi-spotlight tutorial state machine', () => {
     expect(tr.restoreSnapshot?.spent.alchemy).toBe(3);
   });
 
-  it('skips cleanly from Craft Advisor Sub-step A when user presses Next without opening the modal, and recovers if closed via Esc during Sub-step B', () => {
+  it('keeps Craft Advisor as a single brief step in the main tutorial advancing directly via Next', () => {
     let tr = reduceTutorial(INITIAL_TUTORIAL_STATE, { type: 'START_TUTORIAL', snapshot: mockSnapshot });
-    // Jump to Craft Advisor step (index 11)
     tr = {
       ...tr,
-      state: { ...tr.state, stepIndex: 11, advisorSubStep: 'prompt' },
+      state: { ...tr.state, stepIndex: 11 },
     };
 
-    // Esc during Sub-step B recovers back to Sub-step A
-    tr = reduceTutorial(tr.state, { type: 'ADVISOR_OPENED' });
-    expect(tr.state.advisorSubStep).toBe('routes');
-    tr = reduceTutorial(tr.state, { type: 'ADVISOR_CLOSED' });
-    expect(tr.state.stepIndex).toBe(11);
-    expect(tr.state.advisorSubStep).toBe('prompt');
+    const cue = resolveTutorialStepCue(tr.state, baseLiveCtx);
+    expect(cue?.stepId).toBe('craft-advisor');
+    expect(cue?.targets.map((t) => t.id)).toEqual(['item-card', 'craft-advisor-trigger']);
 
-    // Pressing Next in Sub-step A skips cleanly to Monte Carlo & Appearance (index 12)
     tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
     expect(tr.state.stepIndex).toBe(12);
     expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.stepId).toBe('montecarlo-appearance');

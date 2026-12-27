@@ -1,6 +1,10 @@
 import type { ComponentType, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n/useT';
+import {
+  resolveStepHighlightTargets,
+  type AdvisorTabId,
+} from '../lib/craft-advisor';
 import type {
   BaseItem,
   BenchTool,
@@ -83,6 +87,10 @@ export function CurrencyTray({
   const tab = useUI((s) => s.trayTab);
   const setTab = useUI((s) => s.setTrayTab);
   const dispatchTutorial = useUI((s) => s.dispatchTutorial);
+  const practicePlan = useUI((s) => s.practicePlan);
+  const trayJumpRequest = useUI((s) => s.trayJumpRequest);
+  const clearTrayJumpRequest = useUI((s) => s.clearTrayJumpRequest);
+  const trayRootRef = useRef<HTMLElement | null>(null);
   const [essTier, setEssTier] = useState<'all' | EssenceTier>('all');
   const [essQuery, setEssQuery] = useState('');
   const [augQuery, setAugQuery] = useState('');
@@ -97,10 +105,99 @@ export function CurrencyTray({
   const activeOmens = useBench((s) => s.activeOmens);
   const pinnedOmens = useBench((s) => s.pinnedOmens);
   const usableOnly = useBench((s) => s.settings.usableOnly);
+  const perfMode = useBench((s) => s.settings.performanceMode);
   const setUsableOnly = useBench((s) => s.setUsableOnly);
   const toggleOmen = useBench((s) => s.toggleOmen);
   const togglePinOmen = useBench((s) => s.togglePinOmen);
   const clearActiveOmens = useBench((s) => s.clearActiveOmens);
+
+  // Live Craft Advisor guidance highlights (paused during deviation or once all steps are complete)
+  const activeAdvisorStep = useMemo(() => {
+    if (!practicePlan || practicePlan.deviation) return null;
+    return practicePlan.steps.find((s) => !practicePlan.checkedIds[s.id]) ?? null;
+  }, [practicePlan]);
+
+  const activeAdvisorTargets = useMemo(() => {
+    if (!activeAdvisorStep) return [];
+    return resolveStepHighlightTargets(
+      activeAdvisorStep,
+      item,
+      base,
+      { manifest, phase2 },
+      activeOmens,
+    );
+  }, [activeAdvisorStep, item, base, manifest, phase2, activeOmens]);
+
+  const highlightedTargetIds = useMemo(
+    () => new Set(activeAdvisorTargets.map((tg) => tg.id)),
+    [activeAdvisorTargets],
+  );
+
+  const highlightedClosedTabs = useMemo(() => {
+    const set = new Set<AdvisorTabId>();
+    for (const tg of activeAdvisorTargets) {
+      if (tg.tab !== tab) set.add(tg.tab);
+    }
+    return set;
+  }, [activeAdvisorTargets, tab]);
+
+  const highlightedHiddenEssenceTiers = useMemo(() => {
+    const set = new Set<EssenceTier>();
+    if (tab !== 'essences' || essTier === 'all') return set;
+    for (const tg of activeAdvisorTargets) {
+      if (tg.kind === 'essence' && tg.subTier && tg.subTier !== essTier) {
+        set.add(tg.subTier);
+      }
+    }
+    return set;
+  }, [activeAdvisorTargets, tab, essTier]);
+
+  const activeStepBadgeText = activeAdvisorStep
+    ? t('advisor.tray.stepBadge', { n: activeAdvisorStep.stepNumber })
+    : '';
+
+  // Consume Checklist jump requests: switch tab, clear obscuring filters, scroll highlighted item into view
+  useEffect(() => {
+    if (!trayJumpRequest) return;
+    if (trayJumpRequest.tab === 'essences') {
+      setEssQuery('');
+      if (trayJumpRequest.subTier && essTier !== 'all' && essTier !== trayJumpRequest.subTier) {
+        setEssTier(trayJumpRequest.subTier);
+      }
+    } else if (trayJumpRequest.tab === 'sockets') {
+      setAugQuery('');
+      setAugCompatibleOnly(true);
+      if (trayJumpRequest.targetId.startsWith('quality:') && trayJumpRequest.targetId.includes('catalyst')) {
+        setShowCatalysts(true);
+      }
+    }
+
+    const prefersReduced =
+      perfMode ||
+      (typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+    const raf = window.requestAnimationFrame(() => {
+      const root = trayRootRef.current;
+      if (root) {
+        let el = root.querySelector(
+          `[data-advisor-target-id="${trayJumpRequest.targetId}"]`,
+        ) as HTMLElement | null;
+        if (!el) {
+          el = root.querySelector('[data-advisor-highlight="true"]') as HTMLElement | null;
+        }
+        if (el && typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({
+            block: 'nearest',
+            behavior: prefersReduced ? 'auto' : 'smooth',
+          });
+        }
+      }
+      clearTrayJumpRequest();
+    });
+
+    return () => window.cancelAnimationFrame(raf);
+  }, [trayJumpRequest, essTier, perfMode, clearTrayJumpRequest]);
 
   const currencies = manifest?.currencies ?? [];
   const ctxWithOmens = useMemo(
@@ -256,7 +353,7 @@ export function CurrencyTray({
   );
 
   return (
-    <aside className={styles.leftCol} onMouseDown={preventShiftSelection}>
+    <aside ref={trayRootRef} className={styles.leftCol} onMouseDown={preventShiftSelection}>
       <PanelFrame region="left">
         <div className={styles.panelPad}>
           <div className={styles.trayHeaderRow}>
@@ -280,54 +377,40 @@ export function CurrencyTray({
           </div>
 
           <div className={styles.trayTabs5} role="tablist">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'orbs'}
-              data-tutorial-target="tray-tab-orbs"
-              className={`${styles.trayTab} ${tab === 'orbs' ? styles.trayTabActive : ''}`}
-              onClick={() => setTab('orbs')}
-            >
-              <span className={styles.trayTabLabel}>{t('tray.tab.orbs')}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'omens'}
-              className={`${styles.trayTab} ${tab === 'omens' ? styles.trayTabActive : ''}`}
-              onClick={() => setTab('omens')}
-            >
-              <span className={styles.trayTabLabel}>{t('tray.tab.omens')}</span>
-              {activeOmens.length > 0 && <span className={styles.tabCountBadge}>{activeOmens.length}</span>}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'essences'}
-              className={`${styles.trayTab} ${tab === 'essences' ? styles.trayTabActive : ''}`}
-              onClick={() => setTab('essences')}
-            >
-              <span className={styles.trayTabLabel}>{t('tray.tab.essences')}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'sockets'}
-              className={`${styles.trayTab} ${tab === 'sockets' ? styles.trayTabActive : ''}`}
-              onClick={() => setTab('sockets')}
-            >
-              <span className={styles.trayTabLabel}>{t('tray.tab.sockets')}</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === 'leagues'}
-              data-tutorial-target="tray-tab-leagues"
-              className={`${styles.trayTab} ${tab === 'leagues' ? styles.trayTabActive : ''}`}
-              onClick={() => setTab('leagues')}
-            >
-              <span className={styles.trayTabLabel}>{t('tray.tab.leagues')}</span>
-            </button>
+            {(
+              [
+                { id: 'orbs', labelKey: 'tray.tab.orbs', tutTarget: 'tray-tab-orbs' },
+                { id: 'omens', labelKey: 'tray.tab.omens', tutTarget: undefined },
+                { id: 'essences', labelKey: 'tray.tab.essences', tutTarget: undefined },
+                { id: 'sockets', labelKey: 'tray.tab.sockets', tutTarget: undefined },
+                { id: 'leagues', labelKey: 'tray.tab.leagues', tutTarget: 'tray-tab-leagues' },
+              ] as const
+            ).map((tDef) => {
+              const isTabHighlighted = highlightedClosedTabs.has(tDef.id);
+              return (
+                <button
+                  key={tDef.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === tDef.id}
+                  data-tray-tab={tDef.id}
+                  data-advisor-tab-highlight={isTabHighlighted ? 'true' : undefined}
+                  data-tutorial-target={tDef.tutTarget}
+                  className={`${styles.trayTab} ${tab === tDef.id ? styles.trayTabActive : ''} ${
+                    isTabHighlighted ? `${styles.trayTabAdvisorHighlight} is-advisor-tab-highlight` : ''
+                  }`}
+                  onClick={() => setTab(tDef.id)}
+                >
+                  <span className={styles.trayTabLabel}>{t(tDef.labelKey)}</span>
+                  {tDef.id === 'omens' && activeOmens.length > 0 && (
+                    <span className={styles.tabCountBadge}>{activeOmens.length}</span>
+                  )}
+                  {isTabHighlighted && (
+                    <span className={styles.trayTabAdvisorDot} aria-hidden="true" />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           {holdingLabel && (
@@ -371,11 +454,16 @@ export function CurrencyTray({
                                   isIllegal && legalRes && !legalRes.ok ? `⚠ ${t(legalRes.reason)}` : '',
                                 ].filter(Boolean);
 
+                                const targetId = `orb:${c.key}`;
+                                const isAdvisorHL = highlightedTargetIds.has(targetId);
+
                                 return (
                                   <button
                                     key={c.key}
                                     type="button"
                                     data-orb-key={c.key}
+                                    data-advisor-target-id={targetId}
+                                    data-advisor-highlight={isAdvisorHL ? 'true' : undefined}
                                     data-tutorial-target={
                                       c.key === 'transmutation' ||
                                       c.key === 'augmentation' ||
@@ -387,7 +475,7 @@ export function CurrencyTray({
                                     }
                                     className={`${styles.orbTile} ${isActive ? styles.orbTileActive : ''} ${
                                       isIllegal ? styles.orbTileIllegal : ''
-                                    }`}
+                                    } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
                                     aria-pressed={isActive}
                                     title={titleParts.join('\n')}
                                     onMouseEnter={() => setHoveredTool(tool)}
@@ -405,6 +493,11 @@ export function CurrencyTray({
                                       }
                                     }}
                                   >
+                                    {isAdvisorHL && activeStepBadgeText && (
+                                      <span className={styles.advisorStepMicroTag} aria-hidden="true">
+                                        {activeStepBadgeText}
+                                      </span>
+                                    )}
                                     <div className={styles.orbSpriteWrap}>
                                       <ItemSprite
                                         icon={c.icon}
@@ -469,14 +562,24 @@ export function CurrencyTray({
                           const isOn = activeOmens.includes(om.key);
                           const isPinned = pinnedOmens.includes(om.key);
                           const isUnusable = !isOmenUsableOnItem(item, om, ctxWithOmens);
+                          const targetId = `omen:${om.key}`;
+                          const isAdvisorHL = highlightedTargetIds.has(targetId);
                           return (
                             <div
                               key={om.key}
+                              data-omen-key={om.key}
+                              data-advisor-target-id={targetId}
+                              data-advisor-highlight={isAdvisorHL ? 'true' : undefined}
                               className={`${styles.omenRow} ${isOn ? styles.omenRowActive : ''} ${
                                 isUnusable ? styles.orbTileIllegal : ''
-                              }`}
+                              } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
                               title={om.description[dataLang]}
                             >
+                              {isAdvisorHL && activeStepBadgeText && (
+                                <span className={styles.advisorStepMicroTag} aria-hidden="true">
+                                  {activeStepBadgeText}
+                                </span>
+                              )}
                               <button
                                 type="button"
                                 className={styles.omenToggleBtn}
@@ -528,16 +631,23 @@ export function CurrencyTray({
                 onChange={(e) => setEssQuery(e.target.value)}
               />
               <div className={styles.tierFilterRow}>
-                {ESSENCE_TIERS.map((tr) => (
-                  <button
-                    key={tr}
-                    type="button"
-                    className={`${styles.filterChipSmall} ${essTier === tr ? styles.filterChipActive : ''}`}
-                    onClick={() => setEssTier(tr)}
-                  >
-                    {tr === 'all' ? t('tray.essences.all') : t(`tray.essences.tier.${tr}`)}
-                  </button>
-                ))}
+                {ESSENCE_TIERS.map((tr) => {
+                  const isTierHinted = tr !== 'all' && highlightedHiddenEssenceTiers.has(tr);
+                  return (
+                    <button
+                      key={tr}
+                      type="button"
+                      data-essence-tier-chip={tr}
+                      data-advisor-tier-highlight={isTierHinted ? 'true' : undefined}
+                      className={`${styles.filterChipSmall} ${essTier === tr ? styles.filterChipActive : ''} ${
+                        isTierHinted ? `${styles.advisorTierChipHighlight} is-advisor-highlight` : ''
+                      }`}
+                      onClick={() => setEssTier(tr)}
+                    >
+                      {tr === 'all' ? t('tray.essences.all') : t(`tray.essences.tier.${tr}`)}
+                    </button>
+                  );
+                })}
               </div>
               <div className={styles.trayScroll}>
                 {filteredEssences.length === 0 && usableOnly ? (
@@ -549,14 +659,19 @@ export function CurrencyTray({
                       const legalRes = item && ctxWithOmens ? canApplyEssence(item, ess, ctxWithOmens) : null;
                       const isIllegal = legalRes !== null && !legalRes.ok;
                       const isActive = toolEquals(heldTool, tool) || toolEquals(draggingTool, tool);
+                      const targetId = `essence:${ess.key}`;
+                      const isAdvisorHL = highlightedTargetIds.has(targetId);
                       return (
                         <button
                           key={ess.key}
                           type="button"
+                          data-essence-key={ess.key}
                           data-essence-tier={ess.tier}
+                          data-advisor-target-id={targetId}
+                          data-advisor-highlight={isAdvisorHL ? 'true' : undefined}
                           className={`${styles.essenceRow} ${isActive ? styles.orbTileActive : ''} ${
                             isIllegal ? styles.orbTileIllegal : ''
-                          }`}
+                          } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
                           title={`${ess.name[dataLang]}\n${ess.description[dataLang]}${
                             isIllegal && legalRes && !legalRes.ok ? `\n⚠ ${t(legalRes.reason)}` : ''
                           }`}
@@ -569,6 +684,11 @@ export function CurrencyTray({
                             onStartDrag(tool, e);
                           }}
                         >
+                          {isAdvisorHL && activeStepBadgeText && (
+                            <span className={styles.advisorStepMicroTag} aria-hidden="true">
+                              {activeStepBadgeText}
+                            </span>
+                          )}
                           <ItemSprite
                             icon={ess.icon}
                             remoteIcon={ess.remoteIcon}
@@ -607,14 +727,18 @@ export function CurrencyTray({
                           const legalRes = item && base ? canApplyQualityCurrency(item, q, base) : null;
                           const isIllegal = legalRes !== null && !legalRes.ok;
                           const isActive = toolEquals(heldTool, tool) || toolEquals(draggingTool, tool);
+                          const targetId = `quality:${q.key}`;
+                          const isAdvisorHL = highlightedTargetIds.has(targetId);
                           return (
                             <button
                               key={q.key}
                               type="button"
                               data-quality-key={q.key}
+                              data-advisor-target-id={targetId}
+                              data-advisor-highlight={isAdvisorHL ? 'true' : undefined}
                               className={`${styles.orbTile} ${isActive ? styles.orbTileActive : ''} ${
                                 isIllegal ? styles.orbTileIllegal : ''
-                              }`}
+                              } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
                               title={`${q.name[dataLang]}\n${q.description[dataLang]}${
                                 isIllegal && legalRes && !legalRes.ok ? `\n⚠ ${t(legalRes.reason)}` : ''
                               }`}
@@ -627,6 +751,11 @@ export function CurrencyTray({
                                 onStartDrag(tool, e);
                               }}
                             >
+                              {isAdvisorHL && activeStepBadgeText && (
+                                <span className={styles.advisorStepMicroTag} aria-hidden="true">
+                                  {activeStepBadgeText}
+                                </span>
+                              )}
                               <div className={styles.orbSpriteWrap}>
                                 <ItemSprite icon={q.icon} remoteIcon={q.remoteIcon} alt="" className={styles.orbSprite} draggable={false} />
                               </div>
@@ -709,13 +838,17 @@ export function CurrencyTray({
                           const legalRes = item && base ? canSocketAugment(item, aug, base) : null;
                           const isIllegal = legalRes !== null && !legalRes.ok;
                           const isActive = toolEquals(heldTool, tool) || toolEquals(draggingTool, tool);
+                          const isAdvisorHL =
+                            highlightedTargetIds.has('augment:compatible') && Boolean(eff) && !isIllegal;
                           return (
                             <button
                               key={aug.id}
                               type="button"
+                              data-advisor-target-id={isAdvisorHL ? 'augment:compatible' : undefined}
+                              data-advisor-highlight={isAdvisorHL ? 'true' : undefined}
                               className={`${styles.essenceRow} ${isActive ? styles.orbTileActive : ''} ${
                                 isIllegal ? styles.orbTileIllegal : ''
-                              }`}
+                              } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
                               title={`${aug.name[dataLang]}\n${eff ? eff.text[dataLang].join('\n') : ''}`}
                               onMouseEnter={() => setHoveredTool(tool)}
                               onMouseLeave={() => setHoveredTool(null)}
@@ -726,6 +859,11 @@ export function CurrencyTray({
                                 onStartDrag(tool, e);
                               }}
                             >
+                              {isAdvisorHL && activeStepBadgeText && (
+                                <span className={styles.advisorStepMicroTag} aria-hidden="true">
+                                  {activeStepBadgeText}
+                                </span>
+                              )}
                               <ItemSprite icon={aug.icon} remoteIcon={aug.remoteIcon} alt="" className={styles.omenSprite} draggable={false} />
                               <span className={styles.omenTextCol}>
                                 <span className={styles.omenName}>{aug.name[dataLang]}</span>
@@ -760,15 +898,19 @@ export function CurrencyTray({
                           const legalRes = item && ctxWithOmens ? canApplyBone(item, li, ctxWithOmens) : null;
                           const isIllegal = legalRes !== null && !legalRes.ok;
                           const isActive = toolEquals(heldTool, tool) || toolEquals(draggingTool, tool);
+                          const targetId = `league:${li.key}`;
+                          const isAdvisorHL = highlightedTargetIds.has(targetId);
                           return (
                             <button
                               key={li.key}
                               type="button"
                               data-league-key={li.key}
+                              data-advisor-target-id={targetId}
+                              data-advisor-highlight={isAdvisorHL ? 'true' : undefined}
                               data-tutorial-target={li.key === tutorialBoneKey ? 'tutorial-abyssal-bone' : undefined}
                               className={`${styles.essenceRow} ${isActive ? styles.orbTileActive : ''} ${
                                 isIllegal ? styles.orbTileIllegal : ''
-                              }`}
+                              } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
                               title={`${li.name[dataLang]}\n${li.description[dataLang]}${
                                 isIllegal && legalRes && !legalRes.ok ? `\n⚠ ${t(legalRes.reason)}` : ''
                               }`}
@@ -781,6 +923,11 @@ export function CurrencyTray({
                                 onStartDrag(tool, e);
                               }}
                             >
+                              {isAdvisorHL && activeStepBadgeText && (
+                                <span className={styles.advisorStepMicroTag} aria-hidden="true">
+                                  {activeStepBadgeText}
+                                </span>
+                              )}
                               <ItemSprite icon={li.icon} remoteIcon={li.remoteIcon} alt="" className={styles.omenSprite} draggable={false} />
                               <span className={styles.omenTextCol}>
                                 <span className={styles.omenName}>{li.name[dataLang]}</span>
@@ -802,15 +949,19 @@ export function CurrencyTray({
                           const legalRes = item && ctxWithOmens ? canApplyConquerorItem(item, li, ctxWithOmens) : null;
                           const isIllegal = legalRes !== null && !legalRes.ok;
                           const isActive = toolEquals(heldTool, tool) || toolEquals(draggingTool, tool);
+                          const targetId = `league:${li.key}`;
+                          const isAdvisorHL = highlightedTargetIds.has(targetId);
                           return (
                             <button
                               key={li.key}
                               type="button"
                               data-league-key={li.key}
+                              data-advisor-target-id={targetId}
+                              data-advisor-highlight={isAdvisorHL ? 'true' : undefined}
                               data-tutorial-target={li.key === tutorialCowKey ? 'tutorial-cow-item' : undefined}
                               className={`${styles.essenceRow} ${isActive ? styles.orbTileActive : ''} ${
                                 isIllegal ? styles.orbTileIllegal : ''
-                              }`}
+                              } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
                               title={`${li.name[dataLang]}\n${li.description[dataLang]}${
                                 isIllegal && legalRes && !legalRes.ok ? `\n⚠ ${t(legalRes.reason)}` : ''
                               }`}
@@ -823,6 +974,11 @@ export function CurrencyTray({
                                 onStartDrag(tool, e);
                               }}
                             >
+                              {isAdvisorHL && activeStepBadgeText && (
+                                <span className={styles.advisorStepMicroTag} aria-hidden="true">
+                                  {activeStepBadgeText}
+                                </span>
+                              )}
                               <ItemSprite icon={li.icon} remoteIcon={li.remoteIcon} alt="" className={styles.omenSprite} draggable={false} />
                               <span className={styles.omenTextCol}>
                                 <span className={styles.omenName}>{li.name[dataLang]}</span>

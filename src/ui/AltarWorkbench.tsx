@@ -1,6 +1,10 @@
 import type { ComponentType } from 'react';
 import { useMemo } from 'react';
 import { useT } from '../i18n/useT';
+import {
+  doesToolMatchHighlightTarget,
+  resolveStepHighlightTargets,
+} from '../lib/craft-advisor';
 import type {
   BaseItem,
   ClassData,
@@ -84,6 +88,24 @@ export function AltarWorkbench({
   const setItemCardViewMode = useBench((s) => s.setItemCardViewMode);
   const altHeld = useUI((s) => s.altHeld);
   const dispatchTutorial = useUI((s) => s.dispatchTutorial);
+  const practicePlan = useUI((s) => s.practicePlan);
+  const heldTool = useUI((s) => s.heldTool);
+  const draggingTool = useUI((s) => s.draggingTool);
+
+  const advisorHoldingTarget = useMemo(() => {
+    const activeTool = draggingTool ?? heldTool;
+    if (!activeTool || !practicePlan || practicePlan.deviation) return false;
+    const activeStep = practicePlan.steps.find((s) => !practicePlan.checkedIds[s.id]);
+    if (!activeStep) return false;
+    const targets = resolveStepHighlightTargets(
+      activeStep,
+      item,
+      base,
+      { manifest, phase2 },
+      activeOmens,
+    );
+    return doesToolMatchHighlightTarget(activeTool, targets);
+  }, [draggingTool, heldTool, practicePlan, item, base, manifest, phase2, activeOmens]);
 
   let stageState: AltarStageProps['state'] = 'idle';
   if (item?.corrupted || (preview?.legal && preview.terminal)) {
@@ -285,7 +307,14 @@ export function AltarWorkbench({
 
   return (
     <main className={styles.centerCol}>
-      <CraftChecklistWidget />
+      <CraftChecklistWidget
+        manifest={manifest}
+        phase2={phase2}
+        item={item}
+        base={base}
+        classData={classData}
+        corruptedData={corruptedData}
+      />
       <AltarStage state={stageState} reduced={reduced}>
         <div className={styles.altarStack}>
           {hasBanners && (
@@ -410,6 +439,7 @@ export function AltarWorkbench({
                 phase2Data={phase2}
                 preview={preview}
                 isOverAltar={isOverAltar}
+                advisorHoldingTarget={advisorHoldingTarget}
                 reduced={reduced}
                 onCardClick={onApplyToItem}
                 onModRowClick={onModRowClick}

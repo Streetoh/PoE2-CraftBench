@@ -10,11 +10,14 @@ import type {
   Phase2Data,
 } from './data/types';
 import {
+  adaptRouteFromCurrentItem,
   analyzeNextSteps,
   collectRelevantPriceTools,
+  detectRouteDeviation,
   diagnoseItem,
   evaluateStepBreakEven,
   planCraftFromScratch,
+  resolveStepHighlightTargets,
   type AdvisorToolChip,
 } from './craft-advisor';
 
@@ -516,5 +519,306 @@ describe('Craft Advisor deterministic engine (RePoE PoE 2)', () => {
     expect(res.steps[0].kind).toBe('locked');
     expect(res.steps[0].titleKey).toBe('advisor.next.corrupted.title');
     expect(res.steps[0].pickup).toBeUndefined();
+  });
+
+  it('resolves actionable highlightTargets per step type (Essence, Exalted+Omen with active Omen clearing, Well bone, and dynamic Quality/Sockets/Runes filtering)', () => {
+    const swordPrefs = pickModsByLevel(swordClass, 'prefix');
+    const swordSuffs = pickModsByLevel(swordClass, 'suffix');
+    const desecratedMod = Object.values(phase2.desecratedMods).find((m) => m.side === 'prefix')!;
+    const lifeMod = Object.values(swordClass.mods).find(
+      (m) => m.side === 'suffix' && m.modTags.includes('speed'),
+    ) ?? swordSuffs[swordSuffs.length - 1];
+
+    const targetSword: Item = {
+      uid: 'target-hl-sword',
+      name: 'Horror Beak',
+      baseId: longswordBase.id,
+      baseName: longswordBase.name,
+      classSlug: longswordBase.classSlug,
+      ilvl: 82,
+      rarity: 'rare',
+      corrupted: false,
+      mirrored: false,
+      quality: 20,
+      sockets: 1,
+      socketedAugments: [null],
+      affixLimits: { prefix: 3, suffix: 3 },
+      implicits: [],
+      corruptedImplicits: [],
+      prefixes: [
+        {
+          uid: 'fp1',
+          modId: swordPrefs[swordPrefs.length - 1].id,
+          values: swordPrefs[swordPrefs.length - 1].stats.map((s) => s.max),
+          fractured: true,
+          favorite: true,
+        },
+        {
+          uid: 'dp2',
+          modId: desecratedMod.id,
+          values: desecratedMod.stats.map((s) => s.max),
+          fractured: false,
+          favorite: false,
+          desecrated: true,
+        },
+      ],
+      suffixes: [
+        {
+          uid: 's1',
+          modId: lifeMod.id,
+          values: lifeMod.stats.map((s) => s.max),
+          fractured: false,
+          favorite: false,
+        },
+      ],
+      patch: manifest.patch,
+    };
+
+    const plan = planCraftFromScratch(
+      targetSword,
+      longswordBase,
+      {
+        manifest,
+        classData: swordClass,
+        corruptedData,
+        phase2,
+        weightMode: 'estimated',
+      },
+      'en',
+    );
+    const rec = plan.routes.find((r) => r.id === 'recommended')!;
+    const endgame = plan.routes.find((r) => r.id === 'endgame')!;
+
+    // 1. Essence step resolves exact Essence ID, tab='essences', and subTier on the Magic practice base
+    const essStep = rec.steps.find((s) => s.stepKind === 'essence')!;
+    expect(essStep).toBeDefined();
+    const essTargetsMagic = resolveStepHighlightTargets(
+      essStep,
+      rec.practiceItem,
+      longswordBase,
+      { manifest, phase2 },
+      [],
+    );
+    expect(essTargetsMagic).toHaveLength(1);
+    expect(essTargetsMagic[0].tab).toBe('essences');
+    expect(essTargetsMagic[0].kind).toBe('essence');
+    expect(essTargetsMagic[0].subTier).toBe(essStep.essenceTier);
+
+    // 2. Endgame directed Exaltation: highlights Omen + Exalted Orb, and hides Omen once active!
+    const endExaltStep = endgame.steps.find((s) => s.id === 'end-directed-exalt')!;
+    const rareItem: Item = { ...rec.practiceItem, rarity: 'rare' };
+    const beforeOmen = resolveStepHighlightTargets(
+      endExaltStep,
+      rareItem,
+      longswordBase,
+      { manifest, phase2 },
+      [],
+    );
+    expect(beforeOmen.some((t) => t.kind === 'omen' && t.tab === 'omens')).toBe(true);
+    expect(beforeOmen.some((t) => t.kind === 'orb' && t.tab === 'orbs')).toBe(true);
+
+    const activeOmenKey = endExaltStep.omenKeys![0];
+    const afterOmen = resolveStepHighlightTargets(
+      endExaltStep,
+      rareItem,
+      longswordBase,
+      { manifest, phase2 },
+      [activeOmenKey],
+    );
+    expect(afterOmen.some((t) => t.kind === 'omen' && t.key === activeOmenKey)).toBe(false);
+    expect(afterOmen.some((t) => t.kind === 'orb' && t.tab === 'orbs')).toBe(true);
+
+    // 3. Well of Souls step highlights exact compatible weapon Jawbone in Leagues tab
+    const wellStep = rec.steps.find((s) => s.stepKind === 'well-of-souls')!;
+    const wellTargets = resolveStepHighlightTargets(
+      wellStep,
+      rareItem,
+      longswordBase,
+      { manifest, phase2 },
+      [],
+    );
+    expect(wellTargets.some((t) => t.tab === 'leagues' && t.key.includes('jawbone'))).toBe(true);
+
+    // 4. Finish-quality step highlights ONLY what is still missing on the piece
+    const finishStep = rec.steps.find((s) => s.stepKind === 'finish-quality')!;
+    // Missing quality (0/20) & missing socket (0/1), no open empty rune socket yet
+    const q0s0 = resolveStepHighlightTargets(
+      finishStep,
+      { ...rareItem, quality: 0, sockets: 0, socketedAugments: [] },
+      longswordBase,
+      { manifest, phase2 },
+      [],
+    );
+    expect(q0s0.map((t) => t.id)).toContain('quality:blacksmiths_whetstone');
+    expect(q0s0.map((t) => t.id)).toContain('quality:artificers_orb');
+    expect(q0s0.map((t) => t.id)).not.toContain('augment:compatible');
+
+    // Quality maxed (20/20), socket open (1/1) but empty -> ONLY compatible runes highlighted
+    const q20s1Empty = resolveStepHighlightTargets(
+      finishStep,
+      { ...rareItem, quality: 20, sockets: 1, socketedAugments: [null] },
+      longswordBase,
+      { manifest, phase2 },
+      [],
+    );
+    expect(q20s1Empty.map((t) => t.id)).toEqual(['augment:compatible']);
+
+    // Quality maxed, socket filled -> zero highlights remaining
+    const q20s1Filled = resolveStepHighlightTargets(
+      finishStep,
+      { ...rareItem, quality: 20, sockets: 1, socketedAugments: ['rune_iron'] },
+      longswordBase,
+      { manifest, phase2 },
+      [],
+    );
+    expect(q20s1Filled).toHaveLength(0);
+  });
+
+  it('detects harmless_out_of_order, deviated (with reason), and corrupted_terminal actions, and adapts the route dynamically from currentItem', () => {
+    const swordPrefs = pickModsByLevel(swordClass, 'prefix');
+    const swordSuffs = pickModsByLevel(swordClass, 'suffix');
+    const desecratedMod = Object.values(phase2.desecratedMods).find((m) => m.side === 'prefix')!;
+
+    const targetSword: Item = {
+      uid: 'target-dev-sword',
+      name: 'Horror Beak',
+      baseId: longswordBase.id,
+      baseName: longswordBase.name,
+      classSlug: longswordBase.classSlug,
+      ilvl: 82,
+      rarity: 'rare',
+      corrupted: false,
+      mirrored: false,
+      quality: 20,
+      sockets: 1,
+      socketedAugments: [null],
+      affixLimits: { prefix: 3, suffix: 3 },
+      implicits: [],
+      corruptedImplicits: [],
+      prefixes: [
+        {
+          uid: 'fp1',
+          modId: swordPrefs[swordPrefs.length - 1].id,
+          values: swordPrefs[swordPrefs.length - 1].stats.map((s) => s.max),
+          fractured: true,
+          favorite: true,
+        },
+        {
+          uid: 'dp2',
+          modId: desecratedMod.id,
+          values: desecratedMod.stats.map((s) => s.max),
+          fractured: false,
+          favorite: false,
+          desecrated: true,
+        },
+      ],
+      suffixes: [
+        {
+          uid: 's1',
+          modId: swordSuffs[swordSuffs.length - 1].id,
+          values: swordSuffs[swordSuffs.length - 1].stats.map((s) => s.max),
+          fractured: false,
+          favorite: false,
+        },
+      ],
+      patch: manifest.patch,
+    };
+
+    const plan = planCraftFromScratch(
+      targetSword,
+      longswordBase,
+      {
+        manifest,
+        classData: swordClass,
+        corruptedData,
+        phase2,
+        weightMode: 'estimated',
+      },
+      'en',
+    );
+    const rec = plan.routes.find((r) => r.id === 'recommended')!;
+    const essStep = rec.steps.find((s) => s.stepKind === 'essence')!;
+    const magicPractice = rec.practiceItem;
+
+    // 1. Harmless out-of-order: applying Whetstone while on Step 2 (Essence)
+    const harmless = detectRouteDeviation({
+      activeStep: essStep,
+      allSteps: rec.steps,
+      checkedIds: { [rec.steps[0].id]: true },
+      action: { kind: 'tool', tool: { kind: 'quality', key: 'blacksmiths_whetstone' } },
+      prevItem: magicPractice,
+      nextItem: { ...magicPractice, quality: 5 },
+      base: longswordBase,
+      ctx: { manifest, phase2 },
+      lang: 'en',
+    });
+    expect(harmless.status).toBe('harmless_out_of_order');
+
+    // 2. Deviated: applying Regal Orb instead of recommended Essence
+    const regaledRare: Item = {
+      ...magicPractice,
+      rarity: 'rare',
+      prefixes: [
+        ...magicPractice.prefixes,
+        {
+          uid: 'low-junk',
+          modId: swordPrefs[0].id,
+          values: swordPrefs[0].stats.map((s) => s.min),
+          fractured: false,
+          favorite: false,
+        },
+      ],
+    };
+    const deviated = detectRouteDeviation({
+      activeStep: essStep,
+      allSteps: rec.steps,
+      checkedIds: { [rec.steps[0].id]: true },
+      action: { kind: 'tool', tool: { kind: 'orb', key: 'regal' } },
+      prevItem: magicPractice,
+      nextItem: regaledRare,
+      base: longswordBase,
+      ctx: { manifest, phase2 },
+      lang: 'en',
+    });
+    expect(deviated.status).toBe('deviated');
+    expect(deviated.reasonKey).toBe('advisor.deviation.reason.usedOrbInsteadOfEssence');
+    expect(translate('en', deviated.reasonKey!, deviated.reasonParams)).toContain('Regal Orb');
+    expect(translate('es', deviated.reasonKey!, deviated.reasonParams)).not.toMatch(/\{[a-zA-Z0-9_]+\}/);
+
+    // 3. Corrupted terminal: applying Vaal Orb before final step
+    const corruptedEarly = detectRouteDeviation({
+      activeStep: essStep,
+      allSteps: rec.steps,
+      checkedIds: { [rec.steps[0].id]: true },
+      action: { kind: 'tool', tool: { kind: 'orb', key: 'vaal' } },
+      prevItem: magicPractice,
+      nextItem: { ...magicPractice, corrupted: true },
+      base: longswordBase,
+      ctx: { manifest, phase2 },
+      lang: 'en',
+    });
+    expect(corruptedEarly.status).toBe('corrupted_terminal');
+    expect(corruptedEarly.reasonKey).toBe('advisor.deviation.reason.corruptedEarly');
+
+    // 4. Dynamic route adaptation from regaledRare (has low-ilvl dead mod) inserts Whittling + Chaos recovery
+    //    and preserves Step 1 & Essence step as completed without erasing the piece
+    const adapted = adaptRouteFromCurrentItem(regaledRare, targetSword, rec, {
+      base: longswordBase,
+      ctx: {
+        manifest,
+        classData: swordClass,
+        corruptedData,
+        phase2,
+        weightMode: 'estimated',
+      },
+      lang: 'en',
+    });
+    expect(adapted.adapted).toBe(true);
+    expect(adapted.checkedIds[rec.steps[0].id]).toBe(true);
+    expect(adapted.checkedIds[essStep.id]).toBe(true);
+    const recovery = adapted.route.steps.find((s) => s.stepKind === 'recovery');
+    expect(recovery).toBeDefined();
+    expect(recovery?.highlightTargets.some((t) => t.id === 'omen:whittling')).toBe(true);
+    expect(recovery?.highlightTargets.some((t) => t.id === 'orb:chaos')).toBe(true);
   });
 });

@@ -8,6 +8,7 @@ import type {
   CurrencyKey,
   CurrencyMeta,
   EssenceMeta,
+  EssenceTier,
   Item,
   LeagueItemMeta,
   LocalizedText,
@@ -276,9 +277,30 @@ export interface ItemDiagnosis {
   bestEssenceAnchor: { mod: AnalyzedMod; essence: EssenceMeta } | null;
 }
 
+export type CraftStepKind =
+  | 'base'
+  | 'essence'
+  | 'magic-regal'
+  | 'fill-affixes'
+  | 'well-of-souls'
+  | 'cow'
+  | 'finish-quality'
+  | 'recovery'
+  | 'vaal';
+
+export interface AdvisorHighlightTarget {
+  /** Canonical ID: 'orb:exalted', 'omen:sinistral_exaltation', 'essence:ess_greater_life', 'quality:blacksmiths_whetstone', 'league:gnawed_jawbone', 'augment:compatible' */
+  id: string;
+  kind: 'orb' | 'omen' | 'essence' | 'quality' | 'augment' | 'league';
+  key: string;
+  tab: AdvisorTabId;
+  subTier?: EssenceTier;
+}
+
 export interface CraftRouteStep {
   id: string;
   stepNumber: number;
+  stepKind: CraftStepKind;
   titleKey: TranslationKey;
   titleParams?: Record<string, string | number>;
   whyKey: TranslationKey;
@@ -287,6 +309,19 @@ export interface CraftRouteStep {
   riskParams?: Record<string, string | number>;
   riskTone?: 'warn' | 'danger';
   tools: AdvisorToolChip[];
+  highlightTargets: AdvisorHighlightTarget[];
+  /** Optional structured metadata for live target resolution & deviation checks */
+  essenceKey?: string;
+  essenceTier?: EssenceTier;
+  essenceMode?: 'upgrade_magic' | 'reroll_rare';
+  boneKey?: string;
+  cowKey?: string;
+  targetSide?: AffixSide;
+  reserveSide?: AffixSide;
+  preferredOrbKeys?: CurrencyKey[];
+  omenKeys?: OmenKey[];
+  includeCorruptionOmen?: boolean;
+  includeDivine?: boolean;
   bailout?: StepBailoutCheckpoint;
   costEstimate?: StepCostEstimate;
 }
@@ -811,6 +846,54 @@ function estimateLiveBenchUpgradeProb(
   return Math.min(0.95, Math.max(0.01, combined));
 }
 
+function compactTargets(
+  list: Array<AdvisorHighlightTarget | null | undefined>,
+): AdvisorHighlightTarget[] {
+  const seen = new Set<string>();
+  const out: AdvisorHighlightTarget[] = [];
+  for (const t of list) {
+    if (!t || seen.has(t.id)) continue;
+    seen.add(t.id);
+    out.push(t);
+  }
+  return out;
+}
+
+function orbTarget(key: CurrencyKey | null | undefined): AdvisorHighlightTarget | null {
+  if (!key) return null;
+  return { id: `orb:${key}`, kind: 'orb', key, tab: 'orbs' };
+}
+
+function omenTarget(key: OmenKey | null | undefined): AdvisorHighlightTarget | null {
+  if (!key) return null;
+  return { id: `omen:${key}`, kind: 'omen', key, tab: 'omens' };
+}
+
+function essenceTarget(ess: EssenceMeta | null | undefined): AdvisorHighlightTarget | null {
+  if (!ess) return null;
+  return {
+    id: `essence:${ess.key}`,
+    kind: 'essence',
+    key: ess.key,
+    tab: 'essences',
+    subTier: ess.tier,
+  };
+}
+
+function qualityTarget(q: QualityCurrencyMeta | null | undefined): AdvisorHighlightTarget | null {
+  if (!q) return null;
+  return { id: `quality:${q.key}`, kind: 'quality', key: q.key, tab: 'sockets' };
+}
+
+function leagueTarget(li: LeagueItemMeta | null | undefined): AdvisorHighlightTarget | null {
+  if (!li) return null;
+  return { id: `league:${li.key}`, kind: 'league', key: li.key, tab: 'leagues' };
+}
+
+function runeTarget(): AdvisorHighlightTarget {
+  return { id: 'augment:compatible', kind: 'augment', key: 'compatible', tab: 'sockets' };
+}
+
 /**
  * Mode 1: Generates 2–3 distinct, deterministic crafting routes from scratch for a target item.
  */
@@ -857,6 +940,7 @@ export function planCraftFromScratch(
     if (diag.fracturedMod) {
       pushStep({
         id: 'rec-base-fractured',
+        stepKind: 'base',
         titleKey: 'advisor.step.baseFractured.title',
         titleParams: { base: baseName, ilvl: diag.optimalIlvl },
         whyKey: diag.ilvlOverleveled
@@ -868,10 +952,12 @@ export function planCraftFromScratch(
           tiers: diag.eliminatedTiersCount,
         },
         tools: compactTools([orbChip(manifest, 'fracturing')]),
+        highlightTargets: compactTargets([orbTarget('fracturing')]),
       });
     } else {
       pushStep({
         id: 'rec-base-clean',
+        stepKind: 'base',
         titleKey: 'advisor.step.baseClean.title',
         titleParams: { base: baseName, ilvl: diag.optimalIlvl },
         whyKey: diag.ilvlOverleveled
@@ -883,6 +969,7 @@ export function planCraftFromScratch(
           tiers: diag.eliminatedTiersCount,
         },
         tools: [],
+        highlightTargets: [],
       });
     }
 
@@ -902,6 +989,7 @@ export function planCraftFromScratch(
       ]);
       pushStep({
         id: 'rec-essence-anchor',
+        stepKind: 'essence',
         titleKey: 'advisor.step.essenceAnchor.title',
         titleParams: { essence: essence.name[lang] },
         whyKey: isUpgradeMagic
@@ -911,6 +999,10 @@ export function planCraftFromScratch(
         riskKey: !isUpgradeMagic ? 'advisor.risk.rareEssenceRemove' : undefined,
         riskTone: !isUpgradeMagic ? 'warn' : undefined,
         tools: stepTools,
+        highlightTargets: compactTargets([essenceTarget(essence)]),
+        essenceKey: essence.key,
+        essenceTier: essence.tier,
+        essenceMode: essence.mode,
         bailout: {
           conditionKey: 'advisor.bailout.essenceCondition',
           conditionParams: { essence: essence.name[lang] },
@@ -930,9 +1022,15 @@ export function planCraftFromScratch(
       ]);
       pushStep({
         id: 'rec-magic-regal',
+        stepKind: 'magic-regal',
         titleKey: 'advisor.step.magicRegal.title',
         whyKey: 'advisor.step.magicRegal.why',
         tools: magicTools,
+        highlightTargets: compactTargets([
+          orbTarget('transmutation'),
+          orbTarget('augmentation'),
+          orbTarget('regal'),
+        ]),
         bailout: {
           conditionKey: 'advisor.bailout.magicCondition',
           adviceKey: 'advisor.bailout.advice',
@@ -945,26 +1043,38 @@ export function planCraftFromScratch(
 
     // Step 3: Fill core affixes (reserving an open slot for Well of Souls if target has Desecrated)
     if (totalTargetMods >= 3) {
-      const exaltChip = orbChip(manifest, 'exalted_greater') ?? orbChip(manifest, 'exalted');
+      const exaltKey: CurrencyKey = manifest?.currencies.some((c) => c.key === 'exalted_greater')
+        ? 'exalted_greater'
+        : 'exalted';
+      const exaltChip = orbChip(manifest, exaltKey) ?? orbChip(manifest, 'exalted');
       const exaltCost = exaltChip
         ? evaluateStepBreakEven([exaltChip], exaltGreaterHitProb, prices)
         : undefined;
+      const preferredOrbs: CurrencyKey[] =
+        exaltKey === 'exalted_greater' ? ['exalted_greater', 'exalted'] : ['exalted'];
       if (diag.desecratedMod) {
         pushStep({
           id: 'rec-fill-reserve-desecrated',
+          stepKind: 'fill-affixes',
           titleKey: 'advisor.step.fillReserve.title',
           titleParams: { side: sideLabel(diag.desecratedMod.side, lang) },
           whyKey: 'advisor.step.fillReserve.why',
           whyParams: { side: sideLabel(diag.desecratedMod.side, lang) },
           tools: compactTools([exaltChip]),
+          highlightTargets: compactTargets(preferredOrbs.map((k) => orbTarget(k))),
+          reserveSide: diag.desecratedMod.side,
+          preferredOrbKeys: preferredOrbs,
           costEstimate: exaltCost,
         });
       } else {
         pushStep({
           id: 'rec-fill-exalted',
+          stepKind: 'fill-affixes',
           titleKey: 'advisor.step.fillExalted.title',
           whyKey: 'advisor.step.fillExalted.why',
           tools: compactTools([exaltChip]),
+          highlightTargets: compactTargets(preferredOrbs.map((k) => orbTarget(k))),
+          preferredOrbKeys: preferredOrbs,
           costEstimate: exaltCost,
         });
       }
@@ -974,6 +1084,7 @@ export function planCraftFromScratch(
     if (diag.desecratedMod && diag.compatibleBone) {
       pushStep({
         id: 'rec-well-of-souls',
+        stepKind: 'well-of-souls',
         titleKey: 'advisor.step.wellOfSouls.title',
         titleParams: { bone: diag.compatibleBone.name[lang] },
         whyKey: 'advisor.step.wellOfSouls.why',
@@ -983,6 +1094,9 @@ export function planCraftFromScratch(
           side: sideLabel(diag.desecratedMod.side, lang),
         },
         tools: compactTools([leagueChip(diag.compatibleBone)]),
+        highlightTargets: compactTargets([leagueTarget(diag.compatibleBone)]),
+        boneKey: diag.compatibleBone.key,
+        targetSide: diag.desecratedMod.side,
       });
     }
 
@@ -994,6 +1108,7 @@ export function planCraftFromScratch(
           : diag.compatibleCowForgemark ?? diag.compatibleCowBloodvial;
       pushStep({
         id: 'rec-cow',
+        stepKind: 'cow',
         titleKey: 'advisor.step.cow.title',
         titleParams: { item: cowTool!.name[lang] },
         whyKey: 'advisor.step.cow.why',
@@ -1001,6 +1116,8 @@ export function planCraftFromScratch(
         riskKey: 'advisor.risk.cowReplace',
         riskTone: 'warn',
         tools: compactTools([leagueChip(cowTool)]),
+        highlightTargets: compactTargets([leagueTarget(cowTool)]),
+        cowKey: cowTool!.key,
       });
     }
 
@@ -1008,12 +1125,18 @@ export function planCraftFromScratch(
     if (diag.qualityCurrency || diag.artificerCurrency) {
       pushStep({
         id: 'rec-finish-quality',
+        stepKind: 'finish-quality',
         titleKey: 'advisor.step.finishQuality.title',
         whyKey: 'advisor.step.finishQuality.why',
         whyParams: { maxQ: diag.maxNormalQuality, maxS: diag.maxNormalSockets },
         tools: compactTools([
           qualityChip(diag.qualityCurrency),
           qualityChip(diag.artificerCurrency),
+        ]),
+        highlightTargets: compactTargets([
+          qualityTarget(diag.qualityCurrency),
+          qualityTarget(diag.artificerCurrency),
+          diag.maxNormalSockets > 0 ? runeTarget() : null,
         ]),
       });
     }
@@ -1022,12 +1145,15 @@ export function planCraftFromScratch(
     if (diag.requiresVaalFinal) {
       pushStep({
         id: 'rec-vaal-final',
+        stepKind: 'vaal',
         titleKey: 'advisor.step.vaalFinal.title',
         whyKey: 'advisor.step.vaalFinal.why',
         whyParams: { goal: vaalGoalLabel(diag, lang) },
         riskKey: 'advisor.risk.vaalTerminal',
         riskTone: 'danger',
         tools: compactTools([orbChip(manifest, 'vaal')]),
+        highlightTargets: compactTargets([orbTarget('vaal')]),
+        includeCorruptionOmen: false,
       });
     }
 
@@ -1051,11 +1177,13 @@ export function planCraftFromScratch(
 
     pushStep({
       id: 'bud-base',
+      stepKind: 'base',
       titleKey: 'advisor.step.budgetBase.title',
       titleParams: { base: baseName, ilvl: diag.optimalIlvl },
       whyKey: 'advisor.step.budgetBase.why',
       whyParams: { ilvl: diag.optimalIlvl },
       tools: [],
+      highlightTargets: [],
     });
 
     const basicEssence = diag.bestEssenceAnchor?.mod.matchingEssences.find(
@@ -1065,6 +1193,7 @@ export function planCraftFromScratch(
       const essChip = essenceChip(basicEssence);
       pushStep({
         id: 'bud-magic-essence',
+        stepKind: 'essence',
         titleKey: 'advisor.step.budgetEssence.title',
         titleParams: { essence: basicEssence.name[lang] },
         whyKey: 'advisor.step.budgetEssence.why',
@@ -1074,6 +1203,10 @@ export function planCraftFromScratch(
           orbChip(manifest, 'augmentation'),
           essChip,
         ]),
+        highlightTargets: compactTargets([essenceTarget(basicEssence)]),
+        essenceKey: basicEssence.key,
+        essenceTier: basicEssence.tier,
+        essenceMode: basicEssence.mode,
         bailout: {
           conditionKey: 'advisor.bailout.essenceCondition',
           conditionParams: { essence: basicEssence.name[lang] },
@@ -1085,12 +1218,18 @@ export function planCraftFromScratch(
       const regalChip = orbChip(manifest, 'regal');
       pushStep({
         id: 'bud-transmute-regal',
+        stepKind: 'magic-regal',
         titleKey: 'advisor.step.budgetCore.title',
         whyKey: 'advisor.step.budgetCore.why',
         tools: compactTools([
           orbChip(manifest, 'transmutation'),
           orbChip(manifest, 'augmentation'),
           regalChip,
+        ]),
+        highlightTargets: compactTargets([
+          orbTarget('transmutation'),
+          orbTarget('augmentation'),
+          orbTarget('regal'),
         ]),
         bailout: {
           conditionKey: 'advisor.bailout.magicCondition',
@@ -1103,11 +1242,15 @@ export function planCraftFromScratch(
     const stdExaltChip = orbChip(manifest, 'exalted');
     pushStep({
       id: 'bud-exalted',
+      stepKind: 'fill-affixes',
       titleKey: 'advisor.step.budgetExalt.title',
       whyKey: 'advisor.step.budgetExalt.why',
       riskKey: 'advisor.risk.budgetRng',
       riskTone: 'warn',
       tools: compactTools([stdExaltChip]),
+      highlightTargets: compactTargets([orbTarget('exalted')]),
+      reserveSide: diag.desecratedMod?.side,
+      preferredOrbKeys: ['exalted'],
       bailout: {
         conditionKey: 'advisor.bailout.exaltCondition',
         adviceKey: 'advisor.bailout.advice',
@@ -1120,6 +1263,7 @@ export function planCraftFromScratch(
     if (diag.desecratedMod && diag.compatibleBone) {
       pushStep({
         id: 'bud-well',
+        stepKind: 'well-of-souls',
         titleKey: 'advisor.step.wellOfSouls.title',
         titleParams: { bone: diag.compatibleBone.name[lang] },
         whyKey: 'advisor.step.wellOfSouls.why',
@@ -1129,12 +1273,16 @@ export function planCraftFromScratch(
           side: sideLabel(diag.desecratedMod.side, lang),
         },
         tools: compactTools([leagueChip(diag.compatibleBone)]),
+        highlightTargets: compactTargets([leagueTarget(diag.compatibleBone)]),
+        boneKey: diag.compatibleBone.key,
+        targetSide: diag.desecratedMod.side,
       });
     }
 
     if (diag.qualityCurrency || diag.artificerCurrency) {
       pushStep({
         id: 'bud-finish',
+        stepKind: 'finish-quality',
         titleKey: 'advisor.step.finishQuality.title',
         whyKey: 'advisor.step.finishQuality.why',
         whyParams: { maxQ: diag.maxNormalQuality, maxS: diag.maxNormalSockets },
@@ -1142,18 +1290,26 @@ export function planCraftFromScratch(
           qualityChip(diag.qualityCurrency),
           qualityChip(diag.artificerCurrency),
         ]),
+        highlightTargets: compactTargets([
+          qualityTarget(diag.qualityCurrency),
+          qualityTarget(diag.artificerCurrency),
+          diag.maxNormalSockets > 0 ? runeTarget() : null,
+        ]),
       });
     }
 
     if (diag.requiresVaalFinal) {
       pushStep({
         id: 'bud-vaal',
+        stepKind: 'vaal',
         titleKey: 'advisor.step.vaalFinal.title',
         whyKey: 'advisor.step.vaalFinal.why',
         whyParams: { goal: vaalGoalLabel(diag, lang) },
         riskKey: 'advisor.risk.vaalTerminal',
         riskTone: 'danger',
         tools: compactTools([orbChip(manifest, 'vaal')]),
+        highlightTargets: compactTargets([orbTarget('vaal')]),
+        includeCorruptionOmen: false,
       });
     }
 
@@ -1186,8 +1342,11 @@ export function planCraftFromScratch(
       (e) => e.tier === 'perfect' || e.tier === 'greater',
     );
     const topEssChip = essenceChip(topEssence);
+    const crystalOmen: OmenKey | null =
+      topEssence?.mode === 'reroll_rare' ? 'sinistral_crystallisation' : null;
     pushStep({
       id: 'end-anchor',
+      stepKind: topEssence ? 'essence' : 'base',
       titleKey: 'advisor.step.endgameAnchor.title',
       titleParams: { base: baseName, ilvl: diag.optimalIlvl },
       whyKey: diag.fracturedMod
@@ -1199,8 +1358,17 @@ export function planCraftFromScratch(
       tools: compactTools([
         diag.fracturedMod ? orbChip(manifest, 'fracturing') : null,
         topEssChip,
-        topEssence?.mode === 'reroll_rare' ? omenChip(phase2, 'sinistral_crystallisation') : null,
+        crystalOmen ? omenChip(phase2, crystalOmen) : null,
       ]),
+      highlightTargets: compactTargets([
+        essenceTarget(topEssence),
+        omenTarget(crystalOmen),
+        !topEssence && diag.fracturedMod ? orbTarget('fracturing') : null,
+      ]),
+      essenceKey: topEssence?.key,
+      essenceTier: topEssence?.tier,
+      essenceMode: topEssence?.mode,
+      omenKeys: crystalOmen ? [crystalOmen] : undefined,
       bailout: !diag.fracturedMod
         ? {
             conditionKey: topEssence
@@ -1218,10 +1386,12 @@ export function planCraftFromScratch(
     const exaltOmenKey: OmenKey =
       strongerSide === 'prefix' ? 'sinistral_exaltation' : 'dextral_exaltation';
     const exaltOmen = omenChip(phase2, exaltOmenKey);
-    const endExaltOrb =
-      orbChip(manifest, 'exalted_perfect') ??
-      orbChip(manifest, 'exalted_greater') ??
-      orbChip(manifest, 'exalted');
+    const endExaltKey: CurrencyKey = manifest?.currencies.some((c) => c.key === 'exalted_perfect')
+      ? 'exalted_perfect'
+      : manifest?.currencies.some((c) => c.key === 'exalted_greater')
+      ? 'exalted_greater'
+      : 'exalted';
+    const endExaltOrb = orbChip(manifest, endExaltKey) ?? orbChip(manifest, 'exalted');
     const directedExaltProb = estimateTargetPoolHitProb(cleanAtOptimal, base, ctx, allTargetMods, {
       side: strongerSide,
       minModLevel: endExaltOrb?.id === 'orb:exalted_perfect' ? 50 : 35,
@@ -1230,11 +1400,17 @@ export function planCraftFromScratch(
     const endExaltTools = compactTools([exaltOmen, endExaltOrb]);
     pushStep({
       id: 'end-directed-exalt',
+      stepKind: 'fill-affixes',
       titleKey: 'advisor.step.endgameExalt.title',
       titleParams: { side: sideLabel(strongerSide, lang) },
       whyKey: 'advisor.step.endgameExalt.why',
       whyParams: { side: sideLabel(strongerSide, lang) },
       tools: endExaltTools,
+      highlightTargets: compactTargets([omenTarget(exaltOmenKey), orbTarget(endExaltKey)]),
+      targetSide: strongerSide,
+      reserveSide: diag.desecratedMod?.side,
+      preferredOrbKeys: [endExaltKey, 'exalted'],
+      omenKeys: [exaltOmenKey],
       costEstimate:
         endExaltTools.length > 0
           ? evaluateStepBreakEven(endExaltTools, directedExaltProb, prices)
@@ -1243,19 +1419,26 @@ export function planCraftFromScratch(
 
     // Whittling / Erasure cleanup for low-ilvl dead mods
     const whittlingOmen = omenChip(phase2, 'whittling');
-    const erasureOmen = omenChip(
-      phase2,
-      strongerSide === 'prefix' ? 'dextral_erasure' : 'sinistral_erasure',
-    );
+    const erasureOmenKey: OmenKey =
+      strongerSide === 'prefix' ? 'dextral_erasure' : 'sinistral_erasure';
+    const erasureOmen = omenChip(phase2, erasureOmenKey);
     const chaosOrb = orbChip(manifest, 'chaos');
     const whittlingCostTools = compactTools([whittlingOmen, chaosOrb]);
     pushStep({
       id: 'end-whittling',
+      stepKind: 'recovery',
       titleKey: 'advisor.step.endgameWhittling.title',
       whyKey: 'advisor.step.endgameWhittling.why',
       riskKey: 'advisor.risk.whittlingTie',
       riskTone: 'warn',
       tools: compactTools([whittlingOmen, erasureOmen, chaosOrb]),
+      highlightTargets: compactTargets([
+        omenTarget('whittling'),
+        omenTarget(erasureOmenKey),
+        orbTarget('chaos'),
+      ]),
+      preferredOrbKeys: ['chaos'],
+      omenKeys: ['whittling', erasureOmenKey],
       costEstimate:
         whittlingCostTools.length > 0
           ? evaluateStepBreakEven(whittlingCostTools, exaltStdHitProb, prices)
@@ -1268,6 +1451,7 @@ export function planCraftFromScratch(
         diag.desecratedMod.side === 'prefix' ? 'sinistral_necromancy' : 'dextral_necromancy';
       pushStep({
         id: 'end-well',
+        stepKind: 'well-of-souls',
         titleKey: 'advisor.step.endgameWell.title',
         titleParams: { bone: diag.compatibleBone.name[lang] },
         whyKey: 'advisor.step.endgameWell.why',
@@ -1280,6 +1464,14 @@ export function planCraftFromScratch(
           omenChip(phase2, 'abyssal_echoes'),
           leagueChip(diag.compatibleBone),
         ]),
+        highlightTargets: compactTargets([
+          omenTarget(necroOmen),
+          omenTarget('abyssal_echoes'),
+          leagueTarget(diag.compatibleBone),
+        ]),
+        boneKey: diag.compatibleBone.key,
+        targetSide: diag.desecratedMod.side,
+        omenKeys: [necroOmen, 'abyssal_echoes'],
       });
     }
 
@@ -1288,6 +1480,7 @@ export function planCraftFromScratch(
       const cowTool = diag.compatibleCowBloodvial ?? diag.compatibleCowForgemark;
       pushStep({
         id: 'end-cow',
+        stepKind: 'cow',
         titleKey: 'advisor.step.cow.title',
         titleParams: { item: cowTool!.name[lang] },
         whyKey: 'advisor.step.cow.why',
@@ -1295,6 +1488,8 @@ export function planCraftFromScratch(
         riskKey: 'advisor.risk.cowReplace',
         riskTone: 'warn',
         tools: compactTools([leagueChip(cowTool)]),
+        highlightTargets: compactTargets([leagueTarget(cowTool)]),
+        cowKey: cowTool!.key,
       });
     }
 
@@ -1302,6 +1497,7 @@ export function planCraftFromScratch(
     if (diag.qualityCurrency || diag.artificerCurrency) {
       pushStep({
         id: 'end-finish',
+        stepKind: 'finish-quality',
         titleKey: 'advisor.step.endgameFinish.title',
         whyKey: 'advisor.step.endgameFinish.why',
         tools: compactTools([
@@ -1309,6 +1505,13 @@ export function planCraftFromScratch(
           qualityChip(diag.artificerCurrency),
           orbChip(manifest, 'divine'),
         ]),
+        highlightTargets: compactTargets([
+          qualityTarget(diag.qualityCurrency),
+          qualityTarget(diag.artificerCurrency),
+          diag.maxNormalSockets > 0 ? runeTarget() : null,
+          orbTarget('divine'),
+        ]),
+        includeDivine: true,
       });
     }
 
@@ -1316,6 +1519,7 @@ export function planCraftFromScratch(
     if (diag.requiresVaalFinal) {
       pushStep({
         id: 'end-vaal',
+        stepKind: 'vaal',
         titleKey: 'advisor.step.endgameVaal.title',
         whyKey: 'advisor.step.endgameVaal.why',
         whyParams: { goal: vaalGoalLabel(diag, lang) },
@@ -1325,6 +1529,9 @@ export function planCraftFromScratch(
           omenChip(phase2, 'corruption'),
           orbChip(manifest, 'vaal'),
         ]),
+        highlightTargets: compactTargets([omenTarget('corruption'), orbTarget('vaal')]),
+        omenKeys: ['corruption'],
+        includeCorruptionOmen: true,
       });
     }
 
@@ -1827,4 +2034,758 @@ export function collectRelevantPriceTools(
     }
   }
   return out;
+}
+
+// ============================================================================
+// Live Step Highlight Resolution, Deviation Detection & Dynamic Route Adaptation
+// ============================================================================
+
+export function countFilledSockets(item: Item): number {
+  let filled = 0;
+  for (let i = 0; i < item.sockets; i++) {
+    if (item.socketedAugments?.[i] || item.customAugmentLines?.[i]) {
+      filled++;
+    }
+  }
+  return filled;
+}
+
+export function isQualityStepComplete(
+  item: Item,
+  base: BaseItem,
+  phase2: Phase2Data | null,
+): boolean {
+  const sel = selectQualityCurrencies(item, base, phase2);
+  const maxQ = getMaxQuality(item);
+  const needsQuality = Boolean(sel.quality) && item.quality < maxQ;
+  const needsSockets = Boolean(sel.artificer) && item.sockets < base.maxSockets;
+  const needsRunes = item.sockets > 0 && countFilledSockets(item) < item.sockets;
+  return !needsQuality && !needsSockets && !needsRunes;
+}
+
+/**
+ * Resolves the live, actionable CurrencyTray targets for a route step based on
+ * the current bench item state, base class, and currently active Ritual Omens.
+ * Omens that are already toggled ON are automatically cleared from highlights
+ * so only the pending Orb / Bone / Essence stays lit.
+ */
+export function resolveStepHighlightTargets(
+  step: CraftRouteStep,
+  currentItem: Item | null,
+  base: BaseItem | null,
+  ctx: Pick<AdvisorDataContext, 'manifest' | 'phase2'>,
+  activeOmens: OmenKey[] = [],
+): AdvisorHighlightTarget[] {
+  if (!currentItem || !base) return step.highlightTargets;
+  if (currentItem.corrupted || currentItem.mirrored) return [];
+
+  const activeOmenSet = new Set<OmenKey>(activeOmens);
+  const pendingOmenTargets = (keys?: OmenKey[]): AdvisorHighlightTarget[] =>
+    (keys ?? [])
+      .filter((k) => !activeOmenSet.has(k))
+      .map((k) => omenTarget(k))
+      .filter((x): x is AdvisorHighlightTarget => Boolean(x));
+
+  const totalExplicit = currentItem.prefixes.length + currentItem.suffixes.length;
+
+  switch (step.stepKind) {
+    case 'base':
+      return step.highlightTargets;
+
+    case 'essence': {
+      const ess = ctx.phase2?.essences.find((e) => e.key === step.essenceKey);
+      const mode = step.essenceMode ?? ess?.mode ?? 'upgrade_magic';
+      if (mode === 'upgrade_magic') {
+        if (currentItem.rarity === 'normal') {
+          return compactTargets([orbTarget('transmutation')]);
+        }
+        if (currentItem.rarity === 'magic') {
+          return compactTargets([essenceTarget(ess)]);
+        }
+        // Item is already Rare; fall back to Exalted if open slots exist
+        return compactTargets([orbTarget('exalted')]);
+      }
+      // reroll_rare (Perfect / Corrupted Essence)
+      if (currentItem.rarity === 'normal') {
+        return compactTargets([orbTarget('transmutation'), orbTarget('alchemy')]);
+      }
+      if (currentItem.rarity === 'magic') {
+        return compactTargets([orbTarget('regal')]);
+      }
+      return compactTargets([...pendingOmenTargets(step.omenKeys), essenceTarget(ess)]);
+    }
+
+    case 'magic-regal': {
+      if (currentItem.rarity === 'normal') {
+        return compactTargets([orbTarget('transmutation')]);
+      }
+      if (currentItem.rarity === 'magic') {
+        if (totalExplicit < 2) {
+          return compactTargets([orbTarget('augmentation'), orbTarget('regal')]);
+        }
+        return compactTargets([orbTarget('regal')]);
+      }
+      return [];
+    }
+
+    case 'fill-affixes': {
+      if (currentItem.rarity === 'normal') {
+        return compactTargets([orbTarget('transmutation')]);
+      }
+      if (currentItem.rarity === 'magic') {
+        return totalExplicit < 2
+          ? compactTargets([orbTarget('augmentation'), orbTarget('regal')])
+          : compactTargets([orbTarget('regal')]);
+      }
+      const orbs = (step.preferredOrbKeys && step.preferredOrbKeys.length > 0
+        ? step.preferredOrbKeys
+        : (['exalted'] as CurrencyKey[])
+      ).map((k) => orbTarget(k));
+      return compactTargets([...pendingOmenTargets(step.omenKeys), ...orbs]);
+    }
+
+    case 'well-of-souls': {
+      if (currentItem.rarity === 'normal') {
+        return compactTargets([orbTarget('transmutation'), orbTarget('alchemy')]);
+      }
+      if (currentItem.rarity === 'magic') {
+        return compactTargets([orbTarget('regal')]);
+      }
+      const bone =
+        ctx.phase2?.leagueItems.find((li) => li.key === step.boneKey) ??
+        selectCompatibleBone(base, currentItem.ilvl, ctx.phase2);
+      return compactTargets([...pendingOmenTargets(step.omenKeys), leagueTarget(bone)]);
+    }
+
+    case 'cow': {
+      const cowItem = ctx.phase2?.leagueItems.find((li) => li.key === step.cowKey);
+      return compactTargets([leagueTarget(cowItem)]);
+    }
+
+    case 'finish-quality': {
+      const sel = selectQualityCurrencies(currentItem, base, ctx.phase2);
+      const maxQ = getMaxQuality(currentItem);
+      const list: Array<AdvisorHighlightTarget | null> = [];
+      if (sel.quality && currentItem.quality < maxQ) {
+        list.push(qualityTarget(sel.quality));
+      }
+      if (sel.artificer && currentItem.sockets < base.maxSockets) {
+        list.push(qualityTarget(sel.artificer));
+      }
+      if (currentItem.sockets > 0 && countFilledSockets(currentItem) < currentItem.sockets) {
+        list.push(runeTarget());
+      }
+      if (list.length === 0 && step.includeDivine) {
+        list.push(orbTarget('divine'));
+      }
+      return compactTargets(list);
+    }
+
+    case 'recovery': {
+      const orbs = (step.preferredOrbKeys && step.preferredOrbKeys.length > 0
+        ? step.preferredOrbKeys
+        : (['chaos'] as CurrencyKey[])
+      ).map((k) => orbTarget(k));
+      return compactTargets([...pendingOmenTargets(step.omenKeys), ...orbs]);
+    }
+
+    case 'vaal': {
+      return compactTargets([
+        ...(step.includeCorruptionOmen ? pendingOmenTargets(['corruption']) : []),
+        orbTarget('vaal'),
+      ]);
+    }
+  }
+}
+
+export function doesToolMatchHighlightTarget(
+  tool: BenchTool | null,
+  targets: AdvisorHighlightTarget[],
+): boolean {
+  if (!tool || targets.length === 0) return false;
+  return targets.some((t) => {
+    if (tool.kind === 'orb') return t.kind === 'orb' && t.key === tool.key;
+    if (tool.kind === 'essence') return t.kind === 'essence' && t.key === tool.key;
+    if (tool.kind === 'quality') return t.kind === 'quality' && t.key === tool.key;
+    if (tool.kind === 'league') return t.kind === 'league' && t.key === tool.key;
+    if (tool.kind === 'augment') return t.kind === 'augment';
+    return false;
+  });
+}
+
+export type AppliedPracticeAction =
+  | { kind: 'tool'; tool: BenchTool; activeOmens?: OmenKey[] }
+  | { kind: 'desecrate-reveal'; boneKey?: string }
+  | { kind: 'cow'; leagueKey: string };
+
+export function isStepAutoCompleted(
+  step: CraftRouteStep,
+  action: AppliedPracticeAction,
+  nextItem: Item,
+  base: BaseItem,
+  phase2: Phase2Data | null,
+): boolean {
+  switch (step.stepKind) {
+    case 'essence':
+      return (
+        action.kind === 'tool' &&
+        action.tool.kind === 'essence' &&
+        action.tool.key === step.essenceKey
+      );
+
+    case 'magic-regal':
+      return (
+        action.kind === 'tool' &&
+        action.tool.kind === 'orb' &&
+        action.tool.key.startsWith('regal') &&
+        nextItem.rarity === 'rare'
+      );
+
+    case 'well-of-souls':
+      return (
+        action.kind === 'desecrate-reveal' &&
+        ([...nextItem.prefixes, ...nextItem.suffixes].some((r) => r.desecrated))
+      );
+
+    case 'cow':
+      return (
+        (action.kind === 'cow' && (!step.cowKey || action.leagueKey === step.cowKey)) ||
+        (action.kind === 'tool' &&
+          action.tool.kind === 'league' &&
+          (!step.cowKey || action.tool.key === step.cowKey))
+      );
+
+    case 'finish-quality': {
+      const qDone = isQualityStepComplete(nextItem, base, phase2);
+      if (!qDone) return false;
+      if (step.includeDivine) {
+        return action.kind === 'tool' && action.tool.kind === 'orb' && action.tool.key === 'divine';
+      }
+      return true;
+    }
+
+    case 'vaal':
+      return (
+        action.kind === 'tool' &&
+        action.tool.kind === 'orb' &&
+        action.tool.key === 'vaal' &&
+        nextItem.corrupted
+      );
+
+    default:
+      return false;
+  }
+}
+
+export type RouteDeviationKind =
+  | 'on_track'
+  | 'harmless_out_of_order'
+  | 'deviated'
+  | 'corrupted_terminal';
+
+export interface RouteDeviationContext {
+  activeStep: CraftRouteStep;
+  allSteps: CraftRouteStep[];
+  checkedIds: Record<string, boolean>;
+  action: AppliedPracticeAction;
+  prevItem: Item;
+  nextItem: Item;
+  base: BaseItem;
+  ctx: Pick<AdvisorDataContext, 'manifest' | 'phase2'>;
+  lang: 'en' | 'es';
+}
+
+export interface RouteDeviationResult {
+  status: RouteDeviationKind;
+  reasonKey?: TranslationKey;
+  reasonParams?: Record<string, string | number>;
+  autoCompleteStepIds?: string[];
+}
+
+function resolveAppliedActionLabel(
+  action: AppliedPracticeAction,
+  ctx: Pick<AdvisorDataContext, 'manifest' | 'phase2'>,
+  lang: 'en' | 'es',
+): string {
+  if (action.kind === 'desecrate-reveal') {
+    const b = ctx.phase2?.leagueItems.find((l) => l.key === action.boneKey);
+    return b?.name[lang] ?? 'Well of Souls';
+  }
+  if (action.kind === 'cow') {
+    const l = ctx.phase2?.leagueItems.find((x) => x.key === action.leagueKey);
+    return l?.name[lang] ?? action.leagueKey;
+  }
+  const t = action.tool;
+  if (t.kind === 'orb') {
+    return ctx.manifest?.currencies.find((c) => c.key === t.key)?.name[lang] ?? t.key;
+  }
+  if (t.kind === 'essence') {
+    return ctx.phase2?.essences.find((e) => e.key === t.key)?.name[lang] ?? t.key;
+  }
+  if (t.kind === 'quality') {
+    return ctx.phase2?.qualityCurrencies.find((q) => q.key === t.key)?.name[lang] ?? t.key;
+  }
+  if (t.kind === 'augment') {
+    return ctx.phase2?.augments.find((a) => a.id === t.id)?.name[lang] ?? t.id;
+  }
+  return ctx.phase2?.leagueItems.find((l) => l.key === t.key)?.name[lang] ?? t.key;
+}
+
+/**
+ * Pure classifier evaluating any crafting action applied to ItemCard while
+ * a Craft Checklist practice route is active.
+ */
+export function detectRouteDeviation(input: RouteDeviationContext): RouteDeviationResult {
+  const { activeStep, allSteps, action, prevItem, nextItem, base, ctx, lang } = input;
+  const usedLabel = resolveAppliedActionLabel(action, ctx, lang);
+
+  // 1. Corrupted before the final Vaal step -> terminal lock
+  const becameCorrupted =
+    (!prevItem.corrupted && nextItem.corrupted) ||
+    (action.kind === 'tool' && action.tool.kind === 'orb' && action.tool.key === 'vaal');
+  if (becameCorrupted && activeStep.stepKind !== 'vaal') {
+    return {
+      status: 'corrupted_terminal',
+      reasonKey: 'advisor.deviation.reason.corruptedEarly',
+    };
+  }
+
+  // 2. Harmless out-of-order: Quality / Artificer's Orb / Runes applied ahead of finish-quality
+  if (
+    action.kind === 'tool' &&
+    (action.tool.kind === 'quality' || action.tool.kind === 'augment') &&
+    activeStep.stepKind !== 'finish-quality'
+  ) {
+    const autoCompleteStepIds: string[] = [];
+    const finishStep = allSteps.find((s) => s.stepKind === 'finish-quality');
+    if (
+      finishStep &&
+      !finishStep.includeDivine &&
+      isQualityStepComplete(nextItem, base, ctx.phase2)
+    ) {
+      autoCompleteStepIds.push(finishStep.id);
+    }
+    return {
+      status: 'harmless_out_of_order',
+      autoCompleteStepIds,
+    };
+  }
+
+  // 3. Check if action matches active step targets or legitimate step family
+  const liveTargets = resolveStepHighlightTargets(
+    activeStep,
+    prevItem,
+    base,
+    ctx,
+    action.kind === 'tool' ? action.activeOmens ?? [] : [],
+  );
+
+  const matchesLive =
+    action.kind === 'tool' && doesToolMatchHighlightTarget(action.tool, liveTargets);
+
+  let isExpectedForStep = matchesLive;
+
+  if (!isExpectedForStep) {
+    if (activeStep.stepKind === 'essence' && action.kind === 'tool') {
+      // On upgrade_magic essence steps, Transmutation (Normal) or Augmentation (1-mod Magic) is valid prep
+      if (
+        activeStep.essenceMode === 'upgrade_magic' &&
+        action.tool.kind === 'orb' &&
+        ((prevItem.rarity === 'normal' && action.tool.key.startsWith('transmutation')) ||
+          (prevItem.rarity === 'magic' && action.tool.key.startsWith('augmentation')))
+      ) {
+        isExpectedForStep = true;
+      }
+      // On reroll_rare essence steps, valid upgrade path orbs while Normal/Magic
+      if (
+        activeStep.essenceMode === 'reroll_rare' &&
+        action.tool.kind === 'orb' &&
+        ((prevItem.rarity === 'normal' &&
+          (action.tool.key.startsWith('transmutation') || action.tool.key === 'alchemy')) ||
+          (prevItem.rarity === 'magic' &&
+            (action.tool.key.startsWith('augmentation') || action.tool.key.startsWith('regal'))))
+      ) {
+        isExpectedForStep = true;
+      }
+    } else if (activeStep.stepKind === 'magic-regal' && action.kind === 'tool' && action.tool.kind === 'orb') {
+      if (
+        action.tool.key.startsWith('transmutation') ||
+        action.tool.key.startsWith('augmentation') ||
+        action.tool.key.startsWith('regal')
+      ) {
+        isExpectedForStep = true;
+      }
+    } else if (activeStep.stepKind === 'fill-affixes' && action.kind === 'tool' && action.tool.kind === 'orb') {
+      if (
+        (prevItem.rarity === 'rare' && action.tool.key.startsWith('exalted')) ||
+        (prevItem.rarity === 'normal' && action.tool.key.startsWith('transmutation')) ||
+        (prevItem.rarity === 'magic' &&
+          (action.tool.key.startsWith('augmentation') || action.tool.key.startsWith('regal')))
+      ) {
+        isExpectedForStep = true;
+      }
+    } else if (activeStep.stepKind === 'well-of-souls') {
+      if (action.kind === 'desecrate-reveal') {
+        isExpectedForStep = true;
+      } else if (action.kind === 'tool' && action.tool.kind === 'league') {
+        const leagueKey = action.tool.key;
+        const li = ctx.phase2?.leagueItems.find((x) => x.key === leagueKey);
+        if (li?.action === 'desecrate') isExpectedForStep = true;
+      }
+    } else if (activeStep.stepKind === 'cow') {
+      if (action.kind === 'cow') {
+        isExpectedForStep = true;
+      } else if (action.kind === 'tool' && action.tool.kind === 'league') {
+        const leagueKey = action.tool.key;
+        const li = ctx.phase2?.leagueItems.find((x) => x.key === leagueKey);
+        if (li && li.league === 'conquerors') isExpectedForStep = true;
+      }
+    } else if (activeStep.stepKind === 'recovery' && action.kind === 'tool' && action.tool.kind === 'orb') {
+      if (action.tool.key.startsWith('chaos') || action.tool.key === 'annulment') {
+        isExpectedForStep = true;
+      }
+    } else if (activeStep.stepKind === 'finish-quality' && action.kind === 'tool') {
+      if (
+        action.tool.kind === 'quality' ||
+        action.tool.kind === 'augment' ||
+        (activeStep.includeDivine && action.tool.kind === 'orb' && action.tool.key === 'divine')
+      ) {
+        isExpectedForStep = true;
+      }
+    } else if (activeStep.stepKind === 'vaal' && action.kind === 'tool') {
+      if (action.tool.kind === 'orb' && action.tool.key === 'vaal') {
+        isExpectedForStep = true;
+      }
+    }
+  }
+
+  // Special guard: on fill-affixes with a reserved Well of Souls side, filling the last open slot deviates!
+  if (
+    isExpectedForStep &&
+    activeStep.stepKind === 'fill-affixes' &&
+    activeStep.reserveSide &&
+    ![...nextItem.prefixes, ...nextItem.suffixes].some((r) => r.desecrated)
+  ) {
+    const side = activeStep.reserveSide;
+    const prevOpen =
+      side === 'prefix'
+        ? prevItem.affixLimits.prefix - prevItem.prefixes.length
+        : prevItem.affixLimits.suffix - prevItem.suffixes.length;
+    const nextOpen =
+      side === 'prefix'
+        ? nextItem.affixLimits.prefix - nextItem.prefixes.length
+        : nextItem.affixLimits.suffix - nextItem.suffixes.length;
+    if (prevOpen > 0 && nextOpen <= 0) {
+      return {
+        status: 'deviated',
+        reasonKey: 'advisor.deviation.reason.filledReservedSlot',
+        reasonParams: { side: sideLabel(side, lang) },
+      };
+    }
+  }
+
+  if (isExpectedForStep) {
+    const autoCompleteStepIds = isStepAutoCompleted(activeStep, action, nextItem, base, ctx.phase2)
+      ? [activeStep.id]
+      : [];
+    return { status: 'on_track', autoCompleteStepIds };
+  }
+
+  // 4. Concrete natural-language deviation reason
+  if (activeStep.stepKind === 'essence') {
+    const expectedEss = ctx.phase2?.essences.find((e) => e.key === activeStep.essenceKey);
+    const expectedName = expectedEss?.name[lang] ?? activeStep.essenceKey ?? 'Essence';
+    if (action.kind === 'tool' && action.tool.kind === 'essence') {
+      return {
+        status: 'deviated',
+        reasonKey: 'advisor.deviation.reason.wrongEssence',
+        reasonParams: { used: usedLabel, expected: expectedName },
+      };
+    }
+    if (
+      action.kind === 'tool' &&
+      action.tool.kind === 'orb' &&
+      (action.tool.key.startsWith('regal') || action.tool.key === 'alchemy')
+    ) {
+      return {
+        status: 'deviated',
+        reasonKey: 'advisor.deviation.reason.usedOrbInsteadOfEssence',
+        reasonParams: { used: usedLabel, expected: expectedName },
+      };
+    }
+  }
+
+  if (
+    action.kind === 'tool' &&
+    action.tool.kind === 'orb' &&
+    (action.tool.key.startsWith('chaos') || action.tool.key === 'annulment')
+  ) {
+    return {
+      status: 'deviated',
+      reasonKey: 'advisor.deviation.reason.removedOrRerolled',
+      reasonParams: { used: usedLabel },
+    };
+  }
+
+  if (
+    action.kind === 'desecrate-reveal' ||
+    action.kind === 'cow' ||
+    (action.kind === 'tool' && action.tool.kind === 'league')
+  ) {
+    return {
+      status: 'deviated',
+      reasonKey: 'advisor.deviation.reason.unexpectedLeague',
+      reasonParams: { used: usedLabel },
+    };
+  }
+
+  return {
+    status: 'deviated',
+    reasonKey: 'advisor.deviation.reason.unexpectedTool',
+    reasonParams: { used: usedLabel },
+  };
+}
+
+export interface AdaptRouteOddsModel {
+  base: BaseItem;
+  ctx: AdvisorDataContext;
+  lang: 'en' | 'es';
+  prices?: AdvisorPriceConfig;
+}
+
+export interface AdaptedRouteResult {
+  route: CraftRoute;
+  checkedIds: Record<string, boolean>;
+  adapted: boolean;
+}
+
+/**
+ * Dynamically recalculates the remaining crafting route from the live `currentItem`
+ * toward `targetItem` without erasing the user's piece. Preserves achieved milestones,
+ * inserts realistic recovery steps (Erasure / Annulment / Whittling + Chaos) or a
+ * Bail-out warning when restarting a fresh base is cheaper, and refreshes highlightTargets.
+ */
+export function adaptRouteFromCurrentItem(
+  currentItem: Item,
+  targetItem: Item,
+  originalRoute: CraftRoute,
+  oddsModel: AdaptRouteOddsModel,
+): AdaptedRouteResult {
+  const { base, ctx, lang, prices } = oddsModel;
+  const { manifest, phase2 } = ctx;
+  const targetDiag = diagnoseItem(targetItem, base, ctx);
+  const curDiag = diagnoseItem(currentItem, base, ctx);
+  const lookup = buildCombinedLookup(ctx);
+
+  const targetModIds = new Set([...targetDiag.prefixes, ...targetDiag.suffixes].map((m) => m.modId));
+  const targetFamilies = new Set([...targetDiag.prefixes, ...targetDiag.suffixes].map((m) => m.family));
+  const allCurMods = [...curDiag.prefixes, ...curDiag.suffixes];
+  const isTargetMatch = (m: AnalyzedMod) =>
+    m.fractured || targetModIds.has(m.modId) || targetFamilies.has(m.family);
+
+  const deadMods = allCurMods.filter((m) => !isTargetMatch(m));
+  const keptMatches = allCurMods.filter((m) => isTargetMatch(m));
+
+  const checkedIds: Record<string, boolean> = {};
+  const adaptedSteps: CraftRouteStep[] = [];
+  let recoveryInserted = false;
+
+  // Determine whether a recovery step is required right now
+  const needsWellSlotRecovery =
+    Boolean(targetDiag.desecratedMod) &&
+    !curDiag.desecratedMod &&
+    ((targetDiag.desecratedMod!.side === 'prefix' && curDiag.openPrefixes === 0) ||
+      (targetDiag.desecratedMod!.side === 'suffix' && curDiag.openSuffixes === 0));
+
+  const whittlingRes =
+    currentItem.rarity === 'rare' && phase2
+      ? resolveChaosRemovalTargets(currentItem, lookup.mods, ['whittling'])
+      : null;
+  const whittlingDeadVictim = whittlingRes?.targets
+    .map((t) => allCurMods.find((m) => m.uid === t.roll.uid))
+    .find((m) => m && !isTargetMatch(m) && !m.fractured);
+
+  const buildRecoveryStep = (): CraftRouteStep | null => {
+    if (currentItem.corrupted || currentItem.mirrored) return null;
+
+    // Case 1: Reserved Well of Souls side is full -> directed Erasure / Annulment to reopen a slot
+    if (needsWellSlotRecovery && targetDiag.desecratedMod) {
+      const side = targetDiag.desecratedMod.side;
+      const annulOmenKey: OmenKey = side === 'prefix' ? 'sinistral_annulment' : 'dextral_annulment';
+      const erasureOmenKey: OmenKey = side === 'prefix' ? 'sinistral_erasure' : 'dextral_erasure';
+      const annulOmen = omenChip(phase2, annulOmenKey);
+      const erasureOmen = omenChip(phase2, erasureOmenKey);
+      const annulOrb = orbChip(manifest, 'annulment');
+      const preferBailout = !curDiag.fracturedMod && deadMods.length >= 2;
+      return {
+        id: 'adapt-recover-slot',
+        stepNumber: 0,
+        stepKind: 'recovery',
+        titleKey: 'advisor.adapt.recoverSlot.title',
+        titleParams: { side: sideLabel(side, lang) },
+        whyKey: 'advisor.adapt.recoverSlot.why',
+        whyParams: { side: sideLabel(side, lang) },
+        riskKey: 'advisor.risk.sideReroll',
+        riskTone: 'warn',
+        tools: compactTools([annulOmen, erasureOmen, annulOrb]),
+        highlightTargets: compactTargets([omenTarget(annulOmenKey), orbTarget('annulment')]),
+        targetSide: side,
+        omenKeys: [annulOmenKey],
+        preferredOrbKeys: ['annulment'],
+        bailout: preferBailout
+          ? {
+              conditionKey: 'advisor.adapt.bailoutCondition',
+              adviceKey: 'advisor.bailout.advice',
+            }
+          : undefined,
+      };
+    }
+
+    // Case 2: Low-ilvl dead mod on Rare item removable via Omen of Whittling + Chaos Orb
+    if (whittlingDeadVictim && phase2) {
+      const whittlingOmen = omenChip(phase2, 'whittling');
+      const chaosOrb = orbChip(manifest, 'chaos');
+      const tools = compactTools([whittlingOmen, chaosOrb]);
+      const prob = estimateLiveBenchUpgradeProb(currentItem, base, ctx, {
+        ignoreRollUid: whittlingDeadVictim.uid,
+        allowFullSideIfRemovable: true,
+        victimSuccessRate: whittlingRes?.isUniqueGuaranteed ? 1 : 1 / Math.max(1, whittlingRes?.targets.length ?? 1),
+      });
+      const costEstimate = tools.length > 0 ? evaluateStepBreakEven(tools, prob, prices) : undefined;
+      const preferBailout =
+        (!curDiag.fracturedMod && deadMods.length >= 2) || costEstimate?.verdict === 'volume-craft';
+      return {
+        id: 'adapt-recover-whittling',
+        stepNumber: 0,
+        stepKind: 'recovery',
+        titleKey: 'advisor.adapt.recoverWhittling.title',
+        titleParams: { mod: whittlingDeadVictim.text[lang], ilvl: whittlingDeadVictim.reqLevel },
+        whyKey: 'advisor.adapt.recoverWhittling.why',
+        whyParams: { mod: whittlingDeadVictim.text[lang], ilvl: whittlingDeadVictim.reqLevel },
+        riskKey: whittlingRes?.isUniqueGuaranteed ? undefined : 'advisor.risk.whittlingTie',
+        riskTone: whittlingRes?.isUniqueGuaranteed ? undefined : 'warn',
+        tools,
+        highlightTargets: compactTargets([omenTarget('whittling'), orbTarget('chaos')]),
+        omenKeys: ['whittling'],
+        preferredOrbKeys: ['chaos'],
+        costEstimate,
+        bailout: preferBailout
+          ? {
+              conditionKey: 'advisor.adapt.bailoutCondition',
+              adviceKey: 'advisor.bailout.advice',
+            }
+          : undefined,
+      };
+    }
+
+    // Case 3: Bricked / unfractured Rare with multiple unwanted mods and no clean Whittling victim
+    if (currentItem.rarity === 'rare' && deadMods.length >= 2 && keptMatches.length <= 1) {
+      const erasureSide: AffixSide =
+        curDiag.prefixes.filter((m) => !isTargetMatch(m)).length >=
+        curDiag.suffixes.filter((m) => !isTargetMatch(m)).length
+          ? 'prefix'
+          : 'suffix';
+      const erasureOmenKey: OmenKey =
+        erasureSide === 'prefix' ? 'sinistral_erasure' : 'dextral_erasure';
+      const tools = compactTools([
+        omenChip(phase2, erasureOmenKey),
+        orbChip(manifest, 'chaos'),
+        orbChip(manifest, 'annulment'),
+      ]);
+      return {
+        id: 'adapt-recover-bailout',
+        stepNumber: 0,
+        stepKind: 'recovery',
+        titleKey: 'advisor.adapt.recoverErasure.title',
+        titleParams: { side: sideLabel(erasureSide, lang) },
+        whyKey: 'advisor.adapt.recoverErasure.why',
+        whyParams: { side: sideLabel(erasureSide, lang), dead: deadMods.length },
+        riskKey: 'advisor.risk.sideReroll',
+        riskTone: 'warn',
+        tools,
+        highlightTargets: compactTargets([omenTarget(erasureOmenKey), orbTarget('chaos')]),
+        omenKeys: [erasureOmenKey],
+        preferredOrbKeys: ['chaos'],
+        bailout: {
+          conditionKey: 'advisor.adapt.bailoutCondition',
+          adviceKey: 'advisor.bailout.advice',
+        },
+      };
+    }
+
+    return null;
+  };
+
+  const recoveryStep = buildRecoveryStep();
+
+  for (const orig of originalRoute.steps) {
+    let isDone = false;
+    if (orig.stepKind === 'base') {
+      isDone = true;
+    } else if (orig.stepKind === 'essence') {
+      // If item is already Rare and the step was a Magic->Rare essence, consider it passed/superseded
+      if (orig.essenceMode === 'upgrade_magic' && currentItem.rarity === 'rare') {
+        isDone = true;
+      } else if (
+        orig.essenceKey &&
+        allCurMods.some((m) =>
+          m.matchingEssences.some((e) => e.key === orig.essenceKey),
+        ) &&
+        currentItem.rarity === 'rare'
+      ) {
+        isDone = true;
+      }
+    } else if (orig.stepKind === 'magic-regal') {
+      if (currentItem.rarity === 'rare') isDone = true;
+    } else if (orig.stepKind === 'well-of-souls') {
+      if (curDiag.desecratedMod !== null) isDone = true;
+    } else if (orig.stepKind === 'cow') {
+      if (curDiag.conquerorMods.length > 0) isDone = true;
+    } else if (orig.stepKind === 'finish-quality') {
+      if (isQualityStepComplete(currentItem, base, phase2) && !orig.includeDivine) {
+        isDone = true;
+      }
+    } else if (orig.stepKind === 'vaal') {
+      if (currentItem.corrupted) isDone = true;
+    }
+
+    // Insert recovery step right before the first remaining unchecked step
+    if (!isDone && recoveryStep && !recoveryInserted) {
+      adaptedSteps.push({
+        ...recoveryStep,
+        highlightTargets: resolveStepHighlightTargets(recoveryStep, currentItem, base, ctx, []),
+      });
+      recoveryInserted = true;
+    }
+
+    const refreshedTargets = resolveStepHighlightTargets(orig, currentItem, base, ctx, []);
+    adaptedSteps.push({
+      ...orig,
+      highlightTargets: refreshedTargets,
+    });
+    if (isDone) checkedIds[orig.id] = true;
+  }
+
+  // If all original steps were already marked done yet recovery was still needed, append it
+  if (recoveryStep && !recoveryInserted) {
+    adaptedSteps.push({
+      ...recoveryStep,
+      highlightTargets: resolveStepHighlightTargets(recoveryStep, currentItem, base, ctx, []),
+    });
+  }
+
+  // Re-number sequentially 1..N
+  const numberedSteps = adaptedSteps.map((st, idx) => ({
+    ...st,
+    stepNumber: idx + 1,
+  }));
+
+  return {
+    route: {
+      ...originalRoute,
+      steps: numberedSteps,
+    },
+    checkedIds,
+    adapted: true,
+  };
 }
