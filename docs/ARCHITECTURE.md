@@ -1,0 +1,40 @@
+# Architecture — PoE2 Craft Bench
+
+Ver diseño completo en [replica/architecture.md](file:///C:/Users/rocke/Documents/Proyectos%20Antigravity/Path%20of%20Exile%202%20Crafting%20App/replica/architecture.md) y contrato de temas en [docs/THEMES.md](file:///C:/Users/rocke/Documents/Proyectos%20Antigravity/Path%20of%20Exile%202%20Crafting%20App/docs/THEMES.md).
+
+## Capas
+
+1. **Datos (`scripts/sync-repoe.mjs` → `public/data/<patch>/` + `public/icons/`)**:
+   - Descarga RePoE PoE 2 (`1.0.1.2.2`), filtra equipables crafteables (`Jewel` con `domain: 'misc'`; resto con `domain: 'item'`), excluye variantes únicas/legacy.
+   - Divide en ficheros ligeros por clase (`bases/`, `mods/`, `i18n/stats.*.en.json`, `i18n/stats.*.es.json`) + `corrupted.json` + `phase2.json` + `manifest.json`.
+   - `phase2.json` (~765 KB): 27 Omens de Ritual, 84 Essences (excluido Glyphic Fossil), 30 monedas de Calidad/Catalizadores/Artificer, 278 Runas y Soul Cores (`augments.min.json` EN/ES), 28 ítems de Liga (11 huesos Abyssal 0.3.0 + 17 ítems Conquerors 1.0), 324 mods Profanados (`desecrated`) y 71 mods Conquerors.
+   - Descarga 977 sprites PNG oficiales en `public/icons/{currency,bases,omens,essences,quality,augments,leagues}/` con validación de cabecera PNG y fallback `image.ggpk.exposed/poe2/`.
+2. **Núcleo puro (`src/lib/`)**:
+   - `data/`: `loadManifest()`, `loadClass(slug)`, `loadCorrupted()`, `loadPhase2()`, `buildAllModsLookup()` con caché en memoria y `import.meta.env.BASE_URL`.
+   - `i18n-data/`: `renderMod`, `renderModInlineTokens`, `renderModRange`, sanitización de markup PoE 2 y `index_handlers`.
+   - `engine/`: `rng.ts` (Mulberry32 serializable), `currency-rules.ts`, `community-weights.ts`, `tiers.ts`, `pool.ts` (primer tag coincidente, `allowFullSideIfRemovable`, filtro `homogenising` y boost por catalizador), `stats.ts` (defensas, DPS, calidad, Runas/Soul Cores y resumen de resistencias), `omens.ts` (exclusiones mutuas, Whittling con empates/fracturados, Annul/Erasure/Crystallisation/Homogenising), `currency.ts`, `essences.ts`, `augments-quality.ts`, `leagues.ts` (Well of Souls + Forgemarks/Bloodvials).
+   - `preview/`: `risk.ts` (`previewCurrency` y `previewTool` deterministas sin RNG: alertas de mod favorito, `SE ELIMINARÁ ESTE` en Whittling, línea fantasma de Esencias, targets de Forgemark/Bloodvial, Vaal sin % inventados).
+   - `io/`: `item-parser.ts` (parser/exportador EN/ES para `Ctrl+C` y `Ctrl+Alt+C` con importación parcial y lista de líneas sin resolver + export/import JSON de proyecto).
+3. **Estado (`src/store/`)**:
+   - `useBench.ts` (persistido en `localStorage` bajo `poe2bench:v1`, versión 3): settings, item, history/historyEntries (≤200), cursor, spent (Orbes, Omens, Essences, Calidad, Runas, Ligas), rngState, mirrors (≤20), activeOmens, pinnedOmens, checkpoints (≤30).
+   - `useUI.ts` (efímero): heldTool, draggingTool, hoveredTool, isOverAltar, modales (`WellOfSoulsModal`, `ImportExportModal`, `TargetModPickerModal`), `historyDrawerTab`, `modHighlights` acumulativos (`new` / `changed`) y swUpdateReady.
+4. **Temas (`src/themes/`)**:
+   - Auto-descubiertos vía `import.meta.glob('./*/theme.ts')`, excluyendo `_template`.
+   - Cada tema aporta tokens + fuentes + `Preview` (con `loading="lazy" decoding="async"`) + 5 componentes arquitectónicos propios (`PanelFrame`, `AltarStage`, `Heading`, `DragTrail`, `DangerBanner`) + escenario comprimido `public/themes/<id>/stage.jpeg` (1920×1080 progresivo, ~200–350 KB) precargado en segundo plano por `preloadThemeStages` (`requestIdleCallback`).
+   - Fase 4 completa el catálogo final de **18 temas activos en 4 pestañas**: **Base** (3: `vaal-doryani`, `trial-sekhemas`, `arbiter-of-ash`), **Facciones y Mecánicas** (5: `caos-biologico`, `ezomyte-forge`, `delirium`, `ritual-freythorn`, `kalguur-expedition`), **Ligas de PoE 2** (3: `rise-of-abyssal`, `conquerors-wraeclast`, `dawn-of-the-hunt`), **Jefes y Campaña** (7: `xesht`, `act1-geonor`, `act2-jamanra`, `act3-doryani`, `act4-tavakai`, `act5-lumerius`, `act6-the-beast`).
+5. **Módulos de Fase 4 (`src/features/`)**:
+   - `montecarlo/`: motor puro `simulator.ts` (reutiliza `computeModPool` y `buildTierLookup` en solo lectura sin alterar `src/lib/**`), `monteCarlo.worker.ts` (Web Worker por lotes con fallback `rAF`), `runAsync.ts` y `simulator.test.ts`.
+   - `comparison/`: comparador puro `diffItems.ts` (clasificación `added`/`removed`/`rerolled`/`unchanged`, deltas de DPS/defensas/resistencias y veredicto de poder) y `diffItems.test.ts`.
+6. **Interfaz (`src/ui/`)**:
+   - Mesa fija simétrica en 3 columnas (≥ 1280 px, centrado exacto al 50% vía `--col-side`): `TopBar` | `CurrencyTray` (5 pestañas AA) | `AltarWorkbench` (`ItemCard`, barra de log + botón `Ver Comparativa`, `MirrorShelf`) | `ModPoolInspector` (con panel colapsable `MonteCarloSimulator` en la base).
+   - Modales pesados (`AppearanceModal`, `ImportExportModal`, `CraftHistoryComparison`) cargados vía `React.lazy` + `Suspense` y vendor chunks divididos en `vite.config.ts`.
+   - `HistoryDrawer` deslizable con pestañas `Historial` y `Checkpoints` + acceso directo a `CraftHistoryComparison`.
+   - `DragLayer` gestiona pointer drag & drop a 60 FPS sin re-renders por frame.
+
+## Verificación
+
+- `npm run check:locales` + `src/i18n/i18n.test.ts`
+- `src/lib/**/*.test.ts` (render, pool, stats, currency, preview)
+- `src/store/useBench.test.ts`
+- `src/themes/themes.contract.test.ts` (cero imports prohibidos, 5 componentes distintos por tema)
+- `npm run build` (TypeScript strict + Vite + Workbox PWA)

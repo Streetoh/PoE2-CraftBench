@@ -1,0 +1,51 @@
+:root {
+  /* Non-themable ItemCard tokens from replica/design/tokens.shared.json */
+  --card-bg: #0b0a09;
+  --card-surface: #14110e;
+  --card-text: #c9c4bb;
+  --card-text-muted: #8f887d;
+  --rarity-normal: #d0ccc4;
+  --rarity-magic: #8f8fff;
+  --rarity-rare: #f2e36b;
+  --rarity-corrupted: #e0453a;
+  --mod-explicit: #9a9cff;
+  --mod-implicit: #9a9cff;
+  --mod-fractured: #c9ae73;
+  --mod-tier: #8f887d;
+  --risk: #ff6a55;
+  --risk-amber: #f0a640;
+  --protected: #d8b45a;
+  --eligible: #5fd3c0;
+  --card-divider: #7d6a4a;
+
+  /* Default fallback theme vars before JS loads */
+  --theme-bg: #0c0b0a;
+  --theme-surface: #1a1714;
+  --theme-surface-raised: #25201a;
+  --theme-border: #3a3127;
+  --theme-border-input: #8a7650;
+  --theme-text: #e8dcc4;
+  --theme-text-muted: #a89a80;
+  --theme-accent: #d4a843;
+  --theme-on-accent: #1a1208;
+  --theme-danger: #f05548;
+  --theme-success: #4fb38a;
+  --theme-warning: #e0a33a;
+  --theme-font-display: 'Cinzel', Georgia, serif;
+  --theme-font-body: 'Alegreya Sans', 'Segoe UI', sans-serif;
+  --theme-radius-sm: 0px;
+  --theme-radius-md: 2px;
+  --theme-radius-lg: 4px;
+
+  /* Layout — equal left & right columns guarantee center altar sits at exact 50% horizontal */
+  --topbar-height: 64px;
+  --col-side: clamp(320px, 23vw, 410px);
+  --col-left: var(--col-side);
+  --col-right: var(--col-side);
+  --card-width: 472px;
+
+  /* Shared typography */
+  --font-card-title: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  --font-card-body: 'Alegreya Sans', 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}

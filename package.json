@@ -1,0 +1,32 @@
+{
+  "name": "poe2-craft-bench",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local offline-first desktop crafting workbench PWA for Path of Exile 2",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:locales": "node scripts/check-locales.mjs",
+    "sync:repoe": "node scripts/sync-repoe.mjs",
+    "sync:fonts": "node scripts/sync-fonts.mjs"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "happy-dom": "^17.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.0",
+    "vite-plugin-pwa": "^0.21.1",
+    "vitest": "^3.0.0"
+  }
+}

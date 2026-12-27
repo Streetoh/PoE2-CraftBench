@@ -1,0 +1,267 @@
+import type { ComponentType } from 'react';
+import { useT } from '../i18n/useT';
+import { useBench } from '../store/useBench';
+import { useUI } from '../store/useUI';
+import type { BaseItem, Manifest, Phase2Data } from '../lib/data/types';
+import type { PanelFrameProps } from '../themes/contract';
+import type { LangMode } from '../i18n/translate';
+import { ItemSprite } from './ItemSprite';
+import styles from './ui.module.css';
+
+interface TopBarProps {
+  manifest: Manifest | null;
+  phase2: Phase2Data | null;
+  activeBase: BaseItem | null;
+  PanelFrame: ComponentType<PanelFrameProps>;
+}
+
+function resolveSpentVisual(
+  key: string,
+  manifest: Manifest | null,
+  phase2: Phase2Data | null,
+  dataLang: 'en' | 'es',
+): { icon?: string; remoteIcon?: string; name: string; badge?: string } {
+  if (key.startsWith('omen:')) {
+    const om = phase2?.omens.find((o) => o.key === key.slice(5));
+    return { icon: om?.icon, remoteIcon: om?.remoteIcon, name: om?.name[dataLang] ?? key };
+  }
+  if (key.startsWith('essence:')) {
+    const ess = phase2?.essences.find((e) => e.key === key.slice(8));
+    return { icon: ess?.icon, remoteIcon: ess?.remoteIcon, name: ess?.name[dataLang] ?? key };
+  }
+  if (key.startsWith('quality:')) {
+    const q = phase2?.qualityCurrencies.find((x) => x.key === key.slice(8));
+    return { icon: q?.icon, remoteIcon: q?.remoteIcon, name: q?.name[dataLang] ?? key };
+  }
+  if (key.startsWith('aug:')) {
+    const a = phase2?.augments.find((x) => x.id === key.slice(4));
+    return { icon: a?.icon, remoteIcon: a?.remoteIcon, name: a?.name[dataLang] ?? key };
+  }
+  if (key.startsWith('league:')) {
+    const l = phase2?.leagueItems.find((x) => x.key === key.slice(7));
+    return { icon: l?.icon, remoteIcon: l?.remoteIcon, name: l?.name[dataLang] ?? key };
+  }
+  const c = manifest?.currencies.find((x) => x.key === key);
+  return {
+    icon: c?.icon,
+    remoteIcon: c?.remoteIcon,
+    name: c?.name[dataLang] ?? key,
+    badge: c?.tier === 'greater' ? 'G' : c?.tier === 'perfect' ? 'P' : undefined,
+  };
+}
+
+export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps) {
+  const { t, dataLang, langMode } = useT();
+  const item = useBench((s) => s.item);
+  const cursor = useBench((s) => s.cursor);
+  const historyLen = useBench((s) => s.history.length);
+  const checkpointsCount = useBench((s) => s.checkpoints.length);
+  const spent = useBench((s) => s.spent);
+  const setIlvl = useBench((s) => s.setIlvl);
+  const undo = useBench((s) => s.undo);
+  const redo = useBench((s) => s.redo);
+  const resetSession = useBench((s) => s.resetSession);
+  const setLangMode = useBench((s) => s.setLangMode);
+  const setBasePickerOpen = useUI((s) => s.setBasePickerOpen);
+  const setAppearanceOpen = useUI((s) => s.setAppearanceOpen);
+  const setImportExportOpen = useUI((s) => s.setImportExportOpen);
+  const historyOpen = useUI((s) => s.historyOpen);
+  const setHistoryOpen = useUI((s) => s.setHistoryOpen);
+  const clearModHighlights = useUI((s) => s.clearModHighlights);
+
+  const canUndo = cursor > 0;
+  const canRedo = cursor < historyLen - 1;
+  const historyStepsCount = Math.max(0, historyLen - 1);
+
+  const spentEntries = Object.entries(spent).filter(([, v]) => (v ?? 0) > 0);
+
+  return (
+    <header className={styles.topbarWrap}>
+      <PanelFrame region="top" className={styles.topbarFrame}>
+        <div className={styles.topbarInner}>
+          {/* Brand + Patch */}
+          <div className={styles.brand}>
+            <span className={styles.brandTitle}>{t('app.title')}</span>
+            {manifest && (
+              <span className={styles.patchBadge} title={`RePoE ${manifest.source}`}>
+                {manifest.patch}
+              </span>
+            )}
+          </div>
+
+          {/* Base Selector trigger */}
+          <button
+            type="button"
+            className={styles.baseTrigger}
+            onClick={() => setBasePickerOpen(true)}
+            aria-keyshortcuts="Control+K"
+            title={`${t('topbar.selectBase')} (Ctrl+K)`}
+          >
+            {activeBase && (
+              <ItemSprite
+                icon={activeBase.icon}
+                remoteIcon={activeBase.remoteIcon}
+                alt=""
+                className={styles.baseTriggerIcon}
+              />
+            )}
+            <span className={styles.baseTriggerText}>
+              <span className={styles.microLabel}>{t('topbar.base')}</span>
+              <strong>{activeBase ? activeBase.name[dataLang] : t('topbar.selectBase')}</strong>
+            </span>
+          </button>
+
+          {/* Item Level Control */}
+          <div className={styles.ilvlControl}>
+            <label htmlFor="ilvl-input" className={styles.microLabel}>
+              {t('topbar.ilvlShort')}
+            </label>
+            <input
+              type="range"
+              min={1}
+              max={100}
+              value={item?.ilvl ?? 82}
+              disabled={!item}
+              onChange={(e) => setIlvl(Number(e.target.value))}
+              className={styles.ilvlSlider}
+              aria-label={t('topbar.ilvl')}
+            />
+            <input
+              id="ilvl-input"
+              type="number"
+              min={1}
+              max={100}
+              value={item?.ilvl ?? 82}
+              disabled={!item}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (!Number.isNaN(n)) setIlvl(n);
+              }}
+              className={styles.ilvlInput}
+            />
+          </div>
+
+          {/* Undo / Redo / History & Checkpoints / Import-Export */}
+          <div className={styles.btnGroup}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              disabled={!canUndo}
+              onClick={() => {
+                undo();
+                clearModHighlights();
+              }}
+              title={`${t('topbar.undo')} (Ctrl+Z)`}
+              aria-keyshortcuts="Control+Z"
+            >
+              ↶
+            </button>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              disabled={!canRedo}
+              onClick={() => {
+                redo();
+                clearModHighlights();
+              }}
+              title={`${t('topbar.redo')} (Ctrl+Y)`}
+              aria-keyshortcuts="Control+Y"
+            >
+              ↷
+            </button>
+            <button
+              type="button"
+              className={`${styles.iconBtn} ${historyOpen ? styles.iconBtnActive : ''}`}
+              onClick={() => setHistoryOpen(!historyOpen, 'history')}
+              title={`${t('topbar.history')} (H)`}
+              aria-keyshortcuts="H"
+              aria-pressed={historyOpen}
+            >
+              ⏱ {historyStepsCount}
+            </button>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => setHistoryOpen(true, 'checkpoints')}
+              title={t('history.tab.checkpoints')}
+            >
+              ★ {checkpointsCount}
+            </button>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => setImportExportOpen(true)}
+              title={`${t('topbar.import')} / ${t('topbar.export')} (Ctrl+V)`}
+            >
+              ⇄ {t('topbar.import')}
+            </button>
+          </div>
+
+          {/* Session Spent Counter */}
+          <div className={styles.spentBox} title={t('topbar.spent')}>
+            {spentEntries.length === 0 ? (
+              <span className={styles.spentEmpty}>{t('topbar.spentEmpty')}</span>
+            ) : (
+              <div className={styles.spentList}>
+                {spentEntries.slice(0, 5).map(([k, count]) => {
+                  const vis = resolveSpentVisual(k, manifest, phase2, dataLang);
+                  return (
+                    <span key={k} className={styles.spentChip} title={vis.name}>
+                      {vis.icon && (
+                        <ItemSprite
+                          icon={vis.icon}
+                          remoteIcon={vis.remoteIcon}
+                          alt=""
+                          className={styles.spentIcon}
+                        />
+                      )}
+                      {vis.badge && <span className={styles.miniTier}>{vis.badge}</span>}
+                      <span>{count}</span>
+                    </span>
+                  );
+                })}
+                {spentEntries.length > 5 && (
+                  <span className={styles.spentMore}>+{spentEntries.length - 5}</span>
+                )}
+                <button
+                  type="button"
+                  className={styles.resetSpentBtn}
+                  onClick={() => {
+                    resetSession();
+                    clearModHighlights();
+                  }}
+                  title={t('topbar.resetSession')}
+                  aria-label={t('topbar.resetSession')}
+                >
+                  ×
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* 3-Mode Language Selector */}
+          <select
+            className={styles.langSelect}
+            value={langMode}
+            onChange={(e) => setLangMode(e.target.value as LangMode)}
+            aria-label="Language mode"
+          >
+            <option value="es-ui_en-data">{t('topbar.lang.esUiEnData')}</option>
+            <option value="en">{t('topbar.lang.en')}</option>
+            <option value="es">{t('topbar.lang.es')}</option>
+          </select>
+
+          {/* Appearance / Options Button */}
+          <button
+            type="button"
+            className={styles.optionsBtn}
+            onClick={() => setAppearanceOpen(true)}
+            title={t('topbar.appearance')}
+          >
+            ⚙ {t('topbar.appearance')}
+          </button>
+        </div>
+      </PanelFrame>
+    </header>
+  );
+}

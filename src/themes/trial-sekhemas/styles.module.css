@@ -1,0 +1,272 @@
+.panel {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  color: var(--theme-text);
+}
+.region_top {
+  overflow: visible;
+}
+.panelSurface {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  
+  background: linear-gradient(180deg, rgba(36, 26, 16, 0.87) 0%, rgba(22, 16, 10, 0.91) 100%);
+  backdrop-filter: blur(8px);
+  color: var(--theme-text);
+  border: 1px solid rgba(0, 0, 0, 0.55); overflow: visible;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 0 1px rgba(230, 192, 106, 0.34),
+    inset 0 12px 24px rgba(0, 0, 0, 0.48),
+    inset 0 -14px 28px rgba(0, 0, 0, 0.6),
+    0 14px 36px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+
+.region_top .panelSurface {
+  background: linear-gradient(180deg, rgba(46, 34, 21, 0.94) 0%, rgba(24, 18, 11, 0.96) 100%);
+  border: none;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55); overflow: visible;
+  border-radius: 0;
+  box-shadow:
+    inset 0 -1px 0 rgba(63, 212, 207, 0.32),
+    0 6px 20px rgba(0, 0, 0, 0.7);
+}
+
+.innerBronzeTrim {
+  position: absolute;
+  inset: 4px;
+  border: 1px solid rgba(184, 151, 94, 0.25);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.ogivalCrown {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 26px;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.pilasterLeft,
+.pilasterRight {
+  position: absolute;
+  top: 24px;
+  bottom: 18px;
+  width: 5px;
+  background: linear-gradient(180deg, #d9be83, #7a5e34 45%, #3fd4cf 50%, #7a5e34 55%, #b8975e);
+  pointer-events: none;
+  opacity: 0.42;
+  z-index: 3;
+}
+.pilasterLeft { left: 0; }
+.pilasterRight { right: 0; }
+
+.cornerArch {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+}
+.bl { bottom: 0; left: 0; }
+.br { bottom: 0; right: 0; transform: scaleX(-1); }
+
+.sillBottom {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 0;
+  height: 4px;
+  background: linear-gradient(90deg, transparent, #c9a559 25%, #3fd4cf 50%, #c9a559 75%, transparent);
+  pointer-events: none;
+  opacity: 0.65;
+  z-index: 4;
+}
+
+.panelContent {
+  position: relative;
+  z-index: 3;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.panel:not(.region_top) .panelContent {
+  padding-top: 22px;
+}
+
+/* Altar Stage (transparent over real stage.jpeg) */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 14px 16px;
+  background: transparent;
+}
+
+.waterHalo {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(ellipse at 50% 60%, rgba(63, 212, 207, 0.16) 0%, rgba(230, 192, 106, 0.08) 44%, transparent 72%);
+  transition: background 240ms ease, transform 240ms ease;
+}
+
+.stage[data-state='valid-target'] .waterHalo {
+  background: radial-gradient(ellipse at 50% 55%, rgba(63, 212, 207, 0.36) 0%, rgba(230, 192, 106, 0.14) 50%, transparent 74%);
+  transform: translate(-50%, -50%) scale(1.06);
+}
+.stage[data-state='illegal-target'] .waterHalo,
+.stage[data-state='corrupted'] .waterHalo {
+  background: radial-gradient(ellipse at 50% 55%, rgba(255, 107, 85, 0.36) 0%, rgba(242, 181, 68, 0.14) 48%, transparent 74%);
+  transform: translate(-50%, -50%) scale(1.05);
+}
+
+.mistCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.altarWrap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.altarContent {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Heading Arch Plate */
+.headingArch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 10px;
+  background: linear-gradient(180deg, rgba(64, 48, 28, 0.9), rgba(32, 23, 14, 0.94));
+  border: 1px solid #a8864c;
+  box-shadow: inset 0 1px 0 rgba(243, 224, 174, 0.3), 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+.friezeRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.friezeLine {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #c9a559, transparent);
+}
+.friezePip {
+  width: 5px;
+  height: 5px;
+  background: #e6c06a;
+  transform: rotate(45deg);
+}
+.friezePipWater {
+  width: 6px;
+  height: 6px;
+  background: #3fd4cf;
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px rgba(63, 212, 207, 0.75);
+}
+.heading {
+  font-family: var(--theme-font-display);
+  color: #f3dba0;
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* Danger Banner */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  background: linear-gradient(90deg, rgba(46, 31, 18, 0.96), rgba(66, 36, 22, 0.96), rgba(46, 31, 18, 0.96));
+  border: 1px solid #d98d4a;
+  border-top: 2px solid #ff6b55;
+  color: #f8e8cc;
+  font-size: 13px;
+  line-height: 1.35;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.65);
+}
+.banner[data-tone='illegal'] {
+  border-top-color: #f2b544;
+}
+.bannerText {
+  flex: 1;
+  font-weight: 500;
+}
+.bannerPct {
+  font-family: ui-monospace, Consolas, monospace;
+  font-weight: 700;
+  color: #ff9d8c;
+  background: rgba(27, 20, 12, 0.8);
+  border: 1px solid #ff6b55;
+  padding: 2px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+/* Appearance Preview Miniature */
+.previewFrame {
+  position: relative;
+  width: 240px;
+  height: 135px;
+  overflow: hidden;
+  border: 2px solid #b8975e;
+  box-shadow: inset 0 0 0 1px rgba(63, 212, 207, 0.35);
+  background: #1b140c;
+}
+.previewImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.previewVignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(27, 20, 12, 0.58) 100%);
+  pointer-events: none;
+}
+.previewArchOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}

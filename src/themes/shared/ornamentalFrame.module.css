@@ -1,0 +1,555 @@
+/* ===== 9-Slice HD PNG Ornamental Frame Overlay (TopBar & Side Panels ONLY) ===== */
+.frameNineSlice {
+  position: absolute;
+  pointer-events: none;
+  z-index: 6;
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: transparent;
+  border-image-slice: 26%;
+  border-image-repeat: round;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.72));
+}
+
+.frameSide {
+  inset: -4px;
+  border-width: 44px;
+}
+
+.frameTop {
+  inset: -2px -3px;
+  border-width: 24px 34px;
+}
+
+/* ===== GPU-Only Animated Edge & Corner Overlay Host ===== */
+.fxHost {
+  position: absolute;
+  pointer-events: none;
+  z-index: 7;
+  overflow: visible;
+}
+
+.fxSide {
+  inset: -3px;
+}
+
+.fxTop {
+  inset: -1px -2px;
+}
+
+/* ===== Layer 0: Unclipped Diffused Outer Halo BEHIND Panel Surface (z-index: 0) ===== */
+.outerHaloBlurWrap {
+  position: absolute;
+  inset: -2px;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+  filter: blur(20px);
+  opacity: 0.78;
+  will-change: opacity;
+}
+
+.outerHaloTop {
+  inset: -1px -2px;
+  filter: blur(16px);
+  opacity: 0.7;
+}
+
+/* Mask sits INSIDE the blurred wrapper so blur expands organically outward with ZERO hard cuts */
+.outerHaloMask {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 12px;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.outerHaloTop .outerHaloMask {
+  padding: 8px 12px;
+}
+
+.outerSweep {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+/* Hollow perimeter ring mask — balanced rim sheen hugging the solid frame rail without obscuring corners */
+.edgeRing {
+  position: absolute;
+  inset: 4px;
+  overflow: hidden;
+  padding: 6px;
+  opacity: 0.55;
+  filter: blur(2px);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  mix-blend-mode: screen;
+}
+
+.fxTop .edgeRing {
+  inset: 2px 3px;
+  padding: 4px 5px;
+  opacity: 0.48;
+}
+
+.edgeSweep,
+.edgePulse {
+  position: absolute;
+  inset: -45%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.cornerNode {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  opacity: 0.78;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+}
+.cornerNode::before,
+.cornerNode::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+/* Inner crisp crystal core + outer diffused corner halo */
+.cornerNode::before {
+  filter: blur(1.8px);
+}
+.cornerNode::after {
+  inset: -6px;
+  filter: blur(7px);
+  opacity: 0.7;
+}
+
+.fxSide .c_tl { top: 7px; left: 7px; }
+.fxSide .c_tr { top: 7px; right: 7px; }
+.fxSide .c_bl { bottom: 7px; left: 7px; }
+.fxSide .c_br { bottom: 7px; right: 7px; }
+
+.fxTop .cornerNode { width: 14px; height: 14px; opacity: 0.68; }
+.fxTop .c_tl { top: 4px; left: 6px; }
+.fxTop .c_tr { top: 4px; right: 6px; }
+.fxTop .c_bl { bottom: 4px; left: 6px; }
+.fxTop .c_br { bottom: 4px; right: 6px; }
+
+/* Independent organic phase offsets across the 4 corners for EVERY theme */
+.c_tl::before { animation-delay: 0s !important; }
+.c_tl::after  { animation-delay: -0.35s !important; }
+.c_tr::before { animation-delay: -0.95s !important; animation-duration: 3.35s; }
+.c_tr::after  { animation-delay: -1.3s !important; animation-duration: 3.35s; }
+.c_bl::before { animation-delay: -1.85s !important; animation-duration: 3.05s; }
+.c_bl::after  { animation-delay: -2.2s !important; animation-duration: 3.05s; }
+.c_br::before { animation-delay: -2.6s !important; animation-duration: 3.6s; }
+.c_br::after  { animation-delay: -2.95s !important; animation-duration: 3.6s; }
+
+/* ===== Pause ALL edge/corner & outer-halo animations in Performance Mode or prefers-reduced-motion ===== */
+:global([data-reduced='true']) .outerHaloBlurWrap,
+:global([data-reduced='true']) .outerSweep,
+:global([data-reduced='true']) .edgeSweep,
+:global([data-reduced='true']) .edgePulse,
+:global([data-reduced='true']) .cornerNode,
+:global([data-reduced='true']) .cornerNode::before,
+:global([data-reduced='true']) .cornerNode::after {
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .outerHaloBlurWrap,
+  .outerSweep,
+  .edgeSweep,
+  .edgePulse,
+  .cornerNode,
+  .cornerNode::before,
+  .cornerNode::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
+/* ===== Shared GPU Keyframes (transform / opacity / background-position ONLY) ===== */
+@keyframes spinSweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes spinSweepReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes softPulse {
+  0%, 100% { opacity: 0.22; transform: scale(0.92); }
+  50% { opacity: 0.85; transform: scale(1.16); }
+}
+
+@keyframes heartbeat {
+  0%, 100% { opacity: 0.2; transform: scale(0.9); }
+  14% { opacity: 0.92; transform: scale(1.24); }
+  26% { opacity: 0.32; transform: scale(0.96); }
+  40% { opacity: 0.78; transform: scale(1.16); }
+  62% { opacity: 0.2; transform: scale(0.92); }
+}
+
+@keyframes emberRise {
+  0% { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.6); }
+  25% { opacity: 0.9; transform: translate3d(2px, -8px, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(-3px, -30px, 0) scale(0.35); }
+}
+
+@keyframes wispFloat {
+  0%, 100% { opacity: 0.35; transform: translate3d(-4px, 2px, 0) scale(0.85); }
+  33% { opacity: 0.88; transform: translate3d(5px, -6px, 0) scale(1.15); }
+  66% { opacity: 0.58; transform: translate3d(2px, 4px, 0) scale(0.95); }
+}
+
+@keyframes wispOrbit {
+  0% { transform: rotate(0deg) translate3d(7px, 0, 0); opacity: 0.9; }
+  50% { transform: rotate(180deg) translate3d(7px, 0, 0); opacity: 0.45; }
+  100% { transform: rotate(360deg) translate3d(7px, 0, 0); opacity: 0.9; }
+}
+
+@keyframes eyeBlink {
+  0%, 42%, 52%, 100% { opacity: 0.88; transform: scaleY(1); }
+  47% { opacity: 0.12; transform: scaleY(0.12); }
+}
+
+@keyframes sparkCrackle {
+  0%, 72%, 100% { opacity: 0.12; transform: scale(0.75); }
+  75% { opacity: 1; transform: scale(1.35); }
+  78% { opacity: 0.28; transform: scale(0.9); }
+  82% { opacity: 0.95; transform: scale(1.25); }
+  86% { opacity: 0.15; transform: scale(0.8); }
+}
+
+@keyframes diagonalGlint {
+  0% { transform: translate3d(-65%, -65%, 0) rotate(32deg); opacity: 0; }
+  35% { opacity: 0.72; }
+  65% { opacity: 0.72; }
+  100% { transform: translate3d(65%, 65%, 0) rotate(32deg); opacity: 0; }
+}
+
+@keyframes beamDescend {
+  0% { transform: translate3d(0, -55%, 0); opacity: 0; }
+  35% { opacity: 0.62; }
+  75% { opacity: 0.48; }
+  100% { transform: translate3d(0, 55%, 0); opacity: 0; }
+}
+
+@keyframes magmaBreathe {
+  0%, 100% { opacity: 0.24; }
+  50% { opacity: 0.78; }
+}
+
+/* =====================================================================
+   18 EXCLUSIVE PER-THEME ANIMATED BORDER, OUTER HALO & INDEPENDENT CORNERS
+   ===================================================================== */
+
+/* 1. vaal-doryani: intense crimson red rail & outer aura + independently beating crimson corner crystals */
+.fx_vaal_doryani .edgeSweep,
+.fx_vaal_doryani .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(220, 20, 48, 0.92) 26deg, rgba(255, 42, 68, 0.98) 40deg, transparent 74deg, transparent 180deg, rgba(185, 16, 38, 0.8) 210deg, transparent 248deg);
+  animation: spinSweep 8.5s linear infinite;
+}
+.fx_vaal_doryani .edgePulse {
+  background: radial-gradient(circle, rgba(210, 18, 44, 0.52) 0%, transparent 72%);
+  animation: heartbeat 3.2s ease-in-out infinite;
+}
+.fx_vaal_doryani .cornerNode::before {
+  background: radial-gradient(circle, rgba(255, 68, 88, 0.98) 0%, rgba(220, 14, 42, 0.8) 46%, transparent 78%);
+  animation: heartbeat 2.8s ease-in-out infinite;
+}
+.fx_vaal_doryani .cornerNode::after {
+  background: radial-gradient(circle, rgba(235, 18, 46, 0.88) 0%, rgba(155, 8, 28, 0.45) 55%, transparent 82%);
+  animation: heartbeat 2.8s ease-in-out infinite;
+}
+
+/* 2. trial-sekhemas: Sacred Water turquoise flow + independent rhythmic corner jewel gleam */
+.fx_trial_sekhemas .edgeSweep,
+.fx_trial_sekhemas .outerSweep {
+  background: conic-gradient(from 45deg, transparent 0deg, rgba(63, 212, 207, 0.78) 32deg, rgba(190, 255, 252, 0.92) 46deg, transparent 84deg, transparent 200deg, rgba(230, 192, 106, 0.58) 232deg, transparent 268deg);
+  animation: spinSweep 7s linear infinite;
+}
+.fx_trial_sekhemas .cornerNode::before,
+.fx_trial_sekhemas .cornerNode::after {
+  background: radial-gradient(circle, rgba(164, 255, 250, 0.95) 0%, rgba(63, 212, 207, 0.5) 52%, transparent 78%);
+  animation: softPulse 2.8s ease-in-out infinite;
+}
+
+/* 3. arbiter-of-ash: incandescent orange-white magma outer glow + rising bottom embers */
+.fx_arbiter_of_ash .edgePulse {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 132, 46, 0.65) 0%, rgba(255, 226, 175, 0.45) 48%, rgba(255, 92, 34, 0.65) 100%);
+  animation: magmaBreathe 3.2s ease-in-out infinite;
+}
+.fx_arbiter_of_ash .edgeSweep,
+.fx_arbiter_of_ash .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(255, 148, 56, 0.85) 26deg, rgba(255, 214, 142, 0.82) 38deg, transparent 72deg, transparent 180deg, rgba(255, 96, 36, 0.72) 212deg, transparent 248deg);
+  animation: spinSweep 9.2s linear infinite;
+}
+.fx_arbiter_of_ash .cornerNode::before {
+  background: radial-gradient(circle, rgba(255, 240, 200, 0.95) 0%, rgba(255, 118, 38, 0.65) 52%, transparent 76%);
+  animation: softPulse 2.6s ease-in-out infinite;
+}
+.fx_arbiter_of_ash .c_tl::after,
+.fx_arbiter_of_ash .c_tr::after {
+  background: radial-gradient(circle, rgba(255, 132, 42, 0.78) 0%, transparent 75%);
+  animation: magmaBreathe 3.1s ease-in-out infinite;
+}
+.fx_arbiter_of_ash .c_bl::after,
+.fx_arbiter_of_ash .c_br::after {
+  width: 7px; height: 7px; inset: auto; left: 7px; bottom: 4px;
+  filter: blur(1px);
+  background: radial-gradient(circle, #fff3cc 0%, #ff7a2e 65%, transparent 100%);
+  animation: emberRise 2.4s ease-out infinite;
+}
+
+/* 4. caos-biologico: arterial crimson heartbeat + bioluminescent violet vein outer aura */
+.fx_caos_biologico .edgePulse {
+  background: radial-gradient(circle, rgba(224, 48, 72, 0.68) 0%, rgba(160, 24, 48, 0.42) 60%, rgba(224, 48, 72, 0.6) 100%);
+  animation: heartbeat 2.8s ease-in-out infinite;
+}
+.fx_caos_biologico .edgeSweep,
+.fx_caos_biologico .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(190, 122, 255, 0.88) 22deg, rgba(240, 56, 84, 0.78) 40deg, transparent 68deg, transparent 180deg, rgba(220, 38, 66, 0.72) 208deg, transparent 244deg);
+  animation: spinSweep 5.8s linear infinite;
+}
+.fx_caos_biologico .cornerNode::before,
+.fx_caos_biologico .cornerNode::after {
+  background: radial-gradient(circle, rgba(255, 76, 98, 0.94) 0%, rgba(186, 114, 255, 0.48) 56%, transparent 80%);
+  animation: heartbeat 2.8s ease-in-out infinite;
+}
+
+/* 5. ezomyte-forge: red-hot iron seam glow + forge sparks drifting off corners */
+.fx_ezomyte_forge .edgePulse {
+  background: radial-gradient(circle, rgba(255, 112, 42, 0.58) 0%, rgba(255, 178, 78, 0.45) 70%, rgba(232, 78, 30, 0.62) 100%);
+  animation: magmaBreathe 3.8s ease-in-out infinite;
+}
+.fx_ezomyte_forge .edgeSweep,
+.fx_ezomyte_forge .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(255, 134, 52, 0.8) 28deg, rgba(255, 206, 116, 0.78) 44deg, transparent 78deg);
+  animation: spinSweep 9s linear infinite;
+}
+.fx_ezomyte_forge .cornerNode::before {
+  background: radial-gradient(circle, rgba(255, 198, 102, 0.92) 0%, rgba(235, 92, 36, 0.48) 54%, transparent 78%);
+  animation: softPulse 3.2s ease-in-out infinite;
+}
+.fx_ezomyte_forge .cornerNode::after {
+  width: 6px; height: 6px; inset: auto; left: 8px; top: 8px;
+  filter: blur(1px);
+  background: radial-gradient(circle, #fff4c4 0%, #ff9338 65%, transparent 100%);
+  animation: emberRise 2.8s ease-out infinite;
+}
+
+/* 6. delirium: diagonal silver mirror glint + pale amethyst mist outer aura */
+.fx_delirium .edgeSweep,
+.fx_delirium .outerSweep {
+  background: linear-gradient(125deg, transparent 36%, rgba(238, 242, 255, 0.85) 49%, rgba(196, 170, 232, 0.62) 54%, transparent 66%);
+  animation: diagonalGlint 5.5s ease-in-out infinite;
+}
+.fx_delirium .edgePulse {
+  background: conic-gradient(from 90deg, transparent 0deg, rgba(192, 166, 224, 0.55) 60deg, transparent 140deg, rgba(210, 218, 232, 0.5) 240deg, transparent 320deg);
+  animation: spinSweepReverse 12s linear infinite;
+}
+.fx_delirium .cornerNode::before,
+.fx_delirium .cornerNode::after {
+  background: radial-gradient(circle, rgba(242, 246, 255, 0.9) 0%, rgba(186, 158, 222, 0.44) 56%, transparent 78%);
+  animation: softPulse 4.2s ease-in-out infinite;
+}
+
+/* 7. ritual-freythorn: ghostly emerald rune aura + independent floating will-o'-wisps */
+.fx_ritual_freythorn .edgePulse {
+  background: radial-gradient(circle, rgba(72, 230, 152, 0.58) 0%, rgba(36, 164, 106, 0.35) 65%, rgba(88, 245, 168, 0.58) 100%);
+  animation: magmaBreathe 4s ease-in-out infinite;
+}
+.fx_ritual_freythorn .edgeSweep,
+.fx_ritual_freythorn .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(72, 235, 154, 0.82) 30deg, transparent 76deg, transparent 180deg, rgba(132, 255, 196, 0.68) 216deg, transparent 258deg);
+  animation: spinSweep 8.8s linear infinite;
+}
+.fx_ritual_freythorn .cornerNode::before,
+.fx_ritual_freythorn .cornerNode::after {
+  background: radial-gradient(circle, rgba(164, 255, 210, 0.94) 0%, rgba(56, 214, 138, 0.48) 55%, transparent 78%);
+  animation: wispFloat 4.8s ease-in-out infinite;
+}
+
+/* 8. kalguur-expedition: icy frost-blue Nordic runic wave & outer cold aura */
+.fx_kalguur_expedition .edgeSweep,
+.fx_kalguur_expedition .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(128, 218, 255, 0.86) 30deg, rgba(224, 248, 255, 0.92) 44deg, transparent 78deg, transparent 180deg, rgba(94, 204, 198, 0.62) 214deg, transparent 254deg);
+  animation: spinSweep 7.6s linear infinite;
+}
+.fx_kalguur_expedition .cornerNode::before,
+.fx_kalguur_expedition .cornerNode::after {
+  background: radial-gradient(circle, rgba(212, 246, 255, 0.94) 0%, rgba(102, 204, 245, 0.5) 54%, transparent 78%);
+  animation: softPulse 3.4s ease-in-out infinite;
+}
+
+/* 9. rise-of-abyssal: toxic radioactive green outer flow + independently blinking Abyssal eyes */
+.fx_rise_of_abyssal .edgeSweep,
+.fx_rise_of_abyssal .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(114, 255, 76, 0.88) 26deg, rgba(206, 255, 168, 0.94) 36deg, transparent 68deg, transparent 180deg, rgba(84, 232, 62, 0.68) 208deg, transparent 244deg);
+  animation: spinSweep 6.2s linear infinite;
+}
+.fx_rise_of_abyssal .edgePulse {
+  background: radial-gradient(circle, rgba(96, 240, 64, 0.45) 0%, transparent 72%);
+  animation: magmaBreathe 2.8s ease-in-out infinite;
+}
+.fx_rise_of_abyssal .cornerNode::before,
+.fx_rise_of_abyssal .cornerNode::after {
+  background: radial-gradient(ellipse 90% 52%, rgba(224, 255, 186, 0.96) 0%, rgba(92, 242, 62, 0.68) 48%, transparent 78%);
+  animation: eyeBlink 4.6s ease-in-out infinite;
+}
+
+/* 10. conquerors-wraeclast: tempered steel glint + independent warm crimson wax-seal flickers */
+.fx_conquerors_wraeclast .edgeSweep,
+.fx_conquerors_wraeclast .outerSweep {
+  background: linear-gradient(128deg, transparent 38%, rgba(235, 228, 220, 0.8) 49%, rgba(232, 92, 76, 0.62) 55%, transparent 66%);
+  animation: diagonalGlint 6s ease-in-out infinite;
+}
+.fx_conquerors_wraeclast .cornerNode::before,
+.fx_conquerors_wraeclast .cornerNode::after {
+  background: radial-gradient(circle, rgba(255, 98, 72, 0.94) 0%, rgba(212, 52, 42, 0.52) 54%, transparent 78%);
+  animation: heartbeat 3.2s ease-in-out infinite;
+}
+
+/* 11. dawn-of-the-hunt: tricolor Azmerian Wisps (amber, cerulean blue, violet) orbiting each corner */
+.fx_dawn_of_the_hunt .edgeSweep,
+.fx_dawn_of_the_hunt .outerSweep {
+  background: conic-gradient(from 0deg, rgba(255, 198, 86, 0.78) 0deg, transparent 42deg, rgba(96, 200, 255, 0.78) 120deg, transparent 162deg, rgba(196, 132, 255, 0.78) 240deg, transparent 282deg);
+  animation: spinSweep 7.2s linear infinite;
+}
+.fx_dawn_of_the_hunt .cornerNode::before {
+  width: 8px; height: 8px; inset: auto; left: 7px; top: 7px;
+  background: radial-gradient(circle, #fff0c2 0%, #f5b642 65%, transparent 100%);
+  animation: wispOrbit 3.8s linear infinite;
+}
+.fx_dawn_of_the_hunt .cornerNode::after {
+  width: 7px; height: 7px; inset: auto; left: 7px; top: 7px;
+  filter: blur(2px);
+  background: radial-gradient(circle, #d6f2ff 0%, #63c5ff 55%, #b982ff 85%, transparent 100%);
+  animation: wispOrbit 3.8s linear infinite;
+}
+
+/* 12. xesht: dimensional amethyst ripple outer glow + independent Breach crystal crackles */
+.fx_xesht .edgeSweep,
+.fx_xesht .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(196, 118, 255, 0.88) 24deg, rgba(244, 212, 255, 0.92) 34deg, transparent 62deg, transparent 180deg, rgba(154, 72, 232, 0.78) 206deg, transparent 242deg);
+  animation: spinSweepReverse 6.4s linear infinite;
+}
+.fx_xesht .cornerNode::before,
+.fx_xesht .cornerNode::after {
+  background: radial-gradient(circle, rgba(248, 224, 255, 0.96) 0%, rgba(186, 94, 255, 0.68) 50%, transparent 78%);
+  animation: sparkCrackle 2.9s linear infinite;
+}
+
+/* 13. act1-geonor: icy frost mist outer sheen + independent dark Blood Moon crimson corner beats */
+.fx_act1_geonor .edgeSweep,
+.fx_act1_geonor .outerSweep {
+  background: conic-gradient(from 180deg, rgba(150, 204, 240, 0.82) 0deg, rgba(226, 246, 255, 0.9) 34deg, transparent 86deg, transparent 180deg, rgba(242, 85, 102, 0.78) 216deg, transparent 268deg);
+  animation: spinSweep 8s linear infinite;
+}
+.fx_act1_geonor .cornerNode::before {
+  background: radial-gradient(circle, rgba(255, 92, 112, 0.94) 0%, rgba(166, 24, 42, 0.54) 54%, transparent 78%);
+  animation: heartbeat 3s ease-in-out infinite;
+}
+.fx_act1_geonor .cornerNode::after {
+  background: radial-gradient(circle, rgba(176, 224, 255, 0.78) 0%, transparent 70%);
+  animation: softPulse 4s ease-in-out infinite;
+}
+
+/* 14. act2-jamanra: independent electric corner needle sparks + corrupted gold-crimson outer wave */
+.fx_act2_jamanra .edgeSweep,
+.fx_act2_jamanra .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(232, 179, 102, 0.82) 28deg, rgba(255, 107, 92, 0.72) 44deg, transparent 78deg, transparent 180deg, rgba(138, 174, 255, 0.88) 204deg, transparent 234deg);
+  animation: spinSweep 6.6s linear infinite;
+}
+.fx_act2_jamanra .cornerNode::before,
+.fx_act2_jamanra .cornerNode::after {
+  background: radial-gradient(circle, rgba(235, 244, 255, 0.98) 0%, rgba(138, 174, 255, 0.74) 48%, transparent 78%);
+  animation: sparkCrackle 2.4s linear infinite;
+}
+
+/* 15. act3-doryani: intense crimson red rail & outer aura + independently beating Virtue Gem crystals */
+.fx_act3_doryani .edgeSweep,
+.fx_act3_doryani .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(224, 18, 46, 0.94) 26deg, rgba(255, 38, 66, 0.98) 42deg, transparent 78deg, transparent 180deg, rgba(186, 14, 38, 0.84) 212deg, transparent 248deg);
+  animation: spinSweep 7.6s linear infinite;
+}
+.fx_act3_doryani .edgePulse {
+  background: radial-gradient(circle, rgba(214, 18, 44, 0.56) 0%, transparent 72%);
+  animation: heartbeat 3.2s ease-in-out infinite;
+}
+.fx_act3_doryani .cornerNode::before {
+  background: radial-gradient(circle, rgba(255, 64, 86, 0.98) 0%, rgba(215, 12, 38, 0.82) 48%, transparent 78%);
+  animation: heartbeat 2.7s ease-in-out infinite;
+}
+.fx_act3_doryani .cornerNode::after {
+  background: radial-gradient(circle, rgba(235, 16, 44, 0.88) 0%, rgba(150, 8, 28, 0.45) 55%, transparent 82%);
+  animation: heartbeat 2.7s ease-in-out infinite;
+}
+
+/* 16. act4-tavakai: dual volcanic magma outer glow + independent Karui emerald jade gleams */
+.fx_act4_tavakai .edgePulse {
+  background: radial-gradient(circle, rgba(255, 122, 69, 0.62) 0%, rgba(255, 173, 77, 0.38) 60%, rgba(255, 102, 48, 0.62) 100%);
+  animation: magmaBreathe 3.4s ease-in-out infinite;
+}
+.fx_act4_tavakai .edgeSweep,
+.fx_act4_tavakai .outerSweep {
+  background: conic-gradient(from 90deg, transparent 0deg, rgba(91, 224, 162, 0.84) 30deg, transparent 70deg, transparent 180deg, rgba(255, 122, 69, 0.78) 214deg, transparent 254deg);
+  animation: spinSweep 7.4s linear infinite;
+}
+.fx_act4_tavakai .cornerNode::before,
+.fx_act4_tavakai .cornerNode::after {
+  background: radial-gradient(circle, rgba(164, 255, 214, 0.96) 0%, rgba(91, 224, 162, 0.6) 52%, transparent 78%);
+  animation: softPulse 3s ease-in-out infinite;
+}
+
+/* 17. act5-lumerius: descending golden-amber cathedral sunbeam outer aura + independent sanctuary jewels */
+.fx_act5_lumerius .edgeSweep,
+.fx_act5_lumerius .outerSweep {
+  background: linear-gradient(180deg, transparent 28%, rgba(246, 214, 124, 0.88) 48%, rgba(255, 242, 194, 0.94) 52%, rgba(181, 150, 255, 0.48) 58%, transparent 74%);
+  animation: beamDescend 5.6s ease-in-out infinite;
+}
+.fx_act5_lumerius .cornerNode::before,
+.fx_act5_lumerius .cornerNode::after {
+  background: radial-gradient(circle, rgba(255, 240, 186, 0.96) 0%, rgba(232, 196, 104, 0.6) 54%, transparent 78%);
+  animation: softPulse 3.5s ease-in-out infinite;
+}
+
+/* 18. act6-the-beast: deep magenta-crimson Nightmare outer aura + independent Seed of Corruption heartbeats */
+.fx_act6_the_beast .edgePulse {
+  background: radial-gradient(circle, rgba(240, 68, 118, 0.68) 0%, rgba(164, 48, 204, 0.46) 56%, rgba(240, 68, 118, 0.64) 100%);
+  animation: heartbeat 2.6s ease-in-out infinite;
+}
+.fx_act6_the_beast .edgeSweep,
+.fx_act6_the_beast .outerSweep {
+  background: conic-gradient(from 0deg, transparent 0deg, rgba(196, 148, 255, 0.82) 24deg, rgba(240, 112, 139, 0.88) 42deg, transparent 74deg);
+  animation: spinSweepReverse 7.2s linear infinite;
+}
+.fx_act6_the_beast .cornerNode::before,
+.fx_act6_the_beast .cornerNode::after {
+  background: radial-gradient(circle, rgba(255, 136, 184, 0.98) 0%, rgba(214, 38, 92, 0.72) 48%, rgba(154, 68, 224, 0.38) 72%, transparent 86%);
+  animation: heartbeat 2.6s ease-in-out infinite;
+}
