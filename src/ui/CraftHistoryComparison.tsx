@@ -11,6 +11,7 @@ import type {
 } from '../lib/data/types';
 import { renderModLinesWithRanges } from '../lib/i18n-data/render';
 import { useBench } from '../store/useBench';
+import { useUI } from '../store/useUI';
 import {
   buildAlignedCurtainRows,
   computeItemDiff,
@@ -74,7 +75,8 @@ export function CraftHistoryComparison({
   const historyEntries = useBench((s) => s.historyEntries);
   const cursor = useBench((s) => s.cursor);
 
-  const [mode, setMode] = useState<ViewMode>('side-by-side');
+  const mode: ViewMode = useUI((s) => s.comparisonMode);
+  const setMode = useUI((s) => s.setComparisonMode);
   const [curtainPct, setCurtainPct] = useState(50);
   const [beforeIdx, setBeforeIdx] = useState(0);
   const [afterIdx, setAfterIdx] = useState(0);
@@ -508,6 +510,7 @@ export function CraftHistoryComparison({
         aria-modal="true"
         aria-label={t('compare.title')}
         data-before-after-overlay="true"
+        data-tutorial-target="compare-modal"
       >
         <div className={styles.modalHeader}>
           <div className={styles.compareTitleGroup}>
@@ -563,6 +566,7 @@ export function CraftHistoryComparison({
               type="button"
               role="tab"
               aria-selected={mode === 'side-by-side'}
+              data-tutorial-target="compare-mode-sbs"
               className={`${styles.compareModeBtn} ${mode === 'side-by-side' ? styles.compareModeBtnActive : ''}`}
               onClick={() => setMode('side-by-side')}
             >
@@ -572,6 +576,7 @@ export function CraftHistoryComparison({
               type="button"
               role="tab"
               aria-selected={mode === 'curtain'}
+              data-tutorial-target="compare-mode-curtain"
               className={`${styles.compareModeBtn} ${mode === 'curtain' ? styles.compareModeBtnActive : ''}`}
               onClick={() => setMode('curtain')}
             >
@@ -660,7 +665,10 @@ export function CraftHistoryComparison({
               )}
             </div>
 
-            <div className={styles.compareCurtainControls}>
+            <div
+              className={styles.compareCurtainControls}
+              data-tutorial-target="compare-curtain-controls"
+            >
               <label className={styles.compareCurtainSliderRow}>
                 <span className={styles.compareCurtainEndLabel}>{t('compare.before')}</span>
                 <input

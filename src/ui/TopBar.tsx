@@ -128,7 +128,11 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
                   setIlvl(Number(e.target.value));
                   dispatchTutorial({ type: 'ILVL_CHANGED' });
                 }}
+                style={{
+                  ['--ilvl-pct' as string]: `${Math.max(0, Math.min(100, (((item?.ilvl ?? 82) - 1) / 99) * 100))}%`,
+                }}
                 className={styles.ilvlSlider}
+                data-ilvl-slider="true"
                 aria-label={t('topbar.ilvl')}
               />
               <input
@@ -288,6 +292,7 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
             type="button"
             className={styles.feedbackTriggerBtn}
             data-feedback-trigger="topbar"
+            data-tutorial-target="topbar-feedback"
             onClick={() => setFeedbackOpen(true)}
             title={t('topbar.feedbackTooltip')}
             aria-label={t('topbar.feedbackTooltip')}

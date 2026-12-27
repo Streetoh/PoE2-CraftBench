@@ -50,6 +50,7 @@ export function TargetModPickerModal({
         role="dialog"
         aria-modal="true"
         aria-label={t('target.title')}
+        data-tutorial-target="target-modal"
       >
         <div className={styles.modalHeader}>
           <h2>

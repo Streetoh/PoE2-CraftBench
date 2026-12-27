@@ -3,6 +3,7 @@ import { useT } from './i18n/useT';
 import { buildAllModsLookup, loadAllBaseSummaries, loadClass, loadCorrupted, loadManifest, loadPhase2 } from './lib/data/repository';
 import type { BaseItem, BenchTool, ClassData, CorruptedData, Manifest, Phase2Data } from './lib/data/types';
 import type { CraftContext } from './lib/engine/currency';
+import { renderModLines } from './lib/i18n-data/render';
 import { findBaseFromPasteText, parseItemTextWithData } from './lib/io/item-parser';
 import { previewTool } from './lib/preview/risk';
 import { useBench } from './store/useBench';
@@ -232,14 +233,6 @@ export function App() {
     setPendingTargetTool,
   ]);
 
-  // Step 2 auto-advance when user picks up Orb of Alchemy
-  useEffect(() => {
-    if (tutorial.phase !== 'active') return;
-    if (heldTool?.kind === 'orb' && heldTool.key === 'alchemy') {
-      dispatchTutorial({ type: 'HELD_ALCHEMY' });
-    }
-  }, [tutorial.phase, heldTool, dispatchTutorial]);
-
   const handleStartTutorial = useCallback(async () => {
     const bench = useBench.getState();
     const snapshot = bench.captureTutorialSnapshot();
@@ -363,21 +356,58 @@ export function App() {
         if (out.openedWellOfSouls) setWellOfSoulsOpen(true);
 
         if (useUI.getState().tutorial.phase === 'active') {
-          if (cur?.rarity === 'rare' && tool.kind === 'orb' && (tool.key === 'alchemy' || tool.key.startsWith('regal'))) {
-            dispatchTutorial({ type: 'ITEM_BECAME_RARE' });
+          if (tool.kind === 'orb') {
+            if (tool.key.startsWith('transmutation')) {
+              dispatchTutorial({ type: 'TRANSMUTATION_APPLIED' });
+            } else if (tool.key.startsWith('augmentation')) {
+              dispatchTutorial({ type: 'AUGMENTATION_APPLIED' });
+            } else if (tool.key.startsWith('regal')) {
+              dispatchTutorial({ type: 'REGAL_APPLIED' });
+            } else if (tool.key.startsWith('exalted')) {
+              const totalExplicitCount = (cur?.prefixes.length ?? 0) + (cur?.suffixes.length ?? 0);
+              dispatchTutorial({ type: 'EXALTED_APPLIED', totalExplicitCount });
+            }
           } else if (tool.kind === 'league' && phase2) {
             const li = phase2.leagueItems.find((x) => x.key === tool.key);
             if (li && li.action !== 'desecrate') {
-              dispatchTutorial({ type: 'COW_APPLIED' });
+              const benchState = useBench.getState();
+              const latestEntry = benchState.historyEntries[benchState.cursor];
+              const removedRec = latestEntry?.removed[0];
+              const addedRec = latestEntry?.added[0];
+              const formatRec = (
+                rec: { modId: string; values: number[] } | undefined,
+                lang: 'en' | 'es',
+              ): string => {
+                if (!rec) return '';
+                const def = allLookup.mods[rec.modId];
+                if (!def) return rec.modId;
+                const sIdx = lang === 'es' ? allLookup.statsEs : allLookup.statsEn;
+                return renderModLines({ values: rec.values }, def, lang, sIdx).join(' / ');
+              };
+              dispatchTutorial({
+                type: 'COW_APPLIED',
+                change: {
+                  oldStat: {
+                    en: formatRec(removedRec, 'en') || 'previous modifier',
+                    es: formatRec(removedRec, 'es') || 'modificador anterior',
+                  },
+                  newStat: {
+                    en: formatRec(addedRec, 'en') || 'Conqueror modifier',
+                    es: formatRec(addedRec, 'es') || 'modificador de Conquistador',
+                  },
+                  newModUid: out.addedUids[0] ?? '',
+                },
+              });
             }
           }
         }
       }
-      if (!keepHeld) setHeldTool(null);
+      if (!keepHeld && useUI.getState().heldTool) setHeldTool(null);
     },
     [
       craftCtx,
       phase2,
+      allLookup,
       applyTool,
       triggerApplyFlash,
       pruneModHighlights,
@@ -639,8 +669,9 @@ export function App() {
       selectBase(base, manifest.patch, cls.classMeta.affixLimits, cls.implicitMods);
       clearModHighlights();
       setHeldTool(null);
+      dispatchTutorial({ type: 'BASE_SELECTED' });
     },
-    [manifest, selectBase, clearModHighlights, setHeldTool],
+    [manifest, selectBase, clearModHighlights, setHeldTool, dispatchTutorial],
   );
 
   const activeDragVisual: ActiveDragVisual | null = useMemo(() => {

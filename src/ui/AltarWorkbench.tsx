@@ -286,7 +286,11 @@ export function AltarWorkbench({
       <AltarStage state={stageState} reduced={reduced}>
         <div className={styles.altarStack}>
           {hasBanners && (
-            <div className={styles.bannerOverlay} data-altar-banners="true">
+            <div
+              className={styles.bannerOverlay}
+              data-altar-banners="true"
+              data-tutorial-target="altar-banners"
+            >
               {activeOmens.length > 0 && (
                 <div className={styles.activeOmensStrip}>
                   {activeOmens.map((ok) => {
@@ -337,7 +341,10 @@ export function AltarWorkbench({
               )}
 
               {!favBanner && actionRisk && actionRisk.summaryKey && !preview?.terminal && !preview?.alchemyFromMagic && (
-                <div className={styles.bannerSlot} data-action-risk-banner="true">
+                <div
+                  className={`${styles.bannerSlot} ${styles.riskBannerElevated}`}
+                  data-action-risk-banner="true"
+                >
                   <DangerBanner
                     tone="favorite-risk"
                     message={t(actionRisk.summaryKey, actionRisk.summaryParams)}
@@ -423,6 +430,7 @@ export function AltarWorkbench({
                     aria-label={t('card.view.tooltip')}
                     title={t('card.view.tooltip')}
                     data-view-mode-toggle="true"
+                    data-tutorial-target="view-mode-toggle"
                   >
                     <button
                       type="button"
@@ -459,6 +467,7 @@ export function AltarWorkbench({
                       className={styles.compareTriggerBtn}
                       onClick={() => setComparisonOpen(true)}
                       data-compare-trigger="true"
+                      data-tutorial-target="compare-trigger"
                     >
                       ⇄ {t('compare.openBtn')}
                     </button>

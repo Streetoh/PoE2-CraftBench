@@ -1,54 +1,76 @@
 import type { TranslationKey } from '../../i18n/locales/en';
-import type { BenchTool } from '../../lib/data/types';
+import type { BenchTool, LocalizedText, Rarity } from '../../lib/data/types';
 import type { BenchTutorialSnapshot } from '../../store/useBench';
 
 export const TUTORIAL_SEEN_KEY = 'poe2_bench_tutorial_seen';
-export const TUTORIAL_TOTAL_STEPS = 10;
+export const TUTORIAL_TOTAL_STEPS = 13;
 
 export type TutorialPhase = 'idle' | 'welcome' | 'active' | 'skipped-callout';
 
 export type TrayTabId = 'orbs' | 'omens' | 'essences' | 'sockets' | 'leagues';
 
 export type TutorialStepId =
-  | 'base-ilvl'
-  | 'pick-alchemy'
-  | 'apply-alchemy'
+  | 'base-selector'
+  | 'normal-to-magic'
+  | 'magic-to-rare'
+  | 'shift-exalted'
   | 'usable-only'
   | 'well-of-souls'
-  | 'conquerors-cow'
+  | 'conquerors-bloodvial'
   | 'mod-pool-inspector'
-  | 'view-and-compare'
+  | 'simple-advanced'
+  | 'before-after'
   | 'import-game'
-  | 'montecarlo-themes';
+  | 'montecarlo-appearance'
+  | 'feedback-help';
 
 export const TUTORIAL_STEPS: readonly TutorialStepId[] = [
-  'base-ilvl',
-  'pick-alchemy',
-  'apply-alchemy',
+  'base-selector',
+  'normal-to-magic',
+  'magic-to-rare',
+  'shift-exalted',
   'usable-only',
   'well-of-souls',
-  'conquerors-cow',
+  'conquerors-bloodvial',
   'mod-pool-inspector',
-  'view-and-compare',
+  'simple-advanced',
+  'before-after',
   'import-game',
-  'montecarlo-themes',
+  'montecarlo-appearance',
+  'feedback-help',
 ] as const;
+
+export type WellPoolTutorialStage = 'prompt' | 'viewing' | 'choose';
+export type CompareTutorialSubStep = 'prompt' | 'side-by-side' | 'curtain';
+
+export interface TutorialCowChange {
+  oldStat: LocalizedText;
+  newStat: LocalizedText;
+  newModUid: string;
+}
 
 export interface TutorialState {
   phase: TutorialPhase;
   stepIndex: number;
   snapshot: BenchTutorialSnapshot | null;
-  wellPoolHighlighted: boolean;
-  /** Set when step 1/8/9 opened a modal so closing it advances cleanly without burying the next step behind the modal */
-  pendingAdvanceOnModalClose: TutorialStepId | null;
+  basePickerVisited: boolean;
+  exaltedApplyCount: number;
+  wellPoolStage: WellPoolTutorialStage;
+  cowChange: TutorialCowChange | null;
+  compareSubStep: CompareTutorialSubStep;
+  importVisited: boolean;
 }
 
 export const INITIAL_TUTORIAL_STATE: TutorialState = {
   phase: 'idle',
   stepIndex: 0,
   snapshot: null,
-  wellPoolHighlighted: false,
-  pendingAdvanceOnModalClose: null,
+  basePickerVisited: false,
+  exaltedApplyCount: 0,
+  wellPoolStage: 'prompt',
+  cowChange: null,
+  compareSubStep: 'prompt',
+  importVisited: false,
 };
 
 export type TutorialEvent =
@@ -58,18 +80,23 @@ export type TutorialEvent =
   | { type: 'FINISH_TUTORIAL' }
   | { type: 'DISMISS_SKIP_CALLOUT' }
   | { type: 'NEXT_STEP' }
-  | { type: 'MARK_WELL_POOL_SEEN' }
   | { type: 'BASE_PICKER_OPENED' }
+  | { type: 'BASE_SELECTED' }
   | { type: 'BASE_PICKER_CLOSED' }
   | { type: 'ILVL_CHANGED' }
-  | { type: 'HELD_ALCHEMY' }
-  | { type: 'ITEM_BECAME_RARE' }
+  | { type: 'TRANSMUTATION_APPLIED' }
+  | { type: 'AUGMENTATION_APPLIED' }
+  | { type: 'REGAL_APPLIED' }
+  | { type: 'EXALTED_APPLIED'; totalExplicitCount: number }
   | { type: 'USABLE_ONLY_ENABLED' }
+  | { type: 'WELL_POOL_OPENED' }
+  | { type: 'WELL_POOL_CLOSED' }
   | { type: 'DESECRATED_REVEALED' }
-  | { type: 'COW_APPLIED' }
+  | { type: 'COW_APPLIED'; change: TutorialCowChange }
   | { type: 'POOL_INTERACTED' }
   | { type: 'VIEW_MODE_TOGGLED' }
   | { type: 'COMPARE_OPENED' }
+  | { type: 'COMPARE_MODE_CHANGED'; mode: 'side-by-side' | 'curtain' }
   | { type: 'COMPARE_CLOSED' }
   | { type: 'IMPORT_OPENED' }
   | { type: 'IMPORT_CLOSED' };
@@ -78,13 +105,15 @@ export interface TutorialTransition {
   state: TutorialState;
   restoreSnapshot: BenchTutorialSnapshot | null;
   markSeen: boolean;
+  closeBasePicker?: boolean;
+  closeComparison?: boolean;
+  closeImport?: boolean;
+  releaseHeldTool?: boolean;
+  setComparisonMode?: 'side-by-side' | 'curtain';
 }
 
-function advanceFrom(state: TutorialState, expectedStep: TutorialStepId): TutorialTransition {
+function advanceStep(state: TutorialState): TutorialTransition {
   if (state.phase !== 'active') return { state, restoreSnapshot: null, markSeen: false };
-  if (TUTORIAL_STEPS[state.stepIndex] !== expectedStep) {
-    return { state, restoreSnapshot: null, markSeen: false };
-  }
   const nextIdx = state.stepIndex + 1;
   if (nextIdx >= TUTORIAL_TOTAL_STEPS) {
     return {
@@ -97,15 +126,28 @@ function advanceFrom(state: TutorialState, expectedStep: TutorialStepId): Tutori
     state: {
       ...state,
       stepIndex: nextIdx,
-      wellPoolHighlighted: false,
-      pendingAdvanceOnModalClose: null,
+      basePickerVisited: false,
+      exaltedApplyCount: 0,
+      wellPoolStage: 'prompt',
+      cowChange: null,
+      compareSubStep: 'prompt',
+      importVisited: false,
     },
     restoreSnapshot: null,
     markSeen: false,
   };
 }
 
+function advanceFrom(state: TutorialState, expectedStep: TutorialStepId): TutorialTransition {
+  if (state.phase !== 'active' || TUTORIAL_STEPS[state.stepIndex] !== expectedStep) {
+    return { state, restoreSnapshot: null, markSeen: false };
+  }
+  return advanceStep(state);
+}
+
 export function reduceTutorial(state: TutorialState, event: TutorialEvent): TutorialTransition {
+  const curId = state.phase === 'active' ? TUTORIAL_STEPS[state.stepIndex] : null;
+
   switch (event.type) {
     case 'OPEN_WELCOME':
       return {
@@ -117,11 +159,10 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
     case 'START_TUTORIAL':
       return {
         state: {
+          ...INITIAL_TUTORIAL_STATE,
           phase: 'active',
           stepIndex: 0,
           snapshot: event.snapshot,
-          wellPoolHighlighted: false,
-          pendingAdvanceOnModalClose: null,
         },
         restoreSnapshot: null,
         markSeen: false,
@@ -135,6 +176,10 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
         },
         restoreSnapshot: state.snapshot,
         markSeen: true,
+        closeBasePicker: true,
+        closeComparison: true,
+        closeImport: true,
+        releaseHeldTool: true,
       };
 
     case 'FINISH_TUTORIAL':
@@ -142,6 +187,10 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
         state: { ...INITIAL_TUTORIAL_STATE, phase: 'idle' },
         restoreSnapshot: state.snapshot,
         markSeen: true,
+        closeBasePicker: true,
+        closeComparison: true,
+        closeImport: true,
+        releaseHeldTool: true,
       };
 
     case 'DISMISS_SKIP_CALLOUT':
@@ -155,65 +204,184 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
       };
 
     case 'NEXT_STEP': {
-      if (state.phase !== 'active') return { state, restoreSnapshot: null, markSeen: false };
-      const curId = TUTORIAL_STEPS[state.stepIndex];
-      return advanceFrom(state, curId);
-    }
-
-    case 'MARK_WELL_POOL_SEEN':
-      if (state.phase !== 'active' || TUTORIAL_STEPS[state.stepIndex] !== 'well-of-souls') {
+      if (state.phase !== 'active' || !curId) {
         return { state, restoreSnapshot: null, markSeen: false };
       }
-      return {
-        state: { ...state, wellPoolHighlighted: true },
-        restoreSnapshot: null,
-        markSeen: false,
-      };
+
+      // Step 1 (BaseSelector): Next closes BasePicker if open and advances to Step 2
+      if (curId === 'base-selector') {
+        const res = advanceStep(state);
+        return { ...res, closeBasePicker: true };
+      }
+
+      // Step 4 (Shift+Click Exalted): Next releases Exalted cleanly
+      if (curId === 'shift-exalted') {
+        const res = advanceStep(state);
+        return { ...res, releaseHeldTool: true };
+      }
+
+      // Step 6 (Well of Souls): Next during 6B (prompt/viewing full pool) moves cleanly to 6C (choose 1 of 3)
+      if (curId === 'well-of-souls' && state.wellPoolStage !== 'choose') {
+        return {
+          state: { ...state, wellPoolStage: 'choose' },
+          restoreSnapshot: null,
+          markSeen: false,
+        };
+      }
+
+      // Step 7 (Bloodvial): Next during 7B (explanation) advances to Step 8
+      if (curId === 'conquerors-bloodvial') {
+        const res = advanceStep(state);
+        return { ...res, releaseHeldTool: true };
+      }
+
+      // Step 10 (Before vs After): 10B (side-by-side) -> 10C (curtain); 10C -> Step 11 (closing modal)
+      if (curId === 'before-after') {
+        if (state.compareSubStep === 'side-by-side') {
+          return {
+            state: { ...state, compareSubStep: 'curtain' },
+            restoreSnapshot: null,
+            markSeen: false,
+            setComparisonMode: 'curtain',
+          };
+        }
+        if (state.compareSubStep === 'curtain') {
+          const res = advanceStep(state);
+          return { ...res, closeComparison: true };
+        }
+        return advanceStep(state);
+      }
+
+      if (curId === 'import-game') {
+        const res = advanceStep(state);
+        return { ...res, closeImport: true };
+      }
+
+      return advanceStep(state);
+    }
 
     case 'BASE_PICKER_OPENED':
-      if (state.phase === 'active' && TUTORIAL_STEPS[state.stepIndex] === 'base-ilvl') {
+      if (curId === 'base-selector') {
         return {
-          state: { ...state, pendingAdvanceOnModalClose: 'base-ilvl' },
+          state: { ...state, basePickerVisited: true },
           restoreSnapshot: null,
           markSeen: false,
         };
       }
       return { state, restoreSnapshot: null, markSeen: false };
 
+    case 'BASE_SELECTED':
+      if (curId === 'base-selector') {
+        const res = advanceStep(state);
+        return { ...res, closeBasePicker: true };
+      }
+      return { state, restoreSnapshot: null, markSeen: false };
+
     case 'BASE_PICKER_CLOSED':
-      if (state.phase === 'active' && state.pendingAdvanceOnModalClose === 'base-ilvl') {
-        return advanceFrom(state, 'base-ilvl');
+      if (curId === 'base-selector' && state.basePickerVisited) {
+        return advanceStep(state);
       }
       return { state, restoreSnapshot: null, markSeen: false };
 
     case 'ILVL_CHANGED':
-      return advanceFrom(state, 'base-ilvl');
+      // Never auto-skip Step 1 when dragging the new ILVL slider so user can still explore BaseSelector
+      return { state, restoreSnapshot: null, markSeen: false };
 
-    case 'HELD_ALCHEMY':
-      return advanceFrom(state, 'pick-alchemy');
+    case 'TRANSMUTATION_APPLIED':
+      // Step 2A -> stays in Step 2 (sub-step 2B will now target Orb of Augmentation)
+      return { state, restoreSnapshot: null, markSeen: false };
 
-    case 'ITEM_BECAME_RARE':
-      return advanceFrom(state, 'apply-alchemy');
+    case 'AUGMENTATION_APPLIED':
+      if (curId === 'normal-to-magic') {
+        const res = advanceStep(state);
+        return { ...res, releaseHeldTool: true };
+      }
+      return { state, restoreSnapshot: null, markSeen: false };
+
+    case 'REGAL_APPLIED':
+      if (curId === 'magic-to-rare') {
+        const res = advanceStep(state);
+        return { ...res, releaseHeldTool: true };
+      }
+      return { state, restoreSnapshot: null, markSeen: false };
+
+    case 'EXALTED_APPLIED': {
+      if (curId !== 'shift-exalted') {
+        return { state, restoreSnapshot: null, markSeen: false };
+      }
+      const nextCount = state.exaltedApplyCount + 1;
+      // Leave at least 1 open slot for Well of Souls: advance after 2nd Exalted or when reaching 5 mods
+      if (nextCount >= 2 || event.totalExplicitCount >= 5) {
+        const res = advanceStep(state);
+        return { ...res, releaseHeldTool: true };
+      }
+      return {
+        state: { ...state, exaltedApplyCount: nextCount },
+        restoreSnapshot: null,
+        markSeen: false,
+      };
+    }
 
     case 'USABLE_ONLY_ENABLED':
       return advanceFrom(state, 'usable-only');
+
+    case 'WELL_POOL_OPENED':
+      if (curId === 'well-of-souls' && state.wellPoolStage === 'prompt') {
+        return {
+          state: { ...state, wellPoolStage: 'viewing' },
+          restoreSnapshot: null,
+          markSeen: false,
+        };
+      }
+      return { state, restoreSnapshot: null, markSeen: false };
+
+    case 'WELL_POOL_CLOSED':
+      if (curId === 'well-of-souls' && state.wellPoolStage === 'viewing') {
+        return {
+          state: { ...state, wellPoolStage: 'choose' },
+          restoreSnapshot: null,
+          markSeen: false,
+        };
+      }
+      return { state, restoreSnapshot: null, markSeen: false };
 
     case 'DESECRATED_REVEALED':
       return advanceFrom(state, 'well-of-souls');
 
     case 'COW_APPLIED':
-      return advanceFrom(state, 'conquerors-cow');
+      if (curId === 'conquerors-bloodvial') {
+        // Stay on Step 7 in sub-step 7B so user reads the dynamic old -> new stat explanation
+        return {
+          state: { ...state, cowChange: event.change },
+          restoreSnapshot: null,
+          markSeen: false,
+          releaseHeldTool: true,
+        };
+      }
+      return { state, restoreSnapshot: null, markSeen: false };
 
     case 'POOL_INTERACTED':
       return advanceFrom(state, 'mod-pool-inspector');
 
     case 'VIEW_MODE_TOGGLED':
-      return advanceFrom(state, 'view-and-compare');
+      // Intentionally NEVER auto-advance in Step 9 (Simple / Advanced): user explores freely and clicks Next
+      return { state, restoreSnapshot: null, markSeen: false };
 
     case 'COMPARE_OPENED':
-      if (state.phase === 'active' && TUTORIAL_STEPS[state.stepIndex] === 'view-and-compare') {
+      if (curId === 'before-after') {
         return {
-          state: { ...state, pendingAdvanceOnModalClose: 'view-and-compare' },
+          state: { ...state, compareSubStep: 'side-by-side' },
+          restoreSnapshot: null,
+          markSeen: false,
+          setComparisonMode: 'side-by-side',
+        };
+      }
+      return { state, restoreSnapshot: null, markSeen: false };
+
+    case 'COMPARE_MODE_CHANGED':
+      if (curId === 'before-after' && state.compareSubStep !== 'prompt') {
+        return {
+          state: { ...state, compareSubStep: event.mode },
           restoreSnapshot: null,
           markSeen: false,
         };
@@ -221,15 +389,15 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
       return { state, restoreSnapshot: null, markSeen: false };
 
     case 'COMPARE_CLOSED':
-      if (state.phase === 'active' && state.pendingAdvanceOnModalClose === 'view-and-compare') {
-        return advanceFrom(state, 'view-and-compare');
+      if (curId === 'before-after' && state.compareSubStep !== 'prompt') {
+        return advanceStep(state);
       }
       return { state, restoreSnapshot: null, markSeen: false };
 
     case 'IMPORT_OPENED':
-      if (state.phase === 'active' && TUTORIAL_STEPS[state.stepIndex] === 'import-game') {
+      if (curId === 'import-game') {
         return {
-          state: { ...state, pendingAdvanceOnModalClose: 'import-game' },
+          state: { ...state, importVisited: true },
           restoreSnapshot: null,
           markSeen: false,
         };
@@ -237,33 +405,51 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
       return { state, restoreSnapshot: null, markSeen: false };
 
     case 'IMPORT_CLOSED':
-      if (state.phase === 'active' && state.pendingAdvanceOnModalClose === 'import-game') {
-        return advanceFrom(state, 'import-game');
+      if (curId === 'import-game' && state.importVisited) {
+        return advanceStep(state);
       }
       return { state, restoreSnapshot: null, markSeen: false };
   }
+}
+
+export type ArrowSide = 'left' | 'right' | 'top' | 'bottom';
+
+export interface TutorialTargetSpec {
+  id: string;
+  /** Whether to render a bouncing golden arrow pointing to this target (default: false) */
+  arrow?: boolean;
+  /** Whether to render a pulsing golden border ring around this target (default: true) */
+  ring?: boolean;
+  /** Extra padding around target bounding box in px (default: 6) */
+  pad?: number;
+  /** Preferred side for the arrow when arrow is true */
+  preferredSide?: ArrowSide;
 }
 
 export interface TutorialLiveContext {
   trayTab: TrayTabId;
   heldTool: BenchTool | null;
   heldLeagueAction?: 'desecrate' | 'forgemark' | 'upgrade_tier' | 'bloodvial' | null;
+  itemRarity: Rarity | null;
+  itemExplicitCount: number;
   basePickerOpen: boolean;
   wellOfSoulsOpen: boolean;
   targetPickerOpen: boolean;
   comparisonOpen: boolean;
   importExportOpen: boolean;
   appearanceOpen: boolean;
+  lang: 'en' | 'es';
 }
 
 export interface TutorialStepCue {
   stepNumber: number;
   totalSteps: number;
   stepId: TutorialStepId;
-  targetId: string;
-  secondaryTargetId?: string;
+  subStep?: string;
+  targets: TutorialTargetSpec[];
   titleKey: TranslationKey;
   bodyKey: TranslationKey;
+  bodyParams?: Record<string, string | number>;
   showNextBtn: boolean;
   isFinalStep: boolean;
   pausedForModal: boolean;
@@ -285,21 +471,91 @@ export function resolveTutorialStepCue(
   };
 
   switch (stepId) {
-    case 'base-ilvl':
+    case 'base-selector': {
+      if (ctx.basePickerOpen) {
+        return {
+          ...base,
+          subStep: '1B',
+          targets: [
+            { id: 'base-picker-modal', arrow: false, ring: false, pad: 4 },
+            { id: 'base-picker-filters', arrow: true, ring: true, pad: 6, preferredSide: 'right' },
+          ],
+          titleKey: 'tutorial.step1b.title',
+          bodyKey: 'tutorial.step1b.body',
+          showNextBtn: true,
+        };
+      }
       return {
         ...base,
-        targetId: 'base-ilvl',
-        titleKey: 'tutorial.step1.title',
-        bodyKey: 'tutorial.step1.body',
+        subStep: '1A',
+        targets: [{ id: 'base-ilvl', arrow: true, ring: true, pad: 6, preferredSide: 'bottom' }],
+        titleKey: 'tutorial.step1a.title',
+        bodyKey: 'tutorial.step1a.body',
         showNextBtn: true,
-        pausedForModal: ctx.basePickerOpen,
       };
+    }
 
-    case 'pick-alchemy':
+    case 'normal-to-magic': {
+      const isMagic = ctx.itemRarity === 'magic';
+      const isAlreadyRare = ctx.itemRarity === 'rare';
+      if (isAlreadyRare) {
+        return {
+          ...base,
+          subStep: '2B',
+          targets: [{ id: 'item-card', arrow: true, ring: true }],
+          titleKey: 'tutorial.step2.title',
+          bodyKey: 'tutorial.step2b.apply',
+          showNextBtn: true,
+        };
+      }
+      if (!isMagic) {
+        // 2A: Normal -> Magic with Orb of Transmutation
+        if (ctx.heldTool?.kind === 'orb' && ctx.heldTool.key === 'transmutation') {
+          return {
+            ...base,
+            subStep: '2A-apply',
+            targets: [{ id: 'item-card', arrow: true, ring: true }],
+            titleKey: 'tutorial.step2.title',
+            bodyKey: 'tutorial.step2a.apply',
+            showNextBtn: false,
+          };
+        }
+        if (ctx.trayTab !== 'orbs') {
+          return {
+            ...base,
+            subStep: '2A-tab',
+            targets: [{ id: 'tray-tab-orbs', arrow: true, ring: true }],
+            titleKey: 'tutorial.step2.title',
+            bodyKey: 'tutorial.step2.switchTab',
+            showNextBtn: false,
+          };
+        }
+        return {
+          ...base,
+          subStep: '2A-pick',
+          targets: [{ id: 'orb-transmutation', arrow: true, ring: true }],
+          titleKey: 'tutorial.step2.title',
+          bodyKey: 'tutorial.step2a.pick',
+          showNextBtn: false,
+        };
+      }
+
+      // 2B: Magic (1 mod) -> Magic (2 mods) with Orb of Augmentation
+      if (ctx.heldTool?.kind === 'orb' && ctx.heldTool.key === 'augmentation') {
+        return {
+          ...base,
+          subStep: '2B-apply',
+          targets: [{ id: 'item-card', arrow: true, ring: true }],
+          titleKey: 'tutorial.step2.title',
+          bodyKey: 'tutorial.step2b.apply',
+          showNextBtn: false,
+        };
+      }
       if (ctx.trayTab !== 'orbs') {
         return {
           ...base,
-          targetId: 'tray-tab-orbs',
+          subStep: '2B-tab',
+          targets: [{ id: 'tray-tab-orbs', arrow: true, ring: true }],
           titleKey: 'tutorial.step2.title',
           bodyKey: 'tutorial.step2.switchTab',
           showNextBtn: false,
@@ -307,87 +563,189 @@ export function resolveTutorialStepCue(
       }
       return {
         ...base,
-        targetId: 'orb-alchemy',
+        subStep: '2B-pick',
+        targets: [{ id: 'orb-augmentation', arrow: true, ring: true }],
         titleKey: 'tutorial.step2.title',
-        bodyKey: 'tutorial.step2.body',
+        bodyKey: 'tutorial.step2b.pick',
         showNextBtn: false,
       };
+    }
 
-    case 'apply-alchemy':
+    case 'magic-to-rare': {
+      if (ctx.heldTool?.kind === 'orb' && ctx.heldTool.key === 'regal') {
+        return {
+          ...base,
+          subStep: '3-apply',
+          targets: [{ id: 'item-card', arrow: true, ring: true }],
+          titleKey: 'tutorial.step3.title',
+          bodyKey: 'tutorial.step3.apply',
+          showNextBtn: false,
+        };
+      }
+      if (ctx.trayTab !== 'orbs') {
+        return {
+          ...base,
+          subStep: '3-tab',
+          targets: [{ id: 'tray-tab-orbs', arrow: true, ring: true }],
+          titleKey: 'tutorial.step3.title',
+          bodyKey: 'tutorial.step2.switchTab',
+          showNextBtn: false,
+        };
+      }
       return {
         ...base,
-        targetId: 'item-card',
+        subStep: '3-pick',
+        targets: [{ id: 'orb-regal', arrow: true, ring: true }],
         titleKey: 'tutorial.step3.title',
-        bodyKey: 'tutorial.step3.body',
-        showNextBtn: false,
+        bodyKey: 'tutorial.step3.pick',
+        showNextBtn: ctx.itemRarity === 'rare',
       };
+    }
+
+    case 'shift-exalted': {
+      if (ctx.heldTool?.kind === 'orb' && ctx.heldTool.key === 'exalted') {
+        return {
+          ...base,
+          subStep: '4-apply',
+          targets: [{ id: 'item-card', arrow: true, ring: true }],
+          titleKey: 'tutorial.step4.title',
+          bodyKey: 'tutorial.step4.apply',
+          showNextBtn: true,
+        };
+      }
+      if (ctx.trayTab !== 'orbs') {
+        return {
+          ...base,
+          subStep: '4-tab',
+          targets: [{ id: 'tray-tab-orbs', arrow: true, ring: true }],
+          titleKey: 'tutorial.step4.title',
+          bodyKey: 'tutorial.step2.switchTab',
+          showNextBtn: true,
+        };
+      }
+      return {
+        ...base,
+        subStep: '4-pick',
+        targets: [{ id: 'orb-exalted', arrow: true, ring: true }],
+        titleKey: 'tutorial.step4.title',
+        bodyKey: 'tutorial.step4.pick',
+        showNextBtn: true,
+      };
+    }
 
     case 'usable-only':
       return {
         ...base,
-        targetId: 'usable-only',
-        titleKey: 'tutorial.step4.title',
-        bodyKey: 'tutorial.step4.body',
+        targets: [{ id: 'usable-only', arrow: true, ring: true }],
+        titleKey: 'tutorial.step5.title',
+        bodyKey: 'tutorial.step5.body',
         showNextBtn: true,
       };
 
     case 'well-of-souls': {
       if (ctx.wellOfSoulsOpen) {
-        if (!state.wellPoolHighlighted) {
+        if (state.wellPoolStage === 'prompt') {
           return {
             ...base,
-            targetId: 'well-full-pool',
-            secondaryTargetId: 'well-options',
-            titleKey: 'tutorial.step5.title',
-            bodyKey: 'tutorial.step5.wellPool',
-            showNextBtn: false,
+            subStep: '6B-prompt',
+            targets: [
+              { id: 'well-modal', arrow: false, ring: false, pad: 4 },
+              { id: 'well-full-pool', arrow: true, ring: true, pad: 6, preferredSide: 'top' },
+            ],
+            titleKey: 'tutorial.step6b.title',
+            bodyKey: 'tutorial.step6b.prompt',
+            showNextBtn: true,
+          };
+        }
+        if (state.wellPoolStage === 'viewing') {
+          return {
+            ...base,
+            subStep: '6B-viewing',
+            targets: [
+              { id: 'well-modal', arrow: false, ring: false, pad: 4 },
+              { id: 'well-full-pool-panel', arrow: false, ring: true, pad: 4 },
+            ],
+            titleKey: 'tutorial.step6b.title',
+            bodyKey: 'tutorial.step6b.viewing',
+            showNextBtn: true,
           };
         }
         return {
           ...base,
-          targetId: 'well-options',
-          titleKey: 'tutorial.step5.title',
-          bodyKey: 'tutorial.step5.wellChoose',
+          subStep: '6C-choose',
+          targets: [
+            { id: 'well-modal', arrow: false, ring: false, pad: 4 },
+            { id: 'well-options', arrow: true, ring: true, pad: 6, preferredSide: 'top' },
+          ],
+          titleKey: 'tutorial.step6c.title',
+          bodyKey: 'tutorial.step6c.body',
           showNextBtn: false,
         };
       }
+
       if (ctx.heldTool?.kind === 'league' && ctx.heldLeagueAction === 'desecrate') {
         return {
           ...base,
-          targetId: 'item-card',
-          titleKey: 'tutorial.step5.title',
-          bodyKey: 'tutorial.step5.applyBone',
+          subStep: '6A-apply',
+          targets: [{ id: 'item-card', arrow: true, ring: true }],
+          titleKey: 'tutorial.step6a.title',
+          bodyKey: 'tutorial.step6a.applyBone',
           showNextBtn: false,
         };
       }
       if (ctx.trayTab !== 'leagues') {
         return {
           ...base,
-          targetId: 'tray-tab-leagues',
-          titleKey: 'tutorial.step5.title',
-          bodyKey: 'tutorial.step5.tab',
+          subStep: '6A-tab',
+          targets: [{ id: 'tray-tab-leagues', arrow: true, ring: true }],
+          titleKey: 'tutorial.step6a.title',
+          bodyKey: 'tutorial.step6a.tab',
           showNextBtn: false,
         };
       }
       return {
         ...base,
-        targetId: 'tutorial-abyssal-bone',
-        titleKey: 'tutorial.step5.title',
-        bodyKey: 'tutorial.step5.pickBone',
+        subStep: '6A-pick',
+        targets: [{ id: 'tutorial-abyssal-bone', arrow: true, ring: true }],
+        titleKey: 'tutorial.step6a.title',
+        bodyKey: 'tutorial.step6a.pickBone',
         showNextBtn: true,
       };
     }
 
-    case 'conquerors-cow': {
+    case 'conquerors-bloodvial': {
+      if (state.cowChange) {
+        return {
+          ...base,
+          subStep: '7B-explain',
+          targets: [
+            { id: 'item-card', arrow: false, ring: false, pad: 6 },
+            { id: 'cow-new-mod-row', arrow: true, ring: true, pad: 4, preferredSide: 'right' },
+          ],
+          titleKey: 'tutorial.step7b.title',
+          bodyKey: 'tutorial.step7b.body',
+          bodyParams: {
+            oldStat: state.cowChange.oldStat[ctx.lang],
+            newStat: state.cowChange.newStat[ctx.lang],
+          },
+          showNextBtn: true,
+        };
+      }
+
       if (ctx.targetPickerOpen) {
         return {
           ...base,
-          targetId: 'target-mod-list',
-          titleKey: 'tutorial.step6.title',
-          bodyKey: 'tutorial.step6.chooseTarget',
+          subStep: '7A-target',
+          targets: [
+            { id: 'target-modal', arrow: false, ring: false, pad: 4 },
+            { id: 'target-mod-list', arrow: true, ring: true, pad: 6 },
+          ],
+          titleKey: 'tutorial.step7a.title',
+          bodyKey: 'tutorial.step7a.chooseTarget',
           showNextBtn: false,
         };
       }
+
       if (
         ctx.heldTool?.kind === 'league' &&
         ctx.heldLeagueAction &&
@@ -395,26 +753,34 @@ export function resolveTutorialStepCue(
       ) {
         return {
           ...base,
-          targetId: 'item-card',
-          titleKey: 'tutorial.step6.title',
-          bodyKey: 'tutorial.step6.applyItem',
+          subStep: '7A-apply',
+          targets: [
+            { id: 'altar-banners', arrow: false, ring: true, pad: 6 },
+            { id: 'item-card', arrow: true, ring: true, pad: 6, preferredSide: 'right' },
+          ],
+          titleKey: 'tutorial.step7a.title',
+          bodyKey: 'tutorial.step7a.applyItem',
           showNextBtn: false,
         };
       }
+
       if (ctx.trayTab !== 'leagues') {
         return {
           ...base,
-          targetId: 'tray-tab-leagues',
-          titleKey: 'tutorial.step6.title',
-          bodyKey: 'tutorial.step6.tab',
+          subStep: '7A-tab',
+          targets: [{ id: 'tray-tab-leagues', arrow: true, ring: true }],
+          titleKey: 'tutorial.step7a.title',
+          bodyKey: 'tutorial.step7a.tab',
           showNextBtn: false,
         };
       }
+
       return {
         ...base,
-        targetId: 'tutorial-cow-item',
-        titleKey: 'tutorial.step6.title',
-        bodyKey: 'tutorial.step6.pickItem',
+        subStep: '7A-pick',
+        targets: [{ id: 'tutorial-cow-item', arrow: true, ring: true }],
+        titleKey: 'tutorial.step7a.title',
+        bodyKey: 'tutorial.step7a.pickItem',
         showNextBtn: true,
       };
     }
@@ -422,52 +788,110 @@ export function resolveTutorialStepCue(
     case 'mod-pool-inspector':
       return {
         ...base,
-        targetId: 'pool-inspector',
-        titleKey: 'tutorial.step7.title',
-        bodyKey: 'tutorial.step7.body',
-        showNextBtn: true,
-      };
-
-    case 'view-and-compare':
-      return {
-        ...base,
-        targetId: 'card-controls',
+        targets: [{ id: 'pool-inspector', arrow: true, ring: true, preferredSide: 'left' }],
         titleKey: 'tutorial.step8.title',
         bodyKey: 'tutorial.step8.body',
         showNextBtn: true,
-        pausedForModal: ctx.comparisonOpen,
       };
+
+    case 'simple-advanced':
+      return {
+        ...base,
+        targets: [
+          { id: 'item-card', arrow: false, ring: false, pad: 6 },
+          { id: 'view-mode-toggle', arrow: true, ring: true, pad: 6, preferredSide: 'bottom' },
+        ],
+        titleKey: 'tutorial.step9.title',
+        bodyKey: 'tutorial.step9.body',
+        showNextBtn: true,
+      };
+
+    case 'before-after': {
+      if (ctx.comparisonOpen) {
+        if (state.compareSubStep === 'curtain') {
+          return {
+            ...base,
+            subStep: '10C-curtain',
+            targets: [
+              { id: 'compare-modal', arrow: false, ring: false, pad: 4 },
+              { id: 'compare-mode-curtain', arrow: true, ring: true, pad: 5, preferredSide: 'top' },
+              { id: 'compare-curtain-controls', arrow: false, ring: true, pad: 5 },
+            ],
+            titleKey: 'tutorial.step10c.title',
+            bodyKey: 'tutorial.step10c.body',
+            showNextBtn: true,
+          };
+        }
+        return {
+          ...base,
+          subStep: '10B-sbs',
+          targets: [
+            { id: 'compare-modal', arrow: false, ring: false, pad: 4 },
+            { id: 'compare-mode-sbs', arrow: true, ring: true, pad: 5, preferredSide: 'top' },
+          ],
+          titleKey: 'tutorial.step10b.title',
+          bodyKey: 'tutorial.step10b.body',
+          showNextBtn: true,
+        };
+      }
+      return {
+        ...base,
+        subStep: '10A-open',
+        targets: [{ id: 'compare-trigger', arrow: true, ring: true, pad: 6, preferredSide: 'bottom' }],
+        titleKey: 'tutorial.step10a.title',
+        bodyKey: 'tutorial.step10a.body',
+        showNextBtn: true,
+      };
+    }
 
     case 'import-game':
       return {
         ...base,
-        targetId: 'topbar-import',
-        titleKey: 'tutorial.step9.title',
-        bodyKey: 'tutorial.step9.body',
+        targets: [{ id: 'topbar-import', arrow: true, ring: true, pad: 6, preferredSide: 'bottom' }],
+        titleKey: 'tutorial.step11.title',
+        bodyKey: 'tutorial.step11.body',
         showNextBtn: true,
         pausedForModal: ctx.importExportOpen,
       };
 
-    case 'montecarlo-themes':
+    case 'montecarlo-appearance':
       return {
         ...base,
-        targetId: 'monte-carlo',
-        secondaryTargetId: 'topbar-appearance',
-        titleKey: 'tutorial.step10.title',
-        bodyKey: 'tutorial.step10.body',
-        showNextBtn: false,
+        targets: [
+          { id: 'monte-carlo', arrow: true, ring: true, pad: 6, preferredSide: 'left' },
+          { id: 'topbar-appearance', arrow: true, ring: true, pad: 6, preferredSide: 'bottom' },
+        ],
+        titleKey: 'tutorial.step12.title',
+        bodyKey: 'tutorial.step12.body',
+        showNextBtn: true,
         pausedForModal: ctx.appearanceOpen,
+      };
+
+    case 'feedback-help':
+      return {
+        ...base,
+        targets: [
+          { id: 'topbar-feedback', arrow: true, ring: true, pad: 6, preferredSide: 'bottom' },
+          { id: 'topbar-help', arrow: true, ring: true, pad: 6, preferredSide: 'bottom' },
+        ],
+        titleKey: 'tutorial.step13.title',
+        bodyKey: 'tutorial.step13.body',
+        showNextBtn: false,
       };
   }
 }
-
-export type ArrowSide = 'left' | 'right' | 'top' | 'bottom';
 
 export interface TutorialRect {
   left: number;
   top: number;
   width: number;
   height: number;
+}
+
+export interface ArrowPlacement {
+  side: ArrowSide;
+  x: number;
+  y: number;
 }
 
 export interface ArrowAndCardLayout {
@@ -478,82 +902,155 @@ export interface ArrowAndCardLayout {
   cardY: number;
 }
 
-/**
- * Picks the side with the most available viewport room around `target`,
- * positioning the bouncing golden arrow pointing into `target` and clamping
- * the floating instruction card inside the viewport bounds.
- */
-export function computeArrowAndCardLayout(
+export function computeArrowPlacement(
   target: TutorialRect,
   viewportW: number,
   viewportH: number,
-  cardW = 330,
-  cardH = 152,
-): ArrowAndCardLayout {
-  const pad = 16;
-  const arrowGap = 14;
+  preferredSide?: ArrowSide,
+): ArrowPlacement {
+  const arrowGap = 12;
   const arrowSize = 36;
   const rightSpace = viewportW - (target.left + target.width);
   const leftSpace = target.left;
   const bottomSpace = viewportH - (target.top + target.height);
   const topSpace = target.top;
 
-  // Targets inside TopBar always drop the arrow + card cleanly below so adjacent TopBar controls stay unobstructed
+  const fitsSide = (s: ArrowSide): boolean => {
+    if (s === 'right') return rightSpace >= arrowSize + 20;
+    if (s === 'left') return leftSpace >= arrowSize + 20;
+    if (s === 'bottom') return bottomSpace >= arrowSize + 20;
+    return topSpace >= arrowSize + 20;
+  };
+
   let side: ArrowSide;
-  if (target.top < 84 && bottomSpace >= cardH + 64) {
+  if (preferredSide && fitsSide(preferredSide)) {
+    side = preferredSide;
+  } else if (target.top < 84 && bottomSpace >= arrowSize + 24) {
     side = 'bottom';
   } else {
-    const candidates: Array<{ side: ArrowSide; score: number }> = [
-      { side: 'right', score: rightSpace >= cardW + 64 ? rightSpace + 120 : rightSpace },
-      { side: 'left', score: leftSpace >= cardW + 64 ? leftSpace + 120 : leftSpace },
-      { side: 'bottom', score: bottomSpace >= cardH + 64 ? bottomSpace + 80 : bottomSpace },
-      { side: 'top', score: topSpace >= cardH + 64 ? topSpace + 80 : topSpace },
+    const candidates: Array<{ side: ArrowSide; space: number }> = [
+      { side: 'right', space: rightSpace },
+      { side: 'left', space: leftSpace },
+      { side: 'bottom', space: bottomSpace },
+      { side: 'top', space: topSpace },
     ];
-    candidates.sort((a, b) => b.score - a.score);
+    candidates.sort((a, b) => b.space - a.space);
     side = candidates[0].side;
   }
 
   const cx = target.left + target.width / 2;
   const cy = target.top + target.height / 2;
 
-  let arrowX = cx;
-  let arrowY = cy;
-  let cardX = pad;
-  let cardY = pad;
-
+  let x = cx - arrowSize / 2;
+  let y = cy - arrowSize / 2;
   if (side === 'right') {
-    arrowX = target.left + target.width + arrowGap;
-    arrowY = cy - arrowSize / 2;
-    cardX = arrowX + arrowSize + 10;
-    cardY = cy - cardH / 2;
+    x = target.left + target.width + arrowGap;
+    y = cy - arrowSize / 2;
   } else if (side === 'left') {
-    arrowX = target.left - arrowGap - arrowSize;
-    arrowY = cy - arrowSize / 2;
-    cardX = arrowX - cardW - 10;
-    cardY = cy - cardH / 2;
+    x = target.left - arrowGap - arrowSize;
+    y = cy - arrowSize / 2;
   } else if (side === 'bottom') {
-    arrowX = cx - arrowSize / 2;
-    arrowY = target.top + target.height + arrowGap;
-    cardX = cx - cardW / 2;
-    cardY = arrowY + arrowSize + 10;
+    x = cx - arrowSize / 2;
+    y = target.top + target.height + arrowGap;
   } else {
-    arrowX = cx - arrowSize / 2;
-    arrowY = target.top - arrowGap - arrowSize;
-    cardX = cx - cardW / 2;
-    cardY = arrowY - cardH - 10;
+    x = cx - arrowSize / 2;
+    y = target.top - arrowGap - arrowSize;
   }
-
-  const clampedCardX = Math.max(pad, Math.min(viewportW - cardW - pad, cardX));
-  const clampedCardY = Math.max(pad, Math.min(viewportH - cardH - pad, cardY));
-  const clampedArrowX = Math.max(8, Math.min(viewportW - arrowSize - 8, arrowX));
-  const clampedArrowY = Math.max(8, Math.min(viewportH - arrowSize - 8, arrowY));
 
   return {
     side,
-    arrowX: clampedArrowX,
-    arrowY: clampedArrowY,
-    cardX: clampedCardX,
-    cardY: clampedCardY,
+    x: Math.max(8, Math.min(viewportW - arrowSize - 8, x)),
+    y: Math.max(8, Math.min(viewportH - arrowSize - 8, y)),
+  };
+}
+
+function rectOverlapArea(a: TutorialRect, b: TutorialRect): number {
+  const xOverlap = Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left));
+  const yOverlap = Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
+  return xOverlap * yOverlap;
+}
+
+/**
+ * Picks a clean, viewport-clamped card position that avoids overlapping any spotlighted target.
+ */
+export function computeCardPlacementForTargets(
+  targets: TutorialRect[],
+  viewportW: number,
+  viewportH: number,
+  cardW = 356,
+  cardH = 176,
+): { x: number; y: number } {
+  const pad = 16;
+  const primary = targets[0];
+  if (!primary) {
+    return {
+      x: Math.max(pad, Math.round((viewportW - cardW) / 2)),
+      y: Math.max(88, Math.round(viewportH * 0.14)),
+    };
+  }
+
+  const clamp = (x: number, y: number): TutorialRect => ({
+    left: Math.max(pad, Math.min(viewportW - cardW - pad, x)),
+    top: Math.max(pad, Math.min(viewportH - cardH - pad, y)),
+    width: cardW,
+    height: cardH,
+  });
+
+  const anchor = targets[targets.length - 1] ?? primary;
+  const cx = anchor.left + anchor.width / 2;
+  const cy = anchor.top + anchor.height / 2;
+
+  const candidates: TutorialRect[] = [
+    clamp(anchor.left + anchor.width + 62, cy - cardH / 2),
+    clamp(anchor.left - cardW - 62, cy - cardH / 2),
+    clamp(cx - cardW / 2, anchor.top + anchor.height + 62),
+    clamp(cx - cardW / 2, anchor.top - cardH - 62),
+    clamp(viewportW - cardW - 24, viewportH - cardH - 42),
+    clamp(24, viewportH - cardH - 42),
+    clamp(viewportW - cardW - 24, 92),
+    clamp(24, 92),
+  ];
+
+  let best = candidates[0];
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (const cand of candidates) {
+    let overlap = 0;
+    for (const t of targets) {
+      overlap += rectOverlapArea(cand, t);
+    }
+    const dist = Math.hypot(
+      cand.left + cand.width / 2 - cx,
+      cand.top + cand.height / 2 - cy,
+    );
+    const score = overlap * 1000 + dist * 0.05;
+    if (score < bestScore) {
+      bestScore = score;
+      best = cand;
+    }
+  }
+
+  return { x: best.left, y: best.top };
+}
+
+/**
+ * Single-target convenience layout helper (preserved for direct callers & unit tests).
+ */
+export function computeArrowAndCardLayout(
+  target: TutorialRect,
+  viewportW: number,
+  viewportH: number,
+  cardW = 356,
+  cardH = 176,
+): ArrowAndCardLayout {
+  const arrow = computeArrowPlacement(target, viewportW, viewportH);
+  const card = computeCardPlacementForTargets([target], viewportW, viewportH, cardW, cardH);
+  return {
+    side: arrow.side,
+    arrowX: arrow.x,
+    arrowY: arrow.y,
+    cardX: card.x,
+    cardY: card.y,
   };
 }
 

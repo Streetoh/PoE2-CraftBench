@@ -187,6 +187,7 @@ function ModLineRow({
   onRemove,
   onRowClick,
   onDismissHighlight,
+  tutorialCowHighlight,
 }: {
   roll: ModRoll;
   modDef: ModDef | undefined;
@@ -204,6 +205,7 @@ function ModLineRow({
   onRemove: () => void;
   onRowClick?: () => void;
   onDismissHighlight: () => void;
+  tutorialCowHighlight?: boolean;
 }) {
   const { t } = useT();
   const tokenLines = modDef
@@ -256,6 +258,7 @@ function ModLineRow({
     <div
       className={rowClasses}
       data-mod-uid={roll.uid}
+      data-tutorial-target={tutorialCowHighlight ? 'cow-new-mod-row' : undefined}
       data-mod-origin={origin}
       data-newly-added={showNew ? 'true' : 'false'}
       data-divine-changed={showChanged ? 'true' : 'false'}
@@ -453,6 +456,7 @@ export function ItemCard({
   const setArchitectSlot = useUI((s) => s.setArchitectSlot);
   const modHighlights = useUI((s) => s.modHighlights);
   const dismissModHighlight = useUI((s) => s.dismissModHighlight);
+  const tutorialCowUid = useUI((s) => s.tutorial?.cowChange?.newModUid ?? null);
   const altHeld = useUI((s) => s.altHeld);
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState('');
@@ -1152,6 +1156,7 @@ export function ItemCard({
                   onRemove={() => architectRemoveMod(roll.uid)}
                   onRowClick={onModRowClick ? () => onModRowClick(roll.uid) : undefined}
                   onDismissHighlight={() => dismissModHighlight(roll.uid)}
+                  tutorialCowHighlight={roll.uid === tutorialCowUid}
                 />
               );
             }
@@ -1180,12 +1185,20 @@ export function ItemCard({
               );
             }
             const glow = isSlotOpenHighlight('prefix', idx);
+            const isDesecrateSlot = glow && Boolean(preview?.isDesecratePreview);
             return (
               <button
                 key={`empty-p-${idx}`}
                 type="button"
                 disabled={!editable}
-                className={`${styles.poe2EmptyRow} ${glow ? styles.emptySlotEligible : ''}`}
+                data-desecrated-eligible-slot={isDesecrateSlot ? 'true' : undefined}
+                className={`${styles.poe2EmptyRow} ${
+                  isDesecrateSlot
+                    ? styles.emptySlotDesecrated
+                    : glow
+                    ? styles.emptySlotEligible
+                    : ''
+                }`}
                 onClick={(e) => {
                   e.stopPropagation();
                   setArchitectSlot({ side: 'prefix', index: idx });
@@ -1194,7 +1207,13 @@ export function ItemCard({
                 <span className={styles.poe2SideCol}>
                   {sectionLabel && <span className={styles.poe2SideLabel}>{sectionLabel}</span>}
                 </span>
-                <span className={styles.poe2EmptyCenter}>{t('card.emptyPrefix')}</span>
+                <span className={styles.poe2EmptyCenter}>
+                  {isDesecrateSlot ? (
+                    <span className={styles.desecratedSlotBadge}>{t('card.desecratedSlotHint')}</span>
+                  ) : (
+                    t('card.emptyPrefix')
+                  )}
+                </span>
                 <span className={styles.poe2RightCol}>
                   <span className={styles.poe2SlotCode}>P{idx + 1}</span>
                 </span>
@@ -1242,6 +1261,7 @@ export function ItemCard({
                   onRemove={() => architectRemoveMod(roll.uid)}
                   onRowClick={onModRowClick ? () => onModRowClick(roll.uid) : undefined}
                   onDismissHighlight={() => dismissModHighlight(roll.uid)}
+                  tutorialCowHighlight={roll.uid === tutorialCowUid}
                 />
               );
             }
@@ -1270,12 +1290,20 @@ export function ItemCard({
               );
             }
             const glow = isSlotOpenHighlight('suffix', idx);
+            const isDesecrateSlot = glow && Boolean(preview?.isDesecratePreview);
             return (
               <button
                 key={`empty-s-${idx}`}
                 type="button"
                 disabled={!editable}
-                className={`${styles.poe2EmptyRow} ${glow ? styles.emptySlotEligible : ''}`}
+                data-desecrated-eligible-slot={isDesecrateSlot ? 'true' : undefined}
+                className={`${styles.poe2EmptyRow} ${
+                  isDesecrateSlot
+                    ? styles.emptySlotDesecrated
+                    : glow
+                    ? styles.emptySlotEligible
+                    : ''
+                }`}
                 onClick={(e) => {
                   e.stopPropagation();
                   setArchitectSlot({ side: 'suffix', index: idx });
@@ -1284,7 +1312,13 @@ export function ItemCard({
                 <span className={styles.poe2SideCol}>
                   {sectionLabel && <span className={styles.poe2SideLabel}>{sectionLabel}</span>}
                 </span>
-                <span className={styles.poe2EmptyCenter}>{t('card.emptySuffix')}</span>
+                <span className={styles.poe2EmptyCenter}>
+                  {isDesecrateSlot ? (
+                    <span className={styles.desecratedSlotBadge}>{t('card.desecratedSlotHint')}</span>
+                  ) : (
+                    t('card.emptySuffix')
+                  )}
+                </span>
                 <span className={styles.poe2RightCol}>
                   <span className={styles.poe2SlotCode}>S{idx + 1}</span>
                 </span>

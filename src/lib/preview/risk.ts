@@ -84,6 +84,7 @@ export interface Preview {
   minModLevel?: number;
   activeOmensApplied?: OmenKey[];
   ghostMod?: GhostModPreview;
+  isDesecratePreview?: boolean;
   socketHighlight?: boolean;
   whittlingMinLevel?: number;
 }
@@ -625,6 +626,7 @@ export function previewTool(item: Item, tool: BenchTool, ctx: CraftContext): Pre
       lines,
       openSlots,
       favorites,
+      isDesecratePreview: true,
       activeOmensApplied: getRelevantOmensForBone(ctx.activeOmens ?? []),
     };
   }

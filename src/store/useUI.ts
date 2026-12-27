@@ -37,6 +37,7 @@ export interface UIState {
   historyOpen: boolean;
   historyDrawerTab: 'history' | 'checkpoints';
   comparisonOpen: boolean;
+  comparisonMode: 'side-by-side' | 'curtain';
   importExportOpen: boolean;
   importPrefillText: string;
   importUnresolvedLines: string[];
@@ -68,6 +69,7 @@ export interface UIState {
   setHistoryOpen: (open: boolean, tab?: 'history' | 'checkpoints') => void;
   setHistoryDrawerTab: (tab: 'history' | 'checkpoints') => void;
   setComparisonOpen: (open: boolean) => void;
+  setComparisonMode: (mode: 'side-by-side' | 'curtain') => void;
   setImportExportOpen: (
     open: boolean,
     prefill?: string,
@@ -102,6 +104,7 @@ export const useUI = create<UIState>((set, get) => ({
   historyOpen: false,
   historyDrawerTab: 'history',
   comparisonOpen: false,
+  comparisonMode: 'side-by-side',
   importExportOpen: false,
   importPrefillText: '',
   importUnresolvedLines: [],
@@ -142,6 +145,10 @@ export const useUI = create<UIState>((set, get) => ({
     get().dispatchTutorial({
       type: comparisonOpen ? 'COMPARE_OPENED' : 'COMPARE_CLOSED',
     });
+  },
+  setComparisonMode: (comparisonMode) => {
+    set({ comparisonMode });
+    get().dispatchTutorial({ type: 'COMPARE_MODE_CHANGED', mode: comparisonMode });
   },
   setImportExportOpen: (importExportOpen, prefill, unresolved, verification) => {
     set({
@@ -205,6 +212,11 @@ export const useUI = create<UIState>((set, get) => ({
     set((s) => ({
       tutorial: res.state,
       pendingRestoreSnapshot: res.restoreSnapshot ?? s.pendingRestoreSnapshot,
+      ...(res.closeBasePicker ? { basePickerOpen: false } : {}),
+      ...(res.closeComparison ? { comparisonOpen: false } : {}),
+      ...(res.closeImport ? { importExportOpen: false } : {}),
+      ...(res.releaseHeldTool ? { heldTool: null, draggingTool: null, isOverAltar: false } : {}),
+      ...(res.setComparisonMode ? { comparisonMode: res.setComparisonMode } : {}),
     }));
   },
 

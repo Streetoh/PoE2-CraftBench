@@ -2,11 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'reac
 import { useT } from '../i18n/useT';
 import type { Phase2Data } from '../lib/data/types';
 import {
-  computeArrowAndCardLayout,
+  computeArrowPlacement,
+  computeCardPlacementForTargets,
   resolveTutorialStepCue,
   type ArrowSide,
   type TutorialRect,
+  type TutorialTargetSpec,
 } from '../features/tutorial/tutorialMachine';
+import { useBench } from '../store/useBench';
 import { useUI } from '../store/useUI';
 import styles from './ui.module.css';
 
@@ -15,24 +18,34 @@ interface TutorialOverlayProps {
   reduced: boolean;
 }
 
-const CUTOUT_PAD = 6;
+const DEFAULT_CUTOUT_PAD = 6;
+
+interface MeasuredTarget {
+  spec: TutorialTargetSpec;
+  rect: TutorialRect;
+  cutout: TutorialRect;
+}
 
 function BouncingGoldenArrow({
   side,
   x,
   y,
   reduced,
+  targetId,
+  gradId,
 }: {
   side: ArrowSide;
   x: number;
   y: number;
   reduced: boolean;
+  targetId: string;
+  gradId: string;
 }) {
-  // Arrow SVG points toward the spotlighted target:
-  // side === 'right' means card/arrow sit to the right of target -> arrow points LEFT (180deg)
-  // side === 'left' -> arrow points RIGHT (0deg)
-  // side === 'bottom' -> arrow points UP (-90deg)
-  // side === 'top' -> arrow points DOWN (90deg)
+  // Arrow SVG points into the spotlighted target:
+  // side === 'right' -> arrow sits right of target, points LEFT
+  // side === 'left' -> arrow sits left of target, points RIGHT
+  // side === 'bottom' -> arrow sits below target, points UP
+  // side === 'top' -> arrow sits above target, points DOWN
   const dirClass =
     side === 'right'
       ? styles.tutorialArrowLeft
@@ -48,10 +61,11 @@ function BouncingGoldenArrow({
       style={{ left: x, top: y }}
       aria-hidden="true"
       data-tutorial-arrow={side}
+      data-tutorial-arrow-target={targetId}
     >
       <svg width="36" height="36" viewBox="0 0 36 36" className={styles.tutorialArrowSvg}>
         <defs>
-          <linearGradient id="poe2TutGold" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#fff0b3" />
             <stop offset="55%" stopColor="#f0c05a" />
             <stop offset="100%" stopColor="#b57d24" />
@@ -60,7 +74,7 @@ function BouncingGoldenArrow({
         <path
           d="M5 18 H26 M19 10 L28 18 L19 26"
           fill="none"
-          stroke="url(#poe2TutGold)"
+          stroke={`url(#${gradId})`}
           strokeWidth="3.6"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -71,7 +85,8 @@ function BouncingGoldenArrow({
 }
 
 export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
-  const { t } = useT();
+  const { t, langMode } = useT();
+  const item = useBench((s) => s.item);
   const tutorial = useUI((s) => s.tutorial);
   const trayTab = useUI((s) => s.trayTab);
   const heldTool = useUI((s) => s.heldTool);
@@ -88,65 +103,59 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
     return phase2.leagueItems.find((li) => li.key === heldTool.key)?.action ?? null;
   }, [heldTool, phase2]);
 
+  const itemExplicitCount = (item?.prefixes.length ?? 0) + (item?.suffixes.length ?? 0);
+
   const cue = useMemo(
     () =>
       resolveTutorialStepCue(tutorial, {
         trayTab,
         heldTool,
         heldLeagueAction,
+        itemRarity: item?.rarity ?? null,
+        itemExplicitCount,
         basePickerOpen,
         wellOfSoulsOpen,
         targetPickerOpen: Boolean(pendingTargetTool),
         comparisonOpen,
         importExportOpen,
         appearanceOpen,
+        lang: langMode,
       }),
     [
       tutorial,
       trayTab,
       heldTool,
       heldLeagueAction,
+      item?.rarity,
+      itemExplicitCount,
       basePickerOpen,
       wellOfSoulsOpen,
       pendingTargetTool,
       comparisonOpen,
       importExportOpen,
       appearanceOpen,
+      langMode,
     ],
   );
 
   const isSkipCallout = tutorial.phase === 'skipped-callout';
-  const activeTargetId = isSkipCallout
-    ? 'topbar-help'
-    : cue && !cue.pausedForModal
-    ? cue.targetId
-    : null;
-  const secondaryTargetId = !isSkipCallout && cue && !cue.pausedForModal ? cue.secondaryTargetId ?? null : null;
+  const activeSpecs: TutorialTargetSpec[] = useMemo(() => {
+    if (isSkipCallout) {
+      return [{ id: 'topbar-help', arrow: true, ring: true, pad: 6, preferredSide: 'bottom' }];
+    }
+    if (!cue || cue.pausedForModal) return [];
+    return cue.targets;
+  }, [isSkipCallout, cue]);
 
-  const [rect, setRect] = useState<TutorialRect | null>(null);
-  const [secondaryRect, setSecondaryRect] = useState<TutorialRect | null>(null);
+  const specsSignature = activeSpecs.map((s) => s.id).join('|');
+
+  const [measured, setMeasured] = useState<MeasuredTarget[]>([]);
   const [viewport, setViewport] = useState(() => ({
     w: typeof window !== 'undefined' ? window.innerWidth : 1920,
     h: typeof window !== 'undefined' ? window.innerHeight : 1080,
   }));
 
-  // Auto-transition from "View full pool" brief highlight -> 3 Desecrated option cards after 2.4s
-  useEffect(() => {
-    if (
-      tutorial.phase !== 'active' ||
-      !wellOfSoulsOpen ||
-      cue?.stepId !== 'well-of-souls' ||
-      tutorial.wellPoolHighlighted
-    ) {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      dispatchTutorial({ type: 'MARK_WELL_POOL_SEEN' });
-    }, 2400);
-    return () => window.clearTimeout(timer);
-  }, [tutorial.phase, wellOfSoulsOpen, cue?.stepId, tutorial.wellPoolHighlighted, dispatchTutorial]);
-
-  // Auto-dismiss skip callout after 7s
+  // Auto-dismiss skip callout after 7s (no timers inside active tutorial steps!)
   useEffect(() => {
     if (!isSkipCallout) return;
     const timer = window.setTimeout(() => {
@@ -156,69 +165,66 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
   }, [isSkipCallout, dispatchTutorial]);
 
   const measure = useCallback(() => {
-    if (!activeTargetId || typeof document === 'undefined') {
-      setRect(null);
-      setSecondaryRect(null);
+    if (activeSpecs.length === 0 || typeof document === 'undefined') {
+      setMeasured([]);
       return;
     }
-    setViewport({ w: window.innerWidth, h: window.innerHeight });
-    const el = document.querySelector(`[data-tutorial-target="${activeTargetId}"]`) as HTMLElement | null;
-    if (el) {
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    setViewport({ w: vw, h: vh });
+
+    const out: MeasuredTarget[] = [];
+    for (const spec of activeSpecs) {
+      const el = document.querySelector(`[data-tutorial-target="${spec.id}"]`) as HTMLElement | null;
+      if (!el) continue;
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) {
-        setRect({ left: r.left, top: r.top, width: r.width, height: r.height });
-      } else {
-        setRect(null);
-      }
-    } else {
-      setRect(null);
+      if (r.width <= 0 || r.height <= 0) continue;
+      const pad = spec.pad ?? DEFAULT_CUTOUT_PAD;
+      const left = Math.max(0, r.left - pad);
+      const top = Math.max(0, r.top - pad);
+      const width = Math.min(vw - left, r.width + pad * 2);
+      const height = Math.min(vh - top, r.height + pad * 2);
+      out.push({
+        spec,
+        rect: { left: r.left, top: r.top, width: r.width, height: r.height },
+        cutout: { left, top, width, height },
+      });
     }
+    setMeasured(out);
+  }, [activeSpecs]);
 
-    if (secondaryTargetId) {
-      const sec = document.querySelector(`[data-tutorial-target="${secondaryTargetId}"]`) as HTMLElement | null;
-      if (sec) {
-        const sr = sec.getBoundingClientRect();
-        if (sr.width > 0 && sr.height > 0) {
-          setSecondaryRect({ left: sr.left, top: sr.top, width: sr.width, height: sr.height });
-        } else {
-          setSecondaryRect(null);
-        }
-      } else {
-        setSecondaryRect(null);
-      }
-    } else {
-      setSecondaryRect(null);
-    }
-  }, [activeTargetId, secondaryTargetId]);
-
-  // Scroll newly targeted element into view once when targetId changes
+  // Scroll the primary arrowed target into view once when step targets change
   useEffect(() => {
-    if (!activeTargetId || typeof document === 'undefined') return;
-    const el = document.querySelector(`[data-tutorial-target="${activeTargetId}"]`) as HTMLElement | null;
+    if (activeSpecs.length === 0 || typeof document === 'undefined') return;
+    const focusSpec = activeSpecs.find((s) => s.arrow) ?? activeSpecs[0];
+    const el = document.querySelector(`[data-tutorial-target="${focusSpec.id}"]`) as HTMLElement | null;
     if (el && typeof el.scrollIntoView === 'function') {
       el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
     }
     const raf = window.requestAnimationFrame(measure);
     return () => window.cancelAnimationFrame(raf);
-  }, [activeTargetId, reduced, measure]);
+  }, [specsSignature, activeSpecs, reduced, measure]);
 
   useLayoutEffect(() => {
-    if (!activeTargetId) {
-      setRect(null);
-      setSecondaryRect(null);
+    if (activeSpecs.length === 0) {
+      setMeasured([]);
       return;
     }
     measure();
 
-    const el = document.querySelector(`[data-tutorial-target="${activeTargetId}"]`) as HTMLElement | null;
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    if (el && ro) ro.observe(el);
-    if (ro && document.body) ro.observe(document.body);
+    if (ro && document.body) {
+      ro.observe(document.body);
+      for (const spec of activeSpecs) {
+        const el = document.querySelector(`[data-tutorial-target="${spec.id}"]`) as HTMLElement | null;
+        if (el) ro.observe(el);
+      }
+    }
 
     const onScrollOrResize = () => measure();
     window.addEventListener('resize', onScrollOrResize);
     window.addEventListener('scroll', onScrollOrResize, true);
-    const poll = window.setInterval(measure, 180);
+    const poll = window.setInterval(measure, 160);
 
     return () => {
       ro?.disconnect();
@@ -226,114 +232,104 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
       window.removeEventListener('scroll', onScrollOrResize, true);
       window.clearInterval(poll);
     };
-  }, [activeTargetId, measure]);
+  }, [specsSignature, activeSpecs, measure]);
 
-  if (!activeTargetId) return null;
+  if (activeSpecs.length === 0) return null;
 
-  const cutout = rect
-    ? {
-        left: Math.max(0, rect.left - CUTOUT_PAD),
-        top: Math.max(0, rect.top - CUTOUT_PAD),
-        width: rect.width + CUTOUT_PAD * 2,
-        height: rect.height + CUTOUT_PAD * 2,
-      }
-    : null;
-
-  const layout = cutout
-    ? computeArrowAndCardLayout(cutout, viewport.w, viewport.h, 336, isSkipCallout ? 132 : 164)
-    : {
-        side: 'bottom' as ArrowSide,
-        arrowX: viewport.w / 2 - 18,
-        arrowY: 88,
-        cardX: Math.max(16, viewport.w / 2 - 168),
-        cardY: 132,
-      };
-
-  const cutoutRight = cutout ? cutout.left + cutout.width : 0;
-  const cutoutBottom = cutout ? cutout.top + cutout.height : 0;
+  const arrowedTargets = measured.filter((m) => m.spec.arrow);
+  const cardW = 356;
+  const cardH = isSkipCallout ? 136 : 186;
+  const cardPos = computeCardPlacementForTargets(
+    measured.map((m) => m.cutout),
+    viewport.w,
+    viewport.h,
+    cardW,
+    cardH,
+  );
 
   return (
-    <div className={styles.tutorialLayer} data-tutorial-overlay={isSkipCallout ? 'skip-callout' : 'active'}>
-      {/* 4-panel scrim leaves the spotlighted element 100% clickable & draggable */}
-      {cutout && (
-        <>
-          <div
-            className={styles.tutorialScrimPanel}
-            style={{ top: 0, left: 0, width: '100vw', height: Math.max(0, cutout.top) }}
-            aria-hidden="true"
+    <div
+      className={styles.tutorialLayer}
+      data-tutorial-overlay={isSkipCallout ? 'skip-callout' : 'active'}
+      data-tutorial-targets-count={measured.length}
+    >
+      {/* Multi-cutout SVG mask leaves ALL spotlighted elements 100% illuminated & clickable */}
+      {measured.length > 0 && (
+        <svg
+          className={styles.tutorialScrimSvg}
+          width={viewport.w}
+          height={viewport.h}
+          viewBox={`0 0 ${viewport.w} ${viewport.h}`}
+          aria-hidden="true"
+        >
+          <defs>
+            <mask id="poe2TutorialMultiMask">
+              <rect x="0" y="0" width={viewport.w} height={viewport.h} fill="white" />
+              {measured.map((m) => (
+                <rect
+                  key={m.spec.id}
+                  x={m.cutout.left}
+                  y={m.cutout.top}
+                  width={m.cutout.width}
+                  height={m.cutout.height}
+                  rx="5"
+                  ry="5"
+                  fill="black"
+                />
+              ))}
+            </mask>
+          </defs>
+          <rect
+            x="0"
+            y="0"
+            width={viewport.w}
+            height={viewport.h}
+            fill="rgba(4, 3, 6, 0.72)"
+            mask="url(#poe2TutorialMultiMask)"
           />
-          <div
-            className={styles.tutorialScrimPanel}
-            style={{
-              top: cutoutBottom,
-              left: 0,
-              width: '100vw',
-              height: Math.max(0, viewport.h - cutoutBottom),
-            }}
-            aria-hidden="true"
-          />
-          <div
-            className={styles.tutorialScrimPanel}
-            style={{
-              top: cutout.top,
-              left: 0,
-              width: Math.max(0, cutout.left),
-              height: cutout.height,
-            }}
-            aria-hidden="true"
-          />
-          <div
-            className={styles.tutorialScrimPanel}
-            style={{
-              top: cutout.top,
-              left: cutoutRight,
-              width: Math.max(0, viewport.w - cutoutRight),
-              height: cutout.height,
-            }}
-            aria-hidden="true"
-          />
+        </svg>
+      )}
 
+      {/* Golden pulsing rings for every target with ring !== false */}
+      {measured.map((m) => {
+        if (m.spec.ring === false) return null;
+        return (
           <div
+            key={`ring-${m.spec.id}`}
             className={`${styles.tutorialSpotlightRing} ${reduced ? styles.tutorialSpotlightRingStatic : ''}`}
             style={{
-              left: cutout.left,
-              top: cutout.top,
-              width: cutout.width,
-              height: cutout.height,
+              left: m.cutout.left,
+              top: m.cutout.top,
+              width: m.cutout.width,
+              height: m.cutout.height,
             }}
             aria-hidden="true"
-            data-tutorial-spotlight={activeTargetId}
+            data-tutorial-spotlight={m.spec.id}
           />
-        </>
-      )}
+        );
+      })}
 
-      {secondaryRect && (
-        <div
-          className={`${styles.tutorialSecondaryRing} ${reduced ? styles.tutorialSpotlightRingStatic : ''}`}
-          style={{
-            left: Math.max(0, secondaryRect.left - 4),
-            top: Math.max(0, secondaryRect.top - 4),
-            width: secondaryRect.width + 8,
-            height: secondaryRect.height + 8,
-          }}
-          aria-hidden="true"
-        />
-      )}
-
-      {cutout && (
-        <BouncingGoldenArrow
-          side={layout.side}
-          x={layout.arrowX}
-          y={layout.arrowY}
-          reduced={reduced}
-        />
-      )}
+      {/* Independent bouncing golden arrows (supports 1, 2 or more simultaneous arrows) */}
+      {arrowedTargets.map((m, idx) => {
+        const arrow = computeArrowPlacement(m.cutout, viewport.w, viewport.h, m.spec.preferredSide);
+        return (
+          <BouncingGoldenArrow
+            key={`arrow-${m.spec.id}`}
+            side={arrow.side}
+            x={arrow.x}
+            y={arrow.y}
+            reduced={reduced}
+            targetId={m.spec.id}
+            gradId={`poe2TutGold-${idx}`}
+          />
+        );
+      })}
 
       {/* Floating Compact Step Card or Skip Callout Card */}
       {isSkipCallout ? (
         <div
           className={styles.tutorialCard}
-          style={{ left: layout.cardX, top: layout.cardY }}
+          style={{ left: cardPos.x, top: cardPos.y }}
           role="status"
           data-tutorial-skip-callout="true"
         >
@@ -357,12 +353,13 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
       ) : cue ? (
         <div
           className={styles.tutorialCard}
-          style={{ left: layout.cardX, top: layout.cardY }}
+          style={{ left: cardPos.x, top: cardPos.y }}
           role="dialog"
           aria-live="polite"
           aria-label={t(cue.titleKey)}
           data-tutorial-step={cue.stepNumber}
           data-tutorial-step-id={cue.stepId}
+          data-tutorial-substep={cue.subStep ?? ''}
         >
           <div className={styles.tutorialCardHeader}>
             <strong className={styles.tutorialCardTitle}>{t(cue.titleKey)}</strong>
@@ -370,7 +367,7 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
               {t('tutorial.progress', { step: cue.stepNumber, total: cue.totalSteps })}
             </span>
           </div>
-          <p className={styles.tutorialCardBody}>{t(cue.bodyKey)}</p>
+          <p className={styles.tutorialCardBody}>{t(cue.bodyKey, cue.bodyParams)}</p>
           <div className={styles.tutorialCardFooter}>
             <button
               type="button"

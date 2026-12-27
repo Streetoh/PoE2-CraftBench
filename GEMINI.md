@@ -59,4 +59,12 @@ Path of Exile 2 Crafting App/
    - Sockets por clase: 0 (Ring, Amulet, Belt, Quiver, Jewel), 2 (Body Armour, armas 2M), 1 (resto de armaduras, escudos, foco, armas 1M).
 6. **Puerto reservado:** Nunca usar el puerto `3847` (reservado para MediaVault Aux).
 7. **Sincronización automática de `github/` (sin publicar):** Tras cada cambio verificado en el proyecto, sincronizar siempre `src/`, `public/`, `docs/`, `scripts/` y los archivos raíz (`GEMINI.md`, `index.html`, `package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`) dentro de `github/`, preservando intactos `github/.git/`, `github/.github/`, `github/README.md`, `github/.gitignore` y `github/.gitattributes`. Nunca hacer `git push` ni publicar: el usuario hace el publish manualmente.
-8. **Texto de commit/PR en inglés tras sincronizar `github/`:** Siempre que se realicen cambios que se sincronicen en `github/`, incluir al final de la respuesta un **Summary** y una **Description** en inglés listos para copiar y pegar al publicar en GitHub.
+8. **Formato de texto para GitHub Desktop tras sincronizar `github/`:**
+   - Entregar exactamente dos bloques en **texto plano** listos para copiar y pegar: `GitHub Summary` y `GitHub Description`.
+   - `GitHub Summary`: una sola línea en inglés siguiendo Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`), clara y menor de 72 caracteres.
+   - `GitHub Description`:
+     - Estrictamente en texto plano: sin encabezados Markdown (`##`, `Summary`, `Verification`), sin negritas (`**`), sin comillas invertidas (`` ` ``).
+     - Entre 3 y 5 guiones cortos (`- ...`) en inglés centrados en qué cambia para el usuario o en el comportamiento de la app.
+     - No incluir sección de `Verification` ni métricas de tests, locales, chunks o builds (`npm test`, tamaños gzip, conteo de claves, etc.).
+     - Mencionar únicamente cambios que existan realmente dentro de la carpeta `github/` (nunca citar archivos de `replica/` ni artefactos excluidos del repositorio).
+   - Cualquier información sobre tests o verificación va aparte en la respuesta del chat, nunca dentro de `GitHub Description`.

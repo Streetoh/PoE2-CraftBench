@@ -199,6 +199,7 @@ export function WellOfSoulsModal({
         role="dialog"
         aria-modal="true"
         aria-label={t('well.title')}
+        data-tutorial-target="well-modal"
       >
         <div className={styles.modalHeader}>
           <h2>{t('well.title')}</h2>
@@ -211,8 +212,9 @@ export function WellOfSoulsModal({
                 data-tutorial-target="well-full-pool"
                 aria-expanded={showFullPool}
                 onClick={() => {
-                  setShowFullPool((v) => !v);
-                  dispatchTutorial({ type: 'MARK_WELL_POOL_SEEN' });
+                  const next = !showFullPool;
+                  setShowFullPool(next);
+                  dispatchTutorial({ type: next ? 'WELL_POOL_OPENED' : 'WELL_POOL_CLOSED' });
                 }}
               >
                 {showFullPool
@@ -315,7 +317,11 @@ export function WellOfSoulsModal({
         )}
 
         {showFullPool && fullPool && (
-          <div className={styles.wellPoolPanel} data-well-full-pool-panel="true">
+          <div
+            className={styles.wellPoolPanel}
+            data-well-full-pool-panel="true"
+            data-tutorial-target="well-full-pool-panel"
+          >
             <div className={styles.wellPoolControls}>
               <input
                 type="text"

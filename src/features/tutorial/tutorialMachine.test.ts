@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { BenchTutorialSnapshot } from '../../store/useBench';
 import {
   computeArrowAndCardLayout,
+  computeCardPlacementForTargets,
   INITIAL_TUTORIAL_STATE,
+  readTutorialSeen,
   reduceTutorial,
   resolveTutorialStepCue,
   TUTORIAL_SEEN_KEY,
   TUTORIAL_TOTAL_STEPS,
   writeTutorialSeen,
-  readTutorialSeen,
   type TutorialLiveContext,
 } from './tutorialMachine';
 
@@ -46,16 +47,19 @@ const baseLiveCtx: TutorialLiveContext = {
   trayTab: 'orbs',
   heldTool: null,
   heldLeagueAction: null,
+  itemRarity: 'normal',
+  itemExplicitCount: 0,
   basePickerOpen: false,
   wellOfSoulsOpen: false,
   targetPickerOpen: false,
   comparisonOpen: false,
   importExportOpen: false,
   appearanceOpen: false,
+  lang: 'en',
 };
 
-describe('Interactive 10-step tutorial state machine', () => {
-  it('completes all 10 steps including Well of Souls and Conquerors of Wraeclast and restores the original item snapshot', () => {
+describe('Interactive 13-step multi-spotlight tutorial state machine', () => {
+  it('walks all 13 steps cleanly with zero premature auto-advances and restores the original item snapshot', () => {
     let tr = reduceTutorial(INITIAL_TUTORIAL_STATE, { type: 'OPEN_WELCOME' });
     expect(tr.state.phase).toBe('welcome');
 
@@ -63,98 +67,180 @@ describe('Interactive 10-step tutorial state machine', () => {
     expect(tr.state.phase).toBe('active');
     expect(tr.state.stepIndex).toBe(0);
 
-    // Step 1: Base & iLvl — opening BasePicker pauses overlay, closing advances to Step 2
+    // Step 1A -> 1B (BaseSelector modal illuminated, slider never skips step 1)
+    tr = reduceTutorial(tr.state, { type: 'ILVL_CHANGED' });
+    expect(tr.state.stepIndex).toBe(0);
+
     tr = reduceTutorial(tr.state, { type: 'BASE_PICKER_OPENED' });
-    expect(resolveTutorialStepCue(tr.state, { ...baseLiveCtx, basePickerOpen: true })?.pausedForModal).toBe(true);
-    tr = reduceTutorial(tr.state, { type: 'BASE_PICKER_CLOSED' });
+    const step1b = resolveTutorialStepCue(tr.state, { ...baseLiveCtx, basePickerOpen: true });
+    expect(step1b?.subStep).toBe('1B');
+    expect(step1b?.pausedForModal).toBe(false);
+    expect(step1b?.targets.map((t) => t.id)).toEqual(['base-picker-modal', 'base-picker-filters']);
+    tr = reduceTutorial(tr.state, { type: 'BASE_SELECTED' });
     expect(tr.state.stepIndex).toBe(1);
 
-    // Step 2: Pick Orb of Alchemy
-    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targetId).toBe('orb-alchemy');
-    tr = reduceTutorial(tr.state, { type: 'HELD_ALCHEMY' });
+    // Step 2: Normal -> Magic (Transmutation -> Augmentation)
+    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targets[0].id).toBe('orb-transmutation');
+    expect(
+      resolveTutorialStepCue(tr.state, {
+        ...baseLiveCtx,
+        heldTool: { kind: 'orb', key: 'transmutation' },
+      })?.targets[0].id,
+    ).toBe('item-card');
+    tr = reduceTutorial(tr.state, { type: 'TRANSMUTATION_APPLIED' });
+    expect(tr.state.stepIndex).toBe(1); // stays in step 2 for Augmentation
+    expect(
+      resolveTutorialStepCue(tr.state, { ...baseLiveCtx, itemRarity: 'magic', itemExplicitCount: 1 })
+        ?.targets[0].id,
+    ).toBe('orb-augmentation');
+    tr = reduceTutorial(tr.state, { type: 'AUGMENTATION_APPLIED' });
     expect(tr.state.stepIndex).toBe(2);
 
-    // Step 3: Apply Orb to ItemCard -> becomes Rare
-    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targetId).toBe('item-card');
-    tr = reduceTutorial(tr.state, { type: 'ITEM_BECAME_RARE' });
+    // Step 3: Magic -> Rare (Regal Orb)
+    expect(
+      resolveTutorialStepCue(tr.state, { ...baseLiveCtx, itemRarity: 'magic', itemExplicitCount: 2 })
+        ?.targets[0].id,
+    ).toBe('orb-regal');
+    tr = reduceTutorial(tr.state, { type: 'REGAL_APPLIED' });
     expect(tr.state.stepIndex).toBe(3);
 
-    // Step 4: Enable Usable only toggle
-    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targetId).toBe('usable-only');
-    tr = reduceTutorial(tr.state, { type: 'USABLE_ONLY_ENABLED' });
+    // Step 4: Shift+Click Exalted Orb (1st click stays, 2nd click advances leaving slot for Well of Souls)
+    expect(
+      resolveTutorialStepCue(tr.state, { ...baseLiveCtx, itemRarity: 'rare', itemExplicitCount: 3 })
+        ?.targets[0].id,
+    ).toBe('orb-exalted');
+    tr = reduceTutorial(tr.state, { type: 'EXALTED_APPLIED', totalExplicitCount: 4 });
+    expect(tr.state.stepIndex).toBe(3);
+    expect(tr.state.exaltedApplyCount).toBe(1);
+    tr = reduceTutorial(tr.state, { type: 'EXALTED_APPLIED', totalExplicitCount: 5 });
     expect(tr.state.stepIndex).toBe(4);
+    expect(tr.releaseHeldTool).toBe(true);
 
-    // Step 5: Well of Souls (Leagues tab -> Bone -> ItemCard -> WellOfSoulsModal full pool -> 3 cards -> Desecrated revealed)
-    expect(resolveTutorialStepCue(tr.state, { ...baseLiveCtx, trayTab: 'orbs' })?.targetId).toBe('tray-tab-leagues');
-    expect(resolveTutorialStepCue(tr.state, { ...baseLiveCtx, trayTab: 'leagues' })?.targetId).toBe('tutorial-abyssal-bone');
-    expect(
-      resolveTutorialStepCue(tr.state, {
-        ...baseLiveCtx,
-        trayTab: 'leagues',
-        heldTool: { kind: 'league', key: 'preserved_rib' },
-        heldLeagueAction: 'desecrate',
-      })?.targetId,
-    ).toBe('item-card');
-    expect(
-      resolveTutorialStepCue(tr.state, {
-        ...baseLiveCtx,
-        trayTab: 'leagues',
-        wellOfSoulsOpen: true,
-      })?.targetId,
-    ).toBe('well-full-pool');
-    tr = reduceTutorial(tr.state, { type: 'MARK_WELL_POOL_SEEN' });
-    expect(
-      resolveTutorialStepCue(tr.state, {
-        ...baseLiveCtx,
-        trayTab: 'leagues',
-        wellOfSoulsOpen: true,
-      })?.targetId,
-    ).toBe('well-options');
-    tr = reduceTutorial(tr.state, { type: 'DESECRATED_REVEALED' });
+    // Step 5: Usable only toggle
+    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targets[0].id).toBe('usable-only');
+    tr = reduceTutorial(tr.state, { type: 'USABLE_ONLY_ENABLED' });
     expect(tr.state.stepIndex).toBe(5);
 
-    // Step 6: Conquerors of Wraeclast (CoW / Forgemark)
-    expect(resolveTutorialStepCue(tr.state, { ...baseLiveCtx, trayTab: 'leagues' })?.targetId).toBe('tutorial-cow-item');
-    expect(
-      resolveTutorialStepCue(tr.state, {
-        ...baseLiveCtx,
-        trayTab: 'leagues',
-        heldTool: { kind: 'league', key: 'bloodvial_eldra' },
-        heldLeagueAction: 'bloodvial',
-      })?.targetId,
-    ).toBe('item-card');
-    expect(
-      resolveTutorialStepCue(tr.state, {
-        ...baseLiveCtx,
-        trayTab: 'leagues',
-        targetPickerOpen: true,
-      })?.targetId,
-    ).toBe('target-mod-list');
-    tr = reduceTutorial(tr.state, { type: 'COW_APPLIED' });
+    // Step 6: Well of Souls (6A bone -> 6B View Full Pool with ZERO auto-timer -> 6C choose 1 of 3)
+    expect(resolveTutorialStepCue(tr.state, { ...baseLiveCtx, trayTab: 'leagues' })?.targets[0].id).toBe(
+      'tutorial-abyssal-bone',
+    );
+    const step6bPrompt = resolveTutorialStepCue(tr.state, {
+      ...baseLiveCtx,
+      trayTab: 'leagues',
+      wellOfSoulsOpen: true,
+    });
+    expect(step6bPrompt?.subStep).toBe('6B-prompt');
+    expect(step6bPrompt?.targets.map((t) => t.id)).toEqual(['well-modal', 'well-full-pool']);
+
+    // Opening View Full Pool enters 'viewing' and waits until user closes it or clicks Next
+    tr = reduceTutorial(tr.state, { type: 'WELL_POOL_OPENED' });
+    const step6bView = resolveTutorialStepCue(tr.state, {
+      ...baseLiveCtx,
+      trayTab: 'leagues',
+      wellOfSoulsOpen: true,
+    });
+    expect(step6bView?.subStep).toBe('6B-viewing');
+    expect(step6bView?.showNextBtn).toBe(true);
+    expect(step6bView?.targets.map((t) => t.id)).toEqual(['well-modal', 'well-full-pool-panel']);
+
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
+    const step6c = resolveTutorialStepCue(tr.state, {
+      ...baseLiveCtx,
+      trayTab: 'leagues',
+      wellOfSoulsOpen: true,
+    });
+    expect(step6c?.subStep).toBe('6C-choose');
+    expect(step6c?.targets.map((t) => t.id)).toEqual(['well-modal', 'well-options']);
+
+    tr = reduceTutorial(tr.state, { type: 'DESECRATED_REVEALED' });
     expect(tr.state.stepIndex).toBe(6);
 
-    // Step 7: ModPoolInspector
-    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targetId).toBe('pool-inspector');
-    tr = reduceTutorial(tr.state, { type: 'POOL_INTERACTED' });
+    // Step 7: Conquerors (Bloodvial of Eldra) — 7A illuminates banner + card; 7B dynamic old->new explanation waits for Next
+    const step7aHeld = resolveTutorialStepCue(tr.state, {
+      ...baseLiveCtx,
+      trayTab: 'leagues',
+      heldTool: { kind: 'league', key: 'bloodvial_eldra' },
+      heldLeagueAction: 'bloodvial',
+    });
+    expect(step7aHeld?.targets.map((t) => t.id)).toEqual(['altar-banners', 'item-card']);
+
+    tr = reduceTutorial(tr.state, {
+      type: 'COW_APPLIED',
+      change: {
+        oldStat: { en: '+24% to Fire Resistance', es: '+24% a la resistencia al fuego' },
+        newStat: { en: '+18% to Chaos Resistance', es: '+18% a la resistencia al caos' },
+        newModUid: 'conq-uid-42',
+      },
+    });
+    // Must stay in Step 7B until user clicks Next!
+    expect(tr.state.stepIndex).toBe(6);
+    const step7bEn = resolveTutorialStepCue(tr.state, { ...baseLiveCtx, lang: 'en' });
+    expect(step7bEn?.subStep).toBe('7B-explain');
+    expect(step7bEn?.targets.map((t) => t.id)).toEqual(['item-card', 'cow-new-mod-row']);
+    expect(step7bEn?.bodyParams).toEqual({
+      oldStat: '+24% to Fire Resistance',
+      newStat: '+18% to Chaos Resistance',
+    });
+    const step7bEs = resolveTutorialStepCue(tr.state, { ...baseLiveCtx, lang: 'es' });
+    expect(step7bEs?.bodyParams).toEqual({
+      oldStat: '+24% a la resistencia al fuego',
+      newStat: '+18% a la resistencia al caos',
+    });
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
     expect(tr.state.stepIndex).toBe(7);
 
-    // Step 8: Simple/Advanced view & Compare
-    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targetId).toBe('card-controls');
-    tr = reduceTutorial(tr.state, { type: 'VIEW_MODE_TOGGLED' });
+    // Step 8: Mod Pool Inspector
+    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targets[0].id).toBe('pool-inspector');
+    tr = reduceTutorial(tr.state, { type: 'POOL_INTERACTED' });
     expect(tr.state.stepIndex).toBe(8);
 
-    // Step 9: Import modal
-    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targetId).toBe('topbar-import');
-    tr = reduceTutorial(tr.state, { type: 'IMPORT_OPENED' });
-    tr = reduceTutorial(tr.state, { type: 'IMPORT_CLOSED' });
+    // Step 9: Simple vs Advanced — illuminates ItemCard + toggle, NEVER auto-advances on click
+    const step9 = resolveTutorialStepCue(tr.state, baseLiveCtx);
+    expect(step9?.targets.map((t) => t.id)).toEqual(['item-card', 'view-mode-toggle']);
+    tr = reduceTutorial(tr.state, { type: 'VIEW_MODE_TOGGLED' });
+    expect(tr.state.stepIndex).toBe(8); // still step 9!
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
     expect(tr.state.stepIndex).toBe(9);
 
-    // Step 10: Monte Carlo & Themes -> Finish restores snapshot & marks seen
-    const finalCue = resolveTutorialStepCue(tr.state, baseLiveCtx);
-    expect(finalCue?.stepNumber).toBe(TUTORIAL_TOTAL_STEPS);
-    expect(finalCue?.isFinalStep).toBe(true);
-    expect(finalCue?.targetId).toBe('monte-carlo');
-    expect(finalCue?.secondaryTargetId).toBe('topbar-appearance');
+    // Step 10: Before vs After (10A trigger -> 10B Side-by-Side -> 10C Curtain Slider -> Next closes modal)
+    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targets[0].id).toBe('compare-trigger');
+    tr = reduceTutorial(tr.state, { type: 'COMPARE_OPENED' });
+    expect(tr.setComparisonMode).toBe('side-by-side');
+    expect(
+      resolveTutorialStepCue(tr.state, { ...baseLiveCtx, comparisonOpen: true })?.subStep,
+    ).toBe('10B-sbs');
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
+    expect(tr.setComparisonMode).toBe('curtain');
+    expect(
+      resolveTutorialStepCue(tr.state, { ...baseLiveCtx, comparisonOpen: true })?.subStep,
+    ).toBe('10C-curtain');
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
+    expect(tr.closeComparison).toBe(true);
+    expect(tr.state.stepIndex).toBe(10);
+
+    // Step 11: Import
+    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.targets[0].id).toBe('topbar-import');
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
+    expect(tr.state.stepIndex).toBe(11);
+
+    // Step 12: Monte Carlo + Appearance (dual simultaneous arrows!)
+    const step12 = resolveTutorialStepCue(tr.state, baseLiveCtx);
+    expect(step12?.targets.map((t) => ({ id: t.id, arrow: t.arrow }))).toEqual([
+      { id: 'monte-carlo', arrow: true },
+      { id: 'topbar-appearance', arrow: true },
+    ]);
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
+    expect(tr.state.stepIndex).toBe(12);
+
+    // Step 13 (Final): Feedback + Golden ? (dual simultaneous arrows!)
+    const step13 = resolveTutorialStepCue(tr.state, baseLiveCtx);
+    expect(step13?.stepNumber).toBe(TUTORIAL_TOTAL_STEPS);
+    expect(step13?.isFinalStep).toBe(true);
+    expect(step13?.targets.map((t) => ({ id: t.id, arrow: t.arrow }))).toEqual([
+      { id: 'topbar-feedback', arrow: true },
+      { id: 'topbar-help', arrow: true },
+    ]);
 
     tr = reduceTutorial(tr.state, { type: 'FINISH_TUTORIAL' });
     expect(tr.state.phase).toBe('idle');
@@ -163,9 +249,9 @@ describe('Interactive 10-step tutorial state machine', () => {
     expect(tr.restoreSnapshot?.spent.alchemy).toBe(3);
   });
 
-  it('skips cleanly mid-tutorial, shows golden ? callout, marks seen, and restores original item snapshot', () => {
+  it('skips cleanly mid-tutorial, shows golden ? callout, marks seen, and restores original snapshot', () => {
     let tr = reduceTutorial(INITIAL_TUTORIAL_STATE, { type: 'START_TUTORIAL', snapshot: mockSnapshot });
-    tr = reduceTutorial(tr.state, { type: 'ILVL_CHANGED' });
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
     expect(tr.state.stepIndex).toBe(1);
 
     tr = reduceTutorial(tr.state, { type: 'SKIP_TUTORIAL' });
@@ -177,7 +263,7 @@ describe('Interactive 10-step tutorial state machine', () => {
     expect(tr.state.phase).toBe('idle');
   });
 
-  it('persists poe2_bench_tutorial_seen flag safely in storage and clamps arrow/card inside viewport', () => {
+  it('persists tutorial seen flag and places multi-target cards without overlapping spotlight targets', () => {
     const map = new Map<string, string>();
     const fakeStorage = {
       getItem: (k: string) => map.get(k) ?? null,
@@ -194,6 +280,17 @@ describe('Interactive 10-step tutorial state machine', () => {
     expect(layout.side).toBe('bottom');
     expect(layout.cardY).toBeGreaterThan(64);
     expect(layout.cardX).toBeGreaterThanOrEqual(16);
-    expect(layout.cardX + 330).toBeLessThanOrEqual(1920 - 16);
+    expect(layout.cardX + 356).toBeLessThanOrEqual(1920 - 16);
+
+    const cardPos = computeCardPlacementForTargets(
+      [
+        { left: 1500, top: 960, width: 390, height: 80 },
+        { left: 1780, top: 18, width: 110, height: 30 },
+      ],
+      1920,
+      1080,
+    );
+    expect(cardPos.x).toBeGreaterThanOrEqual(16);
+    expect(cardPos.y).toBeGreaterThanOrEqual(16);
   });
 });

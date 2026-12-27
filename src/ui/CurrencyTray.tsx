@@ -235,6 +235,7 @@ export function CurrencyTray({
     );
     const pool = usable.length > 0 ? usable : conquerorItems;
     const preferred =
+      pool.find((li) => li.key === 'bloodvial_eldra') ??
       pool.find((li) => li.action === 'bloodvial') ??
       pool.find((li) => li.action === 'forgemark');
     return (preferred ?? pool[0])?.key ?? null;
@@ -375,7 +376,15 @@ export function CurrencyTray({
                                     key={c.key}
                                     type="button"
                                     data-orb-key={c.key}
-                                    data-tutorial-target={c.key === 'alchemy' ? 'orb-alchemy' : undefined}
+                                    data-tutorial-target={
+                                      c.key === 'transmutation' ||
+                                      c.key === 'augmentation' ||
+                                      c.key === 'regal' ||
+                                      c.key === 'exalted' ||
+                                      c.key === 'alchemy'
+                                        ? `orb-${c.key}`
+                                        : undefined
+                                    }
                                     className={`${styles.orbTile} ${isActive ? styles.orbTileActive : ''} ${
                                       isIllegal ? styles.orbTileIllegal : ''
                                     }`}
