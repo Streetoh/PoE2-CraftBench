@@ -36,6 +36,8 @@
   --theme-radius-sm: 0px;
   --theme-radius-md: 2px;
   --theme-radius-lg: 4px;
+  --theme-shadow-panel: inset 0 0 0 1px #3a3127, 0 12px 32px rgba(0, 0, 0, 0.72);
+  --theme-shadow-glow-accent: 0 0 18px rgba(212, 168, 67, 0.28);
 
   /* Layout — equal left & right columns guarantee center altar sits at exact 50% horizontal */
   --topbar-height: 64px;

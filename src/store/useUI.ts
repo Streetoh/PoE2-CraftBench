@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { AffixSide, BenchTool, CurrencyKey } from '../lib/data/types';
+import type { FeedbackCategory } from '../lib/feedback';
 import type { ImportVerificationReport } from '../lib/io/item-parser';
 import {
   INITIAL_TUTORIAL_STATE,
@@ -18,6 +19,13 @@ export interface ArchitectSlotTarget {
 
 export type ModHighlightKind = 'new' | 'changed';
 
+export interface FeedbackPrefill {
+  category?: FeedbackCategory;
+  itemText?: string;
+  unresolvedLines?: string[];
+  diagnosticReport?: string | null;
+}
+
 export interface UIState {
   trayTab: TrayTabId;
   heldTool: BenchTool | null;
@@ -33,6 +41,8 @@ export interface UIState {
   importPrefillText: string;
   importUnresolvedLines: string[];
   importVerification: ImportVerificationReport | null;
+  feedbackOpen: boolean;
+  feedbackPrefill: FeedbackPrefill | null;
   wellOfSoulsOpen: boolean;
   pendingTargetTool: BenchTool | null;
   architectSlot: ArchitectSlotTarget | null;
@@ -64,6 +74,7 @@ export interface UIState {
     unresolved?: string[],
     verification?: ImportVerificationReport | null,
   ) => void;
+  setFeedbackOpen: (open: boolean, prefill?: FeedbackPrefill | null) => void;
   setWellOfSoulsOpen: (open: boolean) => void;
   setPendingTargetTool: (tool: BenchTool | null) => void;
   setArchitectSlot: (slot: ArchitectSlotTarget | null) => void;
@@ -95,6 +106,8 @@ export const useUI = create<UIState>((set, get) => ({
   importPrefillText: '',
   importUnresolvedLines: [],
   importVerification: null,
+  feedbackOpen: false,
+  feedbackPrefill: null,
   wellOfSoulsOpen: false,
   pendingTargetTool: null,
   architectSlot: null,
@@ -141,6 +154,11 @@ export const useUI = create<UIState>((set, get) => ({
       type: importExportOpen ? 'IMPORT_OPENED' : 'IMPORT_CLOSED',
     });
   },
+  setFeedbackOpen: (feedbackOpen, prefill) =>
+    set({
+      feedbackOpen,
+      feedbackPrefill: feedbackOpen ? (prefill ?? null) : null,
+    }),
   setWellOfSoulsOpen: (wellOfSoulsOpen) => set({ wellOfSoulsOpen }),
   setPendingTargetTool: (pendingTargetTool) => set({ pendingTargetTool }),
   setArchitectSlot: (architectSlot) => set({ architectSlot }),

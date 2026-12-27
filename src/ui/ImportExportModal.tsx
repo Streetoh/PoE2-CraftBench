@@ -39,6 +39,7 @@ export function ImportExportModal({
   const preUnresolved = useUI((s) => s.importUnresolvedLines);
   const preVerification = useUI((s) => s.importVerification);
   const setOpen = useUI((s) => s.setImportExportOpen);
+  const setFeedbackOpen = useUI((s) => s.setFeedbackOpen);
   const clearModHighlights = useUI((s) => s.clearModHighlights);
 
   const importParsedItem = useBench((s) => s.importParsedItem);
@@ -170,6 +171,17 @@ export function ImportExportModal({
     URL.revokeObjectURL(url);
   };
 
+  const handleReportImportIssue = () => {
+    const pasted = text.trim();
+    setOpen(false);
+    setFeedbackOpen(true, {
+      category: 'import',
+      itemText: pasted,
+      unresolvedLines: unresolved,
+      diagnosticReport: verification?.diagnosticReport ?? null,
+    });
+  };
+
   const exportEn =
     item && base && classData
       ? exportItemToText(item, base, classData, corruptedData, phase2Data, 'en')
@@ -236,14 +248,24 @@ export function ImportExportModal({
               <div className={styles.ieWarningBox} role="alert" data-import-verification-alert="true">
                 <div className={styles.ieWarningHeader}>
                   <strong>{statusMsg || t('ie.verifyTitle')}</strong>
-                  <button
-                    type="button"
-                    className={styles.ieDiagBtn}
-                    onClick={() => handleCopy(verification.diagnosticReport, 'diag')}
-                    data-copy-diagnostic-btn="true"
-                  >
-                    {copiedKey === 'diag' ? t('ie.copied') : t('ie.copyDiagnostic')}
-                  </button>
+                  <div className={styles.ieWarningActions}>
+                    <button
+                      type="button"
+                      className={styles.ieDiagBtn}
+                      onClick={() => handleCopy(verification.diagnosticReport, 'diag')}
+                      data-copy-diagnostic-btn="true"
+                    >
+                      {copiedKey === 'diag' ? t('ie.copied') : t('ie.copyDiagnostic')}
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.ieReportBtn}
+                      onClick={handleReportImportIssue}
+                      data-report-import-issue-btn="true"
+                    >
+                      {t('ie.reportIssue')}
+                    </button>
+                  </div>
                 </div>
                 {verification.discrepancies.length > 0 && (
                   <ul className={styles.ieDiscrepancyList}>
@@ -265,7 +287,19 @@ export function ImportExportModal({
             )}
             {unresolved.length > 0 && (
               <div className={styles.ieUnresolvedBox}>
-                <strong>{t('ie.unresolvedTitle')}</strong>
+                <div className={styles.ieWarningHeader}>
+                  <strong>{t('ie.unresolvedTitle')}</strong>
+                  {!(verification && !verification.ok) && (
+                    <button
+                      type="button"
+                      className={styles.ieReportBtn}
+                      onClick={handleReportImportIssue}
+                      data-report-import-issue-btn="true"
+                    >
+                      {t('ie.reportIssue')}
+                    </button>
+                  )}
+                </div>
                 <ul>
                   {unresolved.map((ln, i) => (
                     <li key={i}>{ln}</li>

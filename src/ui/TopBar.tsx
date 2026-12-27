@@ -64,6 +64,7 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
   const setBasePickerOpen = useUI((s) => s.setBasePickerOpen);
   const setAppearanceOpen = useUI((s) => s.setAppearanceOpen);
   const setImportExportOpen = useUI((s) => s.setImportExportOpen);
+  const setFeedbackOpen = useUI((s) => s.setFeedbackOpen);
   const historyOpen = useUI((s) => s.historyOpen);
   const setHistoryOpen = useUI((s) => s.setHistoryOpen);
   const clearModHighlights = useUI((s) => s.clearModHighlights);
@@ -280,6 +281,34 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
             aria-label={t('topbar.help')}
           >
             ?
+          </button>
+
+          {/* Integrated Feedback Trigger */}
+          <button
+            type="button"
+            className={styles.feedbackTriggerBtn}
+            data-feedback-trigger="topbar"
+            onClick={() => setFeedbackOpen(true)}
+            title={t('topbar.feedbackTooltip')}
+            aria-label={t('topbar.feedbackTooltip')}
+          >
+            <svg
+              className={styles.feedbackTriggerIcon}
+              viewBox="0 0 20 20"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 4.5h14a1.5 1.5 0 0 1 1.5 1.5v7.5A1.5 1.5 0 0 1 17 15H8.5L4.5 18v-3H3A1.5 1.5 0 0 1 1.5 13.5V6A1.5 1.5 0 0 1 3 4.5Z" />
+              <line x1="6" y1="8.5" x2="14" y2="8.5" />
+              <line x1="6" y1="11.5" x2="11" y2="11.5" />
+            </svg>
+            <span>{t('topbar.feedback')}</span>
           </button>
 
           {/* Appearance / Options Button */}

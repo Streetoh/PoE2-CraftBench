@@ -36,6 +36,9 @@ const ImportExportModal = lazy(() =>
 const CraftHistoryComparison = lazy(() =>
   import('./ui/CraftHistoryComparison').then((m) => ({ default: m.CraftHistoryComparison })),
 );
+const FeedbackModal = lazy(() =>
+  import('./ui/FeedbackModal').then((m) => ({ default: m.FeedbackModal })),
+);
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(() =>
@@ -93,6 +96,7 @@ export function App() {
   const setHistoryOpen = useUI((s) => s.setHistoryOpen);
   const setComparisonOpen = useUI((s) => s.setComparisonOpen);
   const setImportExportOpen = useUI((s) => s.setImportExportOpen);
+  const setFeedbackOpen = useUI((s) => s.setFeedbackOpen);
   const setWellOfSoulsOpen = useUI((s) => s.setWellOfSoulsOpen);
   const setPendingTargetTool = useUI((s) => s.setPendingTargetTool);
   const setIsOverAltar = useUI((s) => s.setIsOverAltar);
@@ -245,6 +249,7 @@ export function App() {
     setHistoryOpen(false);
     setComparisonOpen(false);
     setImportExportOpen(false);
+    setFeedbackOpen(false);
     setWellOfSoulsOpen(false);
     setPendingTargetTool(null);
     setHeldTool(null);
@@ -277,6 +282,7 @@ export function App() {
     setHistoryOpen,
     setComparisonOpen,
     setImportExportOpen,
+    setFeedbackOpen,
     setWellOfSoulsOpen,
     setPendingTargetTool,
     setHeldTool,
@@ -547,6 +553,7 @@ export function App() {
         !useUI.getState().basePickerOpen &&
         !useUI.getState().appearanceOpen &&
         !useUI.getState().importExportOpen &&
+        !useUI.getState().feedbackOpen &&
         !useUI.getState().architectSlot
       ) {
         e.preventDefault();
@@ -794,6 +801,14 @@ export function App() {
           corruptedData={corruptedData}
           phase2Data={phase2}
           onImportedBase={(cls) => setClassData(cls)}
+        />
+        <FeedbackModal
+          manifest={manifest}
+          item={item}
+          base={activeBase}
+          classData={classData}
+          corruptedData={corruptedData}
+          phase2Data={phase2}
         />
       </Suspense>
 
