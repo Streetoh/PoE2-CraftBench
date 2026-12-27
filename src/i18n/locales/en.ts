@@ -548,7 +548,7 @@
 
   // Interactive Guided Tutorial
   'tutorial.welcome.title': 'Welcome to PoE2 Craft Bench',
-  'tutorial.welcome.subtitle': 'Learn the full Path of Exile 2 crafting flow in 13 quick interactive steps — from Normal to Rare, Well of Souls, Conquerors of Wraeclast, and Before/After.',
+  'tutorial.welcome.subtitle': 'Learn the full Path of Exile 2 crafting flow in {total} quick interactive steps — from Normal to Rare, Well of Souls, Conquerors of Wraeclast, Craft Advisor, and Before/After.',
   'tutorial.welcome.langLabel': 'Language',
   'tutorial.welcome.note': 'Your current item and crafting history are safely backed up and restored automatically when you finish or skip.',
   'tutorial.welcome.start': 'Start Tutorial',
@@ -611,6 +611,12 @@
   'tutorial.step10c.body': 'Drag the Curtain Slider (or use the quick 0% / 50% / 100% buttons) to wipe smoothly between Before and After. Press Next → to continue.',
   'tutorial.step11.title': 'Import From Path of Exile 2',
   'tutorial.step11.body': 'Press Ctrl+Alt+C on any item inside Path of Exile 2 and paste it here with Ctrl+V — or click Import anytime. Press Next → to continue.',
+  'tutorial.stepAdvisorA.title': 'Craft Advisor (Routes & Break-Even)',
+  'tutorial.stepAdvisorA.body': 'Click "Craft Advisor" below the item card to paste any trade or guide item and see how to craft it, or analyze your current piece to plan your next move. Click to open it, or press Next → to skip ahead.',
+  'tutorial.stepAdvisorB.title': 'Routes, Bail-out & Break-Even',
+  'tutorial.stepAdvisorB.body': "Here you get step-by-step routes with bail-out checkpoints so you know when to ditch a bricked base instead of wasting currency. Plug in your league prices above to see whether it's cheaper to continue or volume craft on fresh bases.",
+  'tutorial.stepAdvisorC.title': 'Next Step & Practice Checklist',
+  'tutorial.stepAdvisorC.body': 'In "Next Step" you can star ★ the mods you want to keep so the advisor suggests your safest move (or restarting on a fresh blue base). With "Practice this route" you can try it right on the bench with a checklist and base counter. Press Next → to continue.',
   'tutorial.step12.title': 'Monte Carlo & Themes',
   'tutorial.step12.body': 'Simulate thousands of crafts in the Monte Carlo Simulator (bottom-right) or switch between all 18 visual themes in Appearance (top-right). Press Next →.',
   'tutorial.step13.title': 'Feedback & Replay Tutorial',

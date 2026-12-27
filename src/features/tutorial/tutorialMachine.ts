@@ -4,7 +4,6 @@ import type { BenchTool, LocalizedText, Rarity } from '../../lib/data/types';
 import type { BenchTutorialSnapshot } from '../../store/useBench';
 
 export const TUTORIAL_SEEN_KEY = 'poe2_bench_tutorial_seen';
-export const TUTORIAL_TOTAL_STEPS = 13;
 
 export type TutorialPhase = 'idle' | 'welcome' | 'active' | 'skipped-callout';
 
@@ -22,6 +21,7 @@ export type TutorialStepId =
   | 'simple-advanced'
   | 'before-after'
   | 'import-game'
+  | 'craft-advisor'
   | 'montecarlo-appearance'
   | 'feedback-help';
 
@@ -37,12 +37,16 @@ export const TUTORIAL_STEPS: readonly TutorialStepId[] = [
   'simple-advanced',
   'before-after',
   'import-game',
+  'craft-advisor',
   'montecarlo-appearance',
   'feedback-help',
 ] as const;
 
+export const TUTORIAL_TOTAL_STEPS = TUTORIAL_STEPS.length;
+
 export type WellPoolTutorialStage = 'prompt' | 'viewing' | 'choose';
 export type CompareTutorialSubStep = 'prompt' | 'side-by-side' | 'curtain';
+export type AdvisorTutorialSubStep = 'prompt' | 'routes' | 'next-practice';
 
 export interface TutorialModSnapshot {
   text: LocalizedText;
@@ -143,6 +147,7 @@ export interface TutorialState {
   cowChange: TutorialCowChange | null;
   compareSubStep: CompareTutorialSubStep;
   importVisited: boolean;
+  advisorSubStep: AdvisorTutorialSubStep;
 }
 
 export const INITIAL_TUTORIAL_STATE: TutorialState = {
@@ -155,6 +160,7 @@ export const INITIAL_TUTORIAL_STATE: TutorialState = {
   cowChange: null,
   compareSubStep: 'prompt',
   importVisited: false,
+  advisorSubStep: 'prompt',
 };
 
 export type TutorialEvent =
@@ -183,7 +189,9 @@ export type TutorialEvent =
   | { type: 'COMPARE_MODE_CHANGED'; mode: 'side-by-side' | 'curtain' }
   | { type: 'COMPARE_CLOSED' }
   | { type: 'IMPORT_OPENED' }
-  | { type: 'IMPORT_CLOSED' };
+  | { type: 'IMPORT_CLOSED' }
+  | { type: 'ADVISOR_OPENED' }
+  | { type: 'ADVISOR_CLOSED' };
 
 export interface TutorialTransition {
   state: TutorialState;
@@ -192,6 +200,7 @@ export interface TutorialTransition {
   closeBasePicker?: boolean;
   closeComparison?: boolean;
   closeImport?: boolean;
+  closeCraftAdvisor?: boolean;
   releaseHeldTool?: boolean;
   setComparisonMode?: 'side-by-side' | 'curtain';
 }
@@ -216,6 +225,7 @@ function advanceStep(state: TutorialState): TutorialTransition {
       cowChange: null,
       compareSubStep: 'prompt',
       importVisited: false,
+      advisorSubStep: 'prompt',
     },
     restoreSnapshot: null,
     markSeen: false,
@@ -263,6 +273,7 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
         closeBasePicker: true,
         closeComparison: true,
         closeImport: true,
+        closeCraftAdvisor: true,
         releaseHeldTool: true,
       };
 
@@ -274,6 +285,7 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
         closeBasePicker: true,
         closeComparison: true,
         closeImport: true,
+        closeCraftAdvisor: true,
         releaseHeldTool: true,
       };
 
@@ -339,6 +351,25 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
       if (curId === 'import-game') {
         const res = advanceStep(state);
         return { ...res, closeImport: true };
+      }
+
+      // Step 12 (Craft Advisor):
+      // - Sub-step A ('prompt'): Next skips cleanly to Monte Carlo & Appearance
+      // - Sub-step B ('routes'): Next moves to Sub-step C ('next-practice') keeping modal open
+      // - Sub-step C ('next-practice'): Next closes CraftAdvisorModal cleanly and advances
+      if (curId === 'craft-advisor') {
+        if (state.advisorSubStep === 'routes') {
+          return {
+            state: { ...state, advisorSubStep: 'next-practice' },
+            restoreSnapshot: null,
+            markSeen: false,
+          };
+        }
+        if (state.advisorSubStep === 'next-practice') {
+          const res = advanceStep(state);
+          return { ...res, closeCraftAdvisor: true };
+        }
+        return advanceStep(state);
       }
 
       return advanceStep(state);
@@ -494,6 +525,28 @@ export function reduceTutorial(state: TutorialState, event: TutorialEvent): Tuto
         return advanceStep(state);
       }
       return { state, restoreSnapshot: null, markSeen: false };
+
+    case 'ADVISOR_OPENED':
+      if (curId === 'craft-advisor' && state.advisorSubStep === 'prompt') {
+        return {
+          state: { ...state, advisorSubStep: 'routes' },
+          restoreSnapshot: null,
+          markSeen: false,
+        };
+      }
+      return { state, restoreSnapshot: null, markSeen: false };
+
+    case 'ADVISOR_CLOSED':
+      // Safe recovery if user closes CraftAdvisorModal via Esc or × during Sub-step B or C:
+      // return cleanly to Sub-step A pointing at the Craft Advisor button (never orphaned/stuck).
+      if (curId === 'craft-advisor' && state.advisorSubStep !== 'prompt') {
+        return {
+          state: { ...state, advisorSubStep: 'prompt' },
+          restoreSnapshot: null,
+          markSeen: false,
+        };
+      }
+      return { state, restoreSnapshot: null, markSeen: false };
   }
 }
 
@@ -522,6 +575,7 @@ export interface TutorialLiveContext {
   targetPickerOpen: boolean;
   comparisonOpen: boolean;
   importExportOpen: boolean;
+  craftAdvisorOpen: boolean;
   appearanceOpen: boolean;
   lang: 'en' | 'es';
 }
@@ -945,6 +999,48 @@ export function resolveTutorialStepCue(
         showNextBtn: true,
         pausedForModal: ctx.importExportOpen,
       };
+
+    case 'craft-advisor': {
+      if (ctx.craftAdvisorOpen && state.advisorSubStep === 'routes') {
+        return {
+          ...base,
+          subStep: 'advisor-B',
+          targets: [
+            { id: 'advisor-modal', arrow: false, ring: false, pad: 4 },
+            { id: 'advisor-prices-bar', arrow: true, ring: true, pad: 5, preferredSide: 'left' },
+            { id: 'advisor-route-panel', arrow: true, ring: true, pad: 5, preferredSide: 'left' },
+          ],
+          titleKey: 'tutorial.stepAdvisorB.title',
+          bodyKey: 'tutorial.stepAdvisorB.body',
+          showNextBtn: true,
+        };
+      }
+      if (ctx.craftAdvisorOpen && state.advisorSubStep === 'next-practice') {
+        return {
+          ...base,
+          subStep: 'advisor-C',
+          targets: [
+            { id: 'advisor-modal', arrow: false, ring: false, pad: 4 },
+            { id: 'advisor-tab-next', arrow: true, ring: true, pad: 5, preferredSide: 'right' },
+            { id: 'advisor-practice-btn', arrow: true, ring: true, pad: 5, preferredSide: 'right' },
+          ],
+          titleKey: 'tutorial.stepAdvisorC.title',
+          bodyKey: 'tutorial.stepAdvisorC.body',
+          showNextBtn: true,
+        };
+      }
+      return {
+        ...base,
+        subStep: 'advisor-A',
+        targets: [
+          { id: 'item-card', arrow: false, ring: false, pad: 6 },
+          { id: 'craft-advisor-trigger', arrow: true, ring: true, pad: 6, preferredSide: 'bottom' },
+        ],
+        titleKey: 'tutorial.stepAdvisorA.title',
+        bodyKey: 'tutorial.stepAdvisorA.body',
+        showNextBtn: true,
+      };
+    }
 
     case 'montecarlo-appearance':
       return {

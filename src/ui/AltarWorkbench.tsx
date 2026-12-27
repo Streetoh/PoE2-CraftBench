@@ -481,6 +481,7 @@ export function AltarWorkbench({
                     onClick={() => setCraftAdvisorOpen(true, 'target')}
                     title={t('advisor.triggerTooltip')}
                     data-craft-advisor-trigger="true"
+                    data-tutorial-target="craft-advisor-trigger"
                   >
                     <svg
                       width="13"

@@ -550,7 +550,7 @@ export const es: Translations = {
 
   // Tutorial interactivo guiado
   'tutorial.welcome.title': 'Bienvenido a PoE2 Craft Bench',
-  'tutorial.welcome.subtitle': 'Domina todo el flujo de crafteo de Path of Exile 2 en 13 pasos interactivos — de Normal a Raro, Well of Souls, Conquerors of Wraeclast y comparador Antes/Después.',
+  'tutorial.welcome.subtitle': 'Domina todo el flujo de crafteo de Path of Exile 2 en {total} pasos interactivos — de Normal a Raro, Well of Souls, Conquerors of Wraeclast, Asistente de Crafteo y comparador Antes/Después.',
   'tutorial.welcome.langLabel': 'Idioma',
   'tutorial.welcome.note': 'Tu pieza actual y su historial se guardan de forma segura y se restauran automáticamente al terminar o saltar el tutorial.',
   'tutorial.welcome.start': 'Empezar tutorial',
@@ -613,6 +613,12 @@ export const es: Translations = {
   'tutorial.step10c.body': 'Arrastra la cortina (o usa los botones 0% / 50% / 100%) para deslizar en vivo entre Antes y Después. Pulsa Siguiente → para seguir.',
   'tutorial.step11.title': 'Importar desde Path of Exile 2',
   'tutorial.step11.body': 'Pulsa Ctrl+Alt+C sobre cualquier objeto en Path of Exile 2 y pégalo aquí con Ctrl+V — o usa el botón Importar. Pulsa Siguiente → para continuar.',
+  'tutorial.stepAdvisorA.title': 'Asistente de Crafteo (Cómo craftear)',
+  'tutorial.stepAdvisorA.body': 'Pulsa «Cómo craftear» debajo de la tarjeta para pegar cualquier objeto del trade o de una guía y ver cómo hacerlo, o analizar tu pieza actual para decidir tu siguiente movimiento. Ábrelo o pulsa Siguiente →.',
+  'tutorial.stepAdvisorB.title': 'Rutas, puntos de corte y Break-Even',
+  'tutorial.stepAdvisorB.body': 'Aquí ves rutas paso a paso con puntos de corte para saber cuándo tirar una base fallida en vez de malgastar divisa. Si introduces los precios de tu liga arriba, te calcula al momento si te sale más barato continuar o hacer volume crafting en bases nuevas.',
+  'tutorial.stepAdvisorC.title': 'Siguiente paso y Practicar esta ruta',
+  'tutorial.stepAdvisorC.body': 'En «Siguiente paso» puedes marcar con ★ los mods que quieres conservar para que te recomiende el siguiente movimiento seguro (o reiniciar en otra base azul), y con «Practicar esta ruta» puedes probarla en el banco con checklist y contador de bases. Pulsa Siguiente →.',
   'tutorial.step12.title': 'Monte Carlo y Temas visuales',
   'tutorial.step12.body': 'Simula miles de crafteos en el Simulador Monte Carlo (abajo a la derecha) o cambia entre los 18 temas visuales en Apariencia (arriba a la derecha). Pulsa Siguiente →.',
   'tutorial.step13.title': 'Feedback y repetir tutorial',

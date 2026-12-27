@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { TUTORIAL_TOTAL_STEPS } from '../features/tutorial/tutorialMachine';
 import { useT } from '../i18n/useT';
 import { useBench } from '../store/useBench';
 import styles from './ui.module.css';
@@ -59,7 +60,9 @@ export function TutorialWelcomeModal({ open, onStart, onSkip }: TutorialWelcomeM
         <h2 id="tutorial-welcome-title" className={styles.tutorialWelcomeTitle}>
           {t('tutorial.welcome.title')}
         </h2>
-        <p className={styles.tutorialWelcomeSubtitle}>{t('tutorial.welcome.subtitle')}</p>
+        <p className={styles.tutorialWelcomeSubtitle}>
+          {t('tutorial.welcome.subtitle', { total: TUTORIAL_TOTAL_STEPS })}
+        </p>
         <p className={styles.tutorialWelcomeNote}>{t('tutorial.welcome.note')}</p>
 
         <div className={styles.tutorialWelcomeActions}>

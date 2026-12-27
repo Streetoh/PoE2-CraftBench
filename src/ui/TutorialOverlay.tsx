@@ -95,6 +95,7 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
   const pendingTargetTool = useUI((s) => s.pendingTargetTool);
   const comparisonOpen = useUI((s) => s.comparisonOpen);
   const importExportOpen = useUI((s) => s.importExportOpen);
+  const craftAdvisorOpen = useUI((s) => s.craftAdvisorOpen);
   const appearanceOpen = useUI((s) => s.appearanceOpen);
   const dispatchTutorial = useUI((s) => s.dispatchTutorial);
 
@@ -118,6 +119,7 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
         targetPickerOpen: Boolean(pendingTargetTool),
         comparisonOpen,
         importExportOpen,
+        craftAdvisorOpen,
         appearanceOpen,
         lang: langMode,
       }),
@@ -133,6 +135,7 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
       pendingTargetTool,
       comparisonOpen,
       importExportOpen,
+      craftAdvisorOpen,
       appearanceOpen,
       langMode,
     ],
@@ -241,7 +244,13 @@ export function TutorialOverlay({ phase2, reduced }: TutorialOverlayProps) {
 
   const arrowedTargets = measured.filter((m) => m.spec.arrow);
   const cardW = 356;
-  const cardH = isSkipCallout ? 136 : cue?.jokeKey ? 236 : 186;
+  const cardH = isSkipCallout
+    ? 136
+    : cue?.jokeKey
+    ? 236
+    : cue?.stepId === 'craft-advisor'
+    ? 226
+    : 186;
   const cardPos = computeCardPlacementForTargets(
     measured.map((m) => m.cutout),
     viewport.w,

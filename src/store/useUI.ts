@@ -200,11 +200,15 @@ export const useUI = create<UIState>((set, get) => ({
       feedbackOpen,
       feedbackPrefill: feedbackOpen ? (prefill ?? null) : null,
     }),
-  setCraftAdvisorOpen: (craftAdvisorOpen, mode) =>
+  setCraftAdvisorOpen: (craftAdvisorOpen, mode) => {
     set((s) => ({
       craftAdvisorOpen,
       craftAdvisorMode: mode ?? s.craftAdvisorMode,
-    })),
+    }));
+    get().dispatchTutorial({
+      type: craftAdvisorOpen ? 'ADVISOR_OPENED' : 'ADVISOR_CLOSED',
+    });
+  },
   startPracticePlan: (plan) =>
     set({
       practicePlan: {
@@ -283,6 +287,7 @@ export const useUI = create<UIState>((set, get) => ({
       ...(res.closeBasePicker ? { basePickerOpen: false } : {}),
       ...(res.closeComparison ? { comparisonOpen: false } : {}),
       ...(res.closeImport ? { importExportOpen: false } : {}),
+      ...(res.closeCraftAdvisor ? { craftAdvisorOpen: false } : {}),
       ...(res.releaseHeldTool ? { heldTool: null, draggingTool: null, isOverAltar: false } : {}),
       ...(res.setComparisonMode ? { comparisonMode: res.setComparisonMode } : {}),
     }));

@@ -56,12 +56,13 @@ const baseLiveCtx: TutorialLiveContext = {
   targetPickerOpen: false,
   comparisonOpen: false,
   importExportOpen: false,
+  craftAdvisorOpen: false,
   appearanceOpen: false,
   lang: 'en',
 };
 
-describe('Interactive 13-step multi-spotlight tutorial state machine', () => {
-  it('walks all 13 steps cleanly with zero premature auto-advances and restores the original item snapshot', () => {
+describe('Interactive multi-spotlight tutorial state machine', () => {
+  it('walks all steps cleanly (including Craft Advisor A/B/C) with zero premature auto-advances and restores the original item snapshot', () => {
     let tr = reduceTutorial(INITIAL_TUTORIAL_STATE, { type: 'OPEN_WELCOME' });
     expect(tr.state.phase).toBe('welcome');
 
@@ -243,20 +244,67 @@ describe('Interactive 13-step multi-spotlight tutorial state machine', () => {
     tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
     expect(tr.state.stepIndex).toBe(11);
 
-    // Step 12: Monte Carlo + Appearance (dual simultaneous arrows!)
-    const step12 = resolveTutorialStepCue(tr.state, baseLiveCtx);
-    expect(step12?.targets.map((t) => ({ id: t.id, arrow: t.arrow }))).toEqual([
+    // Step 12: Craft Advisor (A -> B -> C -> Next closes modal & advances to Monte Carlo + Appearance)
+    const advisorA = resolveTutorialStepCue(tr.state, baseLiveCtx);
+    expect(advisorA?.stepId).toBe('craft-advisor');
+    expect(advisorA?.subStep).toBe('advisor-A');
+    expect(advisorA?.targets.map((t) => t.id)).toEqual(['item-card', 'craft-advisor-trigger']);
+
+    // Opening CraftAdvisorModal advances to Sub-step B (routes + prices/bail-out, manual Next only)
+    tr = reduceTutorial(tr.state, { type: 'ADVISOR_OPENED' });
+    expect(tr.state.stepIndex).toBe(11);
+    const advisorB = resolveTutorialStepCue(tr.state, { ...baseLiveCtx, craftAdvisorOpen: true });
+    expect(advisorB?.subStep).toBe('advisor-B');
+    expect(advisorB?.showNextBtn).toBe(true);
+    expect(advisorB?.targets.map((t) => t.id)).toEqual([
+      'advisor-modal',
+      'advisor-prices-bar',
+      'advisor-route-panel',
+    ]);
+
+    // Pressing Next in Sub-step B moves to Sub-step C (multi-target: Next Step tab + Practice button)
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
+    expect(tr.state.stepIndex).toBe(11);
+    expect(tr.closeCraftAdvisor).toBeUndefined();
+    const advisorC = resolveTutorialStepCue(tr.state, { ...baseLiveCtx, craftAdvisorOpen: true });
+    expect(advisorC?.subStep).toBe('advisor-C');
+    expect(advisorC?.showNextBtn).toBe(true);
+    expect(advisorC?.targets.map((t) => t.id)).toEqual([
+      'advisor-modal',
+      'advisor-tab-next',
+      'advisor-practice-btn',
+    ]);
+
+    // Closing manually via Esc / × during Sub-step C recovers cleanly back to Sub-step A (never stuck)
+    tr = reduceTutorial(tr.state, { type: 'ADVISOR_CLOSED' });
+    expect(tr.state.stepIndex).toBe(11);
+    expect(tr.state.advisorSubStep).toBe('prompt');
+    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.subStep).toBe('advisor-A');
+
+    // Re-opening -> B -> C -> Next closes CraftAdvisorModal cleanly and advances to Monte Carlo & Appearance
+    tr = reduceTutorial(tr.state, { type: 'ADVISOR_OPENED' });
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
+    expect(tr.state.advisorSubStep).toBe('next-practice');
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
+    expect(tr.closeCraftAdvisor).toBe(true);
+    expect(tr.state.stepIndex).toBe(12);
+
+    // Step 13: Monte Carlo + Appearance (dual simultaneous arrows!)
+    const step13 = resolveTutorialStepCue(tr.state, baseLiveCtx);
+    expect(step13?.stepId).toBe('montecarlo-appearance');
+    expect(step13?.targets.map((t) => ({ id: t.id, arrow: t.arrow }))).toEqual([
       { id: 'monte-carlo', arrow: true },
       { id: 'topbar-appearance', arrow: true },
     ]);
     tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
-    expect(tr.state.stepIndex).toBe(12);
+    expect(tr.state.stepIndex).toBe(13);
 
-    // Step 13 (Final): Feedback + Golden ? (dual simultaneous arrows!)
-    const step13 = resolveTutorialStepCue(tr.state, baseLiveCtx);
-    expect(step13?.stepNumber).toBe(TUTORIAL_TOTAL_STEPS);
-    expect(step13?.isFinalStep).toBe(true);
-    expect(step13?.targets.map((t) => ({ id: t.id, arrow: t.arrow }))).toEqual([
+    // Step 14 (Final): Feedback + Golden ? (dual simultaneous arrows!)
+    const step14 = resolveTutorialStepCue(tr.state, baseLiveCtx);
+    expect(step14?.stepNumber).toBe(TUTORIAL_TOTAL_STEPS);
+    expect(step14?.totalSteps).toBe(14);
+    expect(step14?.isFinalStep).toBe(true);
+    expect(step14?.targets.map((t) => ({ id: t.id, arrow: t.arrow }))).toEqual([
       { id: 'topbar-feedback', arrow: true },
       { id: 'topbar-help', arrow: true },
     ]);
@@ -266,6 +314,27 @@ describe('Interactive 13-step multi-spotlight tutorial state machine', () => {
     expect(tr.markSeen).toBe(true);
     expect(tr.restoreSnapshot?.item?.name).toBe('Dread Cloak');
     expect(tr.restoreSnapshot?.spent.alchemy).toBe(3);
+  });
+
+  it('skips cleanly from Craft Advisor Sub-step A when user presses Next without opening the modal, and recovers if closed via Esc during Sub-step B', () => {
+    let tr = reduceTutorial(INITIAL_TUTORIAL_STATE, { type: 'START_TUTORIAL', snapshot: mockSnapshot });
+    // Jump to Craft Advisor step (index 11)
+    tr = {
+      ...tr,
+      state: { ...tr.state, stepIndex: 11, advisorSubStep: 'prompt' },
+    };
+
+    // Esc during Sub-step B recovers back to Sub-step A
+    tr = reduceTutorial(tr.state, { type: 'ADVISOR_OPENED' });
+    expect(tr.state.advisorSubStep).toBe('routes');
+    tr = reduceTutorial(tr.state, { type: 'ADVISOR_CLOSED' });
+    expect(tr.state.stepIndex).toBe(11);
+    expect(tr.state.advisorSubStep).toBe('prompt');
+
+    // Pressing Next in Sub-step A skips cleanly to Monte Carlo & Appearance (index 12)
+    tr = reduceTutorial(tr.state, { type: 'NEXT_STEP' });
+    expect(tr.state.stepIndex).toBe(12);
+    expect(resolveTutorialStepCue(tr.state, baseLiveCtx)?.stepId).toBe('montecarlo-appearance');
   });
 
   it('skips cleanly mid-tutorial, shows golden ? callout, marks seen, and restores original snapshot', () => {

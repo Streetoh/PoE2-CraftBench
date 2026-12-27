@@ -438,6 +438,7 @@ export function CraftAdvisorModal({
         aria-modal="true"
         aria-labelledby="craft-advisor-title"
         data-craft-advisor-modal="true"
+        data-tutorial-target="advisor-modal"
       >
         <div className={styles.feedbackAccentBar} aria-hidden="true" />
 
@@ -477,6 +478,7 @@ export function CraftAdvisorModal({
             role="tab"
             aria-selected={mode === 'next'}
             data-advisor-tab="next"
+            data-tutorial-target="advisor-tab-next"
             className={`${styles.modalTab} ${mode === 'next' ? styles.modalTabActive : ''}`}
             onClick={() => setMode('next')}
           >
@@ -485,7 +487,7 @@ export function CraftAdvisorModal({
         </div>
 
         {/* Optional Collapsible League Prices Bar (Div / Ex, persisted in localStorage) */}
-        <div className={styles.advisorPricesWrap}>
+        <div className={styles.advisorPricesWrap} data-tutorial-target="advisor-prices-bar">
           <button
             type="button"
             className={styles.advisorPricesToggle}
@@ -687,7 +689,11 @@ export function CraftAdvisorModal({
                 </div>
 
                 {selectedRoute && (
-                  <div className={styles.advisorRoutePanel} data-advisor-route-panel={selectedRoute.id}>
+                  <div
+                    className={styles.advisorRoutePanel}
+                    data-advisor-route-panel={selectedRoute.id}
+                    data-tutorial-target="advisor-route-panel"
+                  >
                     <div className={styles.advisorRouteHead}>
                       <p className={styles.advisorRouteSummary}>
                         {t(selectedRoute.summaryKey, selectedRoute.summaryParams)}
@@ -696,6 +702,7 @@ export function CraftAdvisorModal({
                         type="button"
                         className={styles.feedbackPrimaryBtn}
                         data-advisor-practice-btn="true"
+                        data-tutorial-target="advisor-practice-btn"
                         title={t('advisor.practiceHint')}
                         onClick={() => {
                           const targetName =
