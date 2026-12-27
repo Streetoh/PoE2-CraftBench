@@ -528,6 +528,9 @@ export function AltarWorkbench({
                       <polygon points="10,4.5 12,10 10,15.5 8,10" fill="currentColor" stroke="none" />
                     </svg>
                     <span>{t('advisor.triggerBtn')}</span>
+                    <span className={styles.advisorBetaBadge} data-advisor-beta-badge="trigger">
+                      {t('advisor.beta.badge')}
+                    </span>
                   </button>
                 </div>
                 <button

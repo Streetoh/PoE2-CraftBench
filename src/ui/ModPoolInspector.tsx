@@ -66,6 +66,7 @@ export function ModPoolInspector({
   const [query, setQuery] = useState('');
   const [activeTag, setActiveTag] = useState<string>('all');
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [oddsInfoOpen, setOddsInfoOpen] = useState(false);
 
   const activePool = useMemo(() => {
     if (!item || !base || !classData) return null;
@@ -290,14 +291,31 @@ export function ModPoolInspector({
         <div className={styles.panelPad}>
           <Heading level={2}>{t('pool.title')}</Heading>
 
-          {/* Odds Mode Toggle */}
-          <div className={styles.weightToggleBox}>
-            <span className={styles.microLabel} title={t('pool.weightMode.tooltip')}>
-              {t('pool.weightMode.label')} ⓘ
-            </span>
+          {/* Odds Mode Toggle + Transparency Info Popover */}
+          <div className={styles.weightToggleBox} data-odds-model-box="true">
+            <div className={styles.weightLabelRow}>
+              <span className={styles.microLabel}>{t('pool.weightMode.label')}</span>
+              <button
+                type="button"
+                className={styles.poolInfoBtn}
+                title={t('pool.weightMode.tooltip')}
+                aria-label={t('pool.weightMode.infoAria')}
+                aria-expanded={oddsInfoOpen}
+                data-odds-info-btn="true"
+                onClick={() => setOddsInfoOpen((v) => !v)}
+              >
+                i
+              </button>
+            </div>
+            {oddsInfoOpen && (
+              <div className={styles.poolInfoPopover} role="note" data-odds-info-popover="true">
+                {t('pool.weightMode.tooltip')}
+              </div>
+            )}
             <div className={styles.weightBtns}>
               <button
                 type="button"
+                data-weight-mode-btn="estimated"
                 className={`${styles.weightBtn} ${weightMode === 'estimated' ? styles.weightBtnActive : ''}`}
                 onClick={() => setWeightMode('estimated')}
               >
@@ -305,6 +323,7 @@ export function ModPoolInspector({
               </button>
               <button
                 type="button"
+                data-weight-mode-btn="uniform"
                 className={`${styles.weightBtn} ${weightMode === 'uniform' ? styles.weightBtnActive : ''}`}
                 onClick={() => setWeightMode('uniform')}
               >

@@ -1,0 +1,2927 @@
+{
+  "updatedAt": "2026-12-27T18:34:39.612Z",
+  "source": "poe.ninja",
+  "sourceUrl": "https://poe.ninja/poe2/economy",
+  "defaultLeague": "Conquerors of Wraeclast",
+  "leagues": {
+    "Conquerors of Wraeclast": {
+      "divineToExalt": 362.1,
+      "items": {
+        "orb:alchemy": {
+          "exalt": 1.22,
+          "divine": 0.00336
+        },
+        "orb:exalted": {
+          "exalt": 1,
+          "divine": 0.00276
+        },
+        "orb:chaos": {
+          "exalt": 15.48,
+          "divine": 0.043
+        },
+        "orb:divine": {
+          "exalt": 362.1,
+          "divine": 1
+        },
+        "orb:annulment": {
+          "exalt": 139.2,
+          "divine": 0.385
+        },
+        "quality:artificers_orb": {
+          "exalt": 0.988,
+          "divine": 0.00273
+        },
+        "orb:augmentation": {
+          "exalt": 0.265,
+          "divine": 0.00073
+        },
+        "quality:arcanists_etcher": {
+          "exalt": 1.75,
+          "divine": 0.00482
+        },
+        "orb:fracturing": {
+          "exalt": 1021.1,
+          "divine": 2.82
+        },
+        "orb:regal_greater": {
+          "exalt": 2.18,
+          "divine": 0.00603
+        },
+        "orb:chaos_perfect": {
+          "exalt": 1039.2,
+          "divine": 2.87
+        },
+        "orb:exalted_perfect": {
+          "exalt": 829.2,
+          "divine": 2.29
+        },
+        "orb:regal_perfect": {
+          "exalt": 22.87,
+          "divine": 0.063
+        },
+        "orb:regal": {
+          "exalt": 0.842,
+          "divine": 0.00232
+        },
+        "quality:armourers_scrap": {
+          "exalt": 2.45,
+          "divine": 0.00676
+        },
+        "orb:chaos_greater": {
+          "exalt": 45.01,
+          "divine": 0.124
+        },
+        "orb:exalted_greater": {
+          "exalt": 5.79,
+          "divine": 0.016
+        },
+        "orb:augmentation_greater": {
+          "exalt": 0.465,
+          "divine": 0.00129
+        },
+        "orb:transmutation_greater": {
+          "exalt": 0.285,
+          "divine": 0.00079
+        },
+        "orb:mirror": {
+          "exalt": 931683.3,
+          "divine": 2573
+        },
+        "orb:augmentation_perfect": {
+          "exalt": 86.51,
+          "divine": 0.239
+        },
+        "orb:transmutation_perfect": {
+          "exalt": 22.45,
+          "divine": 0.062
+        },
+        "orb:transmutation": {
+          "exalt": 0.262,
+          "divine": 0.00072
+        },
+        "orb:vaal": {
+          "exalt": 4.88,
+          "divine": 0.013
+        },
+        "quality:blacksmiths_whetstone": {
+          "exalt": 1.58,
+          "divine": 0.00435
+        },
+        "omen:abyssal_echoes": {
+          "exalt": 702.5,
+          "divine": 1.94
+        },
+        "omen:dextral_annulment": {
+          "exalt": 2071.2,
+          "divine": 5.72
+        },
+        "omen:dextral_crystallisation": {
+          "exalt": 71.08,
+          "divine": 0.196
+        },
+        "omen:dextral_erasure": {
+          "exalt": 1991.6,
+          "divine": 5.5
+        },
+        "omen:greater_exaltation": {
+          "exalt": 5.08,
+          "divine": 0.014
+        },
+        "omen:omen_of_light": {
+          "exalt": 6293.3,
+          "divine": 17.38
+        },
+        "omen:sinistral_annulment": {
+          "exalt": 2480.4,
+          "divine": 6.85
+        },
+        "omen:sinistral_crystallisation": {
+          "exalt": 56.49,
+          "divine": 0.156
+        },
+        "omen:sinistral_exaltation": {
+          "exalt": 16.17,
+          "divine": 0.045
+        },
+        "omen:sinistral_necromancy": {
+          "exalt": 100.3,
+          "divine": 0.277
+        },
+        "omen:liege": {
+          "exalt": 0.473,
+          "divine": 0.00131
+        },
+        "omen:catalysing_exaltation": {
+          "exalt": 29.81,
+          "divine": 0.082
+        },
+        "omen:dextral_exaltation": {
+          "exalt": 10.43,
+          "divine": 0.029
+        },
+        "omen:dextral_necromancy": {
+          "exalt": 73.94,
+          "divine": 0.204
+        },
+        "omen:sinistral_erasure": {
+          "exalt": 2389.9,
+          "divine": 6.6
+        },
+        "omen:blackblooded": {
+          "exalt": 11.98,
+          "divine": 0.033
+        },
+        "omen:blessed": {
+          "exalt": 55.44,
+          "divine": 0.153
+        },
+        "omen:sovereign": {
+          "exalt": 0.371,
+          "divine": 0.00103
+        },
+        "omen:whittling": {
+          "exalt": 1734.5,
+          "divine": 4.79
+        },
+        "essence:ess_corrupted_bloodboundessence": {
+          "exalt": 114.5,
+          "divine": 0.316
+        },
+        "essence:ess_regular_attack": {
+          "exalt": 1,
+          "divine": 0.00276
+        },
+        "essence:ess_corrupted_delirium": {
+          "exalt": 24.22,
+          "divine": 0.067
+        },
+        "essence:ess_regular_lightning": {
+          "exalt": 1.32,
+          "divine": 0.00365
+        },
+        "essence:ess_regular_defences": {
+          "exalt": 3.41,
+          "divine": 0.00941
+        },
+        "essence:ess_regular_fire": {
+          "exalt": 2.72,
+          "divine": 0.00751
+        },
+        "essence:ess_regular_fireresist": {
+          "exalt": 2.32,
+          "divine": 0.0064
+        },
+        "essence:ess_regular_chaos": {
+          "exalt": 6.59,
+          "divine": 0.018
+        },
+        "essence:ess_regular_caster": {
+          "exalt": 5.14,
+          "divine": 0.014
+        },
+        "essence:ess_corrupted_breach": {
+          "exalt": 49.03,
+          "divine": 0.135
+        },
+        "essence:ess_regular_attribute": {
+          "exalt": 15.72,
+          "divine": 0.043
+        },
+        "essence:ess_greater_speedcaster": {
+          "exalt": 0.691,
+          "divine": 0.00191
+        },
+        "essence:ess_greater_ally": {
+          "exalt": 2.34,
+          "divine": 0.00647
+        },
+        "essence:ess_greater_defences": {
+          "exalt": 0.401,
+          "divine": 0.00111
+        },
+        "essence:ess_greater_fire": {
+          "exalt": 0.236,
+          "divine": 0.00065
+        },
+        "essence:ess_greater_lightningresist": {
+          "exalt": 1.51,
+          "divine": 0.00418
+        },
+        "essence:ess_greater_cold": {
+          "exalt": 0.29,
+          "divine": 0.0008
+        },
+        "essence:ess_greater_fireresist": {
+          "exalt": 1.54,
+          "divine": 0.00425
+        },
+        "essence:ess_greater_rarity": {
+          "exalt": 28.71,
+          "divine": 0.079
+        },
+        "essence:ess_greater_chaos": {
+          "exalt": 4.32,
+          "divine": 0.012
+        },
+        "essence:ess_greater_caster": {
+          "exalt": 0.711,
+          "divine": 0.00196
+        },
+        "essence:ess_greater_life": {
+          "exalt": 0.411,
+          "divine": 0.00114
+        },
+        "essence:ess_lesser_speedcaster": {
+          "exalt": 1.26,
+          "divine": 0.00349
+        },
+        "essence:ess_lesser_ally": {
+          "exalt": 1.93,
+          "divine": 0.00533
+        },
+        "essence:ess_lesser_cold": {
+          "exalt": 0.813,
+          "divine": 0.00224
+        },
+        "essence:ess_lesser_rarity": {
+          "exalt": 13.3,
+          "divine": 0.037
+        },
+        "essence:ess_lesser_mana": {
+          "exalt": 7.74,
+          "divine": 0.021
+        },
+        "essence:ess_perfect_physical": {
+          "exalt": 3.38,
+          "divine": 0.00933
+        },
+        "essence:ess_perfect_speedcaster": {
+          "exalt": 0.75,
+          "divine": 0.00207
+        },
+        "essence:ess_perfect_attack": {
+          "exalt": 31.2,
+          "divine": 0.086
+        },
+        "essence:ess_perfect_ally": {
+          "exalt": 17.75,
+          "divine": 0.049
+        },
+        "essence:ess_perfect_lightning": {
+          "exalt": 3.98,
+          "divine": 0.011
+        },
+        "essence:ess_perfect_defences": {
+          "exalt": 15.51,
+          "divine": 0.043
+        },
+        "essence:ess_perfect_speed": {
+          "exalt": 26.09,
+          "divine": 0.072
+        },
+        "essence:ess_perfect_rarity": {
+          "exalt": 9.77,
+          "divine": 0.027
+        },
+        "essence:ess_perfect_chaos": {
+          "exalt": 0.706,
+          "divine": 0.00195
+        },
+        "essence:ess_perfect_coldresist": {
+          "exalt": 0.677,
+          "divine": 0.00187
+        },
+        "essence:ess_perfect_life": {
+          "exalt": 0.545,
+          "divine": 0.0015
+        },
+        "essence:ess_perfect_attribute": {
+          "exalt": 3.18,
+          "divine": 0.00879
+        },
+        "essence:ess_regular_physical": {
+          "exalt": 27.33,
+          "divine": 0.075
+        },
+        "essence:ess_regular_speedcaster": {
+          "exalt": 2.72,
+          "divine": 0.00751
+        },
+        "essence:ess_regular_ally": {
+          "exalt": 2.33,
+          "divine": 0.00643
+        },
+        "essence:ess_regular_lightningresist": {
+          "exalt": 2.99,
+          "divine": 0.00826
+        },
+        "essence:ess_regular_speed": {
+          "exalt": 7.6,
+          "divine": 0.021
+        },
+        "essence:ess_corrupted_horror": {
+          "exalt": 329.4,
+          "divine": 0.91
+        },
+        "essence:ess_corrupted_hysteria": {
+          "exalt": 225.1,
+          "divine": 0.622
+        },
+        "essence:ess_regular_cold": {
+          "exalt": 1.57,
+          "divine": 0.00432
+        },
+        "essence:ess_corrupted_insanity": {
+          "exalt": 30.09,
+          "divine": 0.083
+        },
+        "essence:ess_regular_rarity": {
+          "exalt": 73.29,
+          "divine": 0.202
+        },
+        "essence:ess_regular_critical": {
+          "exalt": 3.9,
+          "divine": 0.011
+        },
+        "essence:ess_regular_coldresist": {
+          "exalt": 1.94,
+          "divine": 0.00536
+        },
+        "essence:ess_corrupted_abyss": {
+          "exalt": 13.83,
+          "divine": 0.038
+        },
+        "essence:ess_regular_life": {
+          "exalt": 10.04,
+          "divine": 0.028
+        },
+        "essence:ess_regular_mana": {
+          "exalt": 0.529,
+          "divine": 0.00146
+        },
+        "essence:ess_corrupted_sanguaressence": {
+          "exalt": 50.77,
+          "divine": 0.14
+        },
+        "essence:ess_greater_physical": {
+          "exalt": 2.21,
+          "divine": 0.0061
+        },
+        "essence:ess_greater_attack": {
+          "exalt": 0.198,
+          "divine": 0.00055
+        },
+        "essence:ess_greater_lightning": {
+          "exalt": 0.433,
+          "divine": 0.0012
+        },
+        "essence:ess_greater_speed": {
+          "exalt": 9.32,
+          "divine": 0.026
+        },
+        "essence:ess_greater_critical": {
+          "exalt": 3.37,
+          "divine": 0.00931
+        },
+        "essence:ess_greater_coldresist": {
+          "exalt": 1.41,
+          "divine": 0.00389
+        },
+        "essence:ess_greater_attribute": {
+          "exalt": 0.701,
+          "divine": 0.00194
+        },
+        "essence:ess_greater_mana": {
+          "exalt": 0.167,
+          "divine": 0.00046
+        },
+        "essence:ess_lesser_physical": {
+          "exalt": 13.09,
+          "divine": 0.036
+        },
+        "essence:ess_lesser_attack": {
+          "exalt": 0.6,
+          "divine": 0.00166
+        },
+        "essence:ess_lesser_lightning": {
+          "exalt": 4.52,
+          "divine": 0.012
+        },
+        "essence:ess_lesser_defences": {
+          "exalt": 0.611,
+          "divine": 0.00169
+        },
+        "essence:ess_lesser_fire": {
+          "exalt": 0.697,
+          "divine": 0.00193
+        },
+        "essence:ess_lesser_lightningresist": {
+          "exalt": 2.84,
+          "divine": 0.00784
+        },
+        "essence:ess_lesser_speed": {
+          "exalt": 5.09,
+          "divine": 0.014
+        },
+        "essence:ess_lesser_fireresist": {
+          "exalt": 0.415,
+          "divine": 0.00115
+        },
+        "essence:ess_lesser_chaos": {
+          "exalt": 5.33,
+          "divine": 0.015
+        },
+        "essence:ess_lesser_critical": {
+          "exalt": 1.78,
+          "divine": 0.00492
+        },
+        "essence:ess_lesser_caster": {
+          "exalt": 1.36,
+          "divine": 0.00376
+        },
+        "essence:ess_lesser_coldresist": {
+          "exalt": 0.827,
+          "divine": 0.00228
+        },
+        "essence:ess_lesser_life": {
+          "exalt": 1.48,
+          "divine": 0.00408
+        },
+        "essence:ess_lesser_attribute": {
+          "exalt": 0.9,
+          "divine": 0.00249
+        },
+        "essence:ess_perfect_fire": {
+          "exalt": 3.33,
+          "divine": 0.00921
+        },
+        "essence:ess_perfect_lightningresist": {
+          "exalt": 5.42,
+          "divine": 0.015
+        },
+        "essence:ess_perfect_cold": {
+          "exalt": 3.15,
+          "divine": 0.00871
+        },
+        "essence:ess_perfect_fireresist": {
+          "exalt": 0.705,
+          "divine": 0.00195
+        },
+        "essence:ess_perfect_critical": {
+          "exalt": 2.45,
+          "divine": 0.00676
+        },
+        "essence:ess_perfect_caster": {
+          "exalt": 1.2,
+          "divine": 0.00331
+        },
+        "essence:ess_perfect_mana": {
+          "exalt": 4.59,
+          "divine": 0.013
+        },
+        "league:altered_collarbone": {
+          "exalt": 292.6,
+          "divine": 0.808
+        },
+        "league:ancient_collarbone": {
+          "exalt": 782.1,
+          "divine": 2.16
+        },
+        "league:ancient_jawbone": {
+          "exalt": 2154.5,
+          "divine": 5.95
+        },
+        "league:ancient_rib": {
+          "exalt": 659,
+          "divine": 1.82
+        },
+        "league:gnawed_jawbone": {
+          "exalt": 5.12,
+          "divine": 0.014
+        },
+        "league:preserved_cranium": {
+          "exalt": 68.87,
+          "divine": 0.19
+        },
+        "league:preserved_jawbone": {
+          "exalt": 3,
+          "divine": 0.00827
+        },
+        "league:gnawed_collarbone": {
+          "exalt": 8.11,
+          "divine": 0.022
+        },
+        "league:gnawed_rib": {
+          "exalt": 3.78,
+          "divine": 0.01
+        },
+        "league:preserved_collarbone": {
+          "exalt": 46.93,
+          "divine": 0.13
+        },
+        "league:preserved_rib": {
+          "exalt": 5.34,
+          "divine": 0.015
+        },
+        "league:bloodvial_eldra": {
+          "exalt": 275.6,
+          "divine": 0.761
+        },
+        "league:bloodvial_komaki": {
+          "exalt": 269.7,
+          "divine": 0.745
+        },
+        "league:bloodvial_sevira": {
+          "exalt": 78.87,
+          "divine": 0.218
+        },
+        "league:auric_gold": {
+          "exalt": 615.6,
+          "divine": 1.7
+        },
+        "league:bloodvial_rithva": {
+          "exalt": 16.83,
+          "divine": 0.046
+        },
+        "league:sanguar_thread": {
+          "exalt": 1.25,
+          "divine": 0.00345
+        },
+        "league:eternal_gold": {
+          "exalt": 1796,
+          "divine": 4.96
+        },
+        "league:incurable_hide": {
+          "exalt": 90.63,
+          "divine": 0.25
+        },
+        "league:scarlet_hide": {
+          "exalt": 1.13,
+          "divine": 0.00312
+        },
+        "league:undying_hide": {
+          "exalt": 1806.9,
+          "divine": 4.99
+        },
+        "league:sanguar_resin": {
+          "exalt": 8.71,
+          "divine": 0.024
+        },
+        "league:crimson_iron": {
+          "exalt": 1.39,
+          "divine": 0.00384
+        },
+        "league:sanguar_oil": {
+          "exalt": 35.99,
+          "divine": 0.099
+        },
+        "league:raw_bloodstone": {
+          "exalt": 104.4,
+          "divine": 0.288
+        },
+        "league:sanguine_iron": {
+          "exalt": 276.6,
+          "divine": 0.764
+        },
+        "league:sovereign_iron": {
+          "exalt": 1872.1,
+          "divine": 5.17
+        },
+        "league:vermilion_gold": {
+          "exalt": 6.12,
+          "divine": 0.017
+        },
+        "quality:cat_attribute": {
+          "exalt": 14.65,
+          "divine": 0.04
+        },
+        "quality:cat_defences": {
+          "exalt": 5.15,
+          "divine": 0.014
+        },
+        "quality:cat_lightning": {
+          "exalt": 15.2,
+          "divine": 0.042
+        },
+        "quality:cat_life": {
+          "exalt": 20.67,
+          "divine": 0.057
+        },
+        "quality:cat_minion": {
+          "exalt": 13.46,
+          "divine": 0.037
+        },
+        "quality:cat_attack": {
+          "exalt": 111.1,
+          "divine": 0.307
+        },
+        "quality:jcat_defences": {
+          "exalt": 21.58,
+          "divine": 0.06
+        },
+        "quality:jcat_chaos": {
+          "exalt": 60.04,
+          "divine": 0.166
+        },
+        "quality:jcat_minion": {
+          "exalt": 405.6,
+          "divine": 1.12
+        },
+        "quality:jcat_speed": {
+          "exalt": 22.21,
+          "divine": 0.061
+        },
+        "quality:jcat_cold": {
+          "exalt": 46.31,
+          "divine": 0.128
+        },
+        "quality:cat_caster": {
+          "exalt": 53.01,
+          "divine": 0.146
+        },
+        "quality:cat_physical": {
+          "exalt": 4.96,
+          "divine": 0.014
+        },
+        "quality:cat_fire": {
+          "exalt": 28.94,
+          "divine": 0.08
+        },
+        "quality:cat_chaos": {
+          "exalt": 11.72,
+          "divine": 0.032
+        },
+        "quality:cat_mana": {
+          "exalt": 11.22,
+          "divine": 0.031
+        },
+        "quality:jcat_attribute": {
+          "exalt": 6.15,
+          "divine": 0.017
+        },
+        "quality:jcat_lightning": {
+          "exalt": 48.67,
+          "divine": 0.134
+        },
+        "quality:jcat_life": {
+          "exalt": 8.48,
+          "divine": 0.023
+        },
+        "quality:jcat_mana": {
+          "exalt": 8.65,
+          "divine": 0.024
+        },
+        "quality:jcat_attack": {
+          "exalt": 78.76,
+          "divine": 0.218
+        },
+        "quality:jcat_caster": {
+          "exalt": 40.3,
+          "divine": 0.111
+        },
+        "quality:jcat_physical": {
+          "exalt": 8.03,
+          "divine": 0.022
+        },
+        "quality:jcat_fire": {
+          "exalt": 63.8,
+          "divine": 0.176
+        },
+        "quality:cat_speed": {
+          "exalt": 22.94,
+          "divine": 0.063
+        },
+        "quality:cat_cold": {
+          "exalt": 14.52,
+          "divine": 0.04
+        },
+        "augment:Metadata/Items/SoulCores/RuneDexterity": {
+          "exalt": 5.78,
+          "divine": 0.016
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingOlrothsLegacy": {
+          "exalt": 60289.7,
+          "divine": 166.5
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients11": {
+          "exalt": 0.8,
+          "divine": 0.00221
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients28": {
+          "exalt": 1.16,
+          "divine": 0.0032
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients6": {
+          "exalt": 0.53,
+          "divine": 0.00146
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients8": {
+          "exalt": 0.962,
+          "divine": 0.00266
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients12": {
+          "exalt": 2.33,
+          "divine": 0.00644
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients7": {
+          "exalt": 3.22,
+          "divine": 0.00889
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients2": {
+          "exalt": 1.07,
+          "divine": 0.00296
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients29": {
+          "exalt": 0.937,
+          "divine": 0.00259
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients5": {
+          "exalt": 0.526,
+          "divine": 0.00145
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients13": {
+          "exalt": 19.43,
+          "divine": 0.054
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients4": {
+          "exalt": 3.05,
+          "divine": 0.00843
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients1": {
+          "exalt": 6.57,
+          "divine": 0.018
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients10": {
+          "exalt": 2.7,
+          "divine": 0.00746
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients3": {
+          "exalt": 1.4,
+          "divine": 0.00387
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingAdditionalCraftedMod": {
+          "exalt": 568.5,
+          "divine": 1.57
+        },
+        "augment:Metadata/Items/SoulCores/RuneConvertChaos": {
+          "exalt": 29.91,
+          "divine": 0.083
+        },
+        "augment:Metadata/Items/SoulCores/RuneLife": {
+          "exalt": 8.72,
+          "divine": 0.024
+        },
+        "augment:Metadata/Items/SoulCores/RuneConvertCold": {
+          "exalt": 3.14,
+          "divine": 0.00866
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket": {
+          "exalt": 195,
+          "divine": 0.539
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients27": {
+          "exalt": 2.28,
+          "divine": 0.0063
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients9": {
+          "exalt": 5.4,
+          "divine": 0.015
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial18": {
+          "exalt": 22.57,
+          "divine": 0.062
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial15": {
+          "exalt": 9.13,
+          "divine": 0.025
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial14": {
+          "exalt": 1.41,
+          "divine": 0.00389
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial10": {
+          "exalt": 19.6,
+          "divine": 0.054
+        },
+        "augment:Metadata/Items/SoulCores/EmergentPossibility": {
+          "exalt": 1904.6,
+          "divine": 5.26
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial9": {
+          "exalt": 60.54,
+          "divine": 0.167
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial13": {
+          "exalt": 10.02,
+          "divine": 0.028
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial7": {
+          "exalt": 10.23,
+          "divine": 0.028
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial20": {
+          "exalt": 7.06,
+          "divine": 0.02
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial17": {
+          "exalt": 5.16,
+          "divine": 0.014
+        },
+        "augment:Metadata/Items/SoulCores/RuneCold": {
+          "exalt": 5.19,
+          "divine": 0.014
+        },
+        "augment:Metadata/Items/SoulCores/RuneDexterityGreater": {
+          "exalt": 1.25,
+          "divine": 0.00345
+        },
+        "augment:Metadata/Items/SoulCores/RuneFireGreater": {
+          "exalt": 0.761,
+          "divine": 0.0021
+        },
+        "augment:Metadata/Items/SoulCores/RuneManaRecoveryGreater": {
+          "exalt": 0.394,
+          "divine": 0.00109
+        },
+        "augment:Metadata/Items/SoulCores/RuneIntelligenceGreater": {
+          "exalt": 1.17,
+          "divine": 0.00322
+        },
+        "augment:Metadata/Items/SoulCores/RuneStrengthGreater": {
+          "exalt": 6.39,
+          "divine": 0.018
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial1": {
+          "exalt": 198.4,
+          "divine": 0.548
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial4": {
+          "exalt": 70.17,
+          "divine": 0.194
+        },
+        "augment:Metadata/Items/SoulCores/RuneStunGreater": {
+          "exalt": 0.153,
+          "divine": 0.00042
+        },
+        "augment:Metadata/Items/SoulCores/RuneManaRecovery": {
+          "exalt": 3.34,
+          "divine": 0.00922
+        },
+        "augment:Metadata/Items/SoulCores/RuneEnhance": {
+          "exalt": 18.04,
+          "divine": 0.05
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingMarksmanInfluence": {
+          "exalt": 133.1,
+          "divine": 0.368
+        },
+        "augment:Metadata/Items/SoulCores/RuneFireLesser": {
+          "exalt": 0.869,
+          "divine": 0.0024
+        },
+        "augment:Metadata/Items/SoulCores/RuneManaRecoveryLesser": {
+          "exalt": 1.08,
+          "divine": 0.00299
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeRecoveryLesser": {
+          "exalt": 1.88,
+          "divine": 0.0052
+        },
+        "augment:Metadata/Items/SoulCores/RuneIntelligenceLesser": {
+          "exalt": 3.7,
+          "divine": 0.01
+        },
+        "augment:Metadata/Items/SoulCores/RuneWard1Lesser": {
+          "exalt": 2.75,
+          "divine": 0.0076
+        },
+        "augment:Metadata/Items/SoulCores/RuneUpgrade": {
+          "exalt": 196.5,
+          "divine": 0.543
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingSoulInfluence": {
+          "exalt": 45.12,
+          "divine": 0.125
+        },
+        "augment:Metadata/Items/SoulCores/RuneDexterityPerfect": {
+          "exalt": 706.1,
+          "divine": 1.95
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifePerfect": {
+          "exalt": 554,
+          "divine": 1.53
+        },
+        "augment:Metadata/Items/SoulCores/RuneWard2Perfect": {
+          "exalt": 789.4,
+          "divine": 2.18
+        },
+        "augment:Metadata/Items/SoulCores/RuneFirePerfect": {
+          "exalt": 601.1,
+          "divine": 1.66
+        },
+        "augment:Metadata/Items/SoulCores/RuneColdPerfect": {
+          "exalt": 615.6,
+          "divine": 1.7
+        },
+        "augment:Metadata/Items/SoulCores/RuneManaRecoveryPerfect": {
+          "exalt": 680.7,
+          "divine": 1.88
+        },
+        "augment:Metadata/Items/SoulCores/RuneManaPerfect": {
+          "exalt": 572.1,
+          "divine": 1.58
+        },
+        "augment:Metadata/Items/SoulCores/RuneStunPerfect": {
+          "exalt": 568.5,
+          "divine": 1.57
+        },
+        "augment:Metadata/Items/SoulCores/RuneLightningPerfect": {
+          "exalt": 557.6,
+          "divine": 1.54
+        },
+        "augment:Metadata/Items/SoulCores/RuneIntelligence": {
+          "exalt": 5.8,
+          "divine": 0.016
+        },
+        "augment:Metadata/Items/SoulCores/RuneStrength": {
+          "exalt": 7.27,
+          "divine": 0.02
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients16": {
+          "exalt": 15.5,
+          "divine": 0.043
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients26": {
+          "exalt": 7.74,
+          "divine": 0.021
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients23": {
+          "exalt": 2.43,
+          "divine": 0.00671
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients20": {
+          "exalt": 56.85,
+          "divine": 0.157
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients22": {
+          "exalt": 7.89,
+          "divine": 0.022
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial12": {
+          "exalt": 5.48,
+          "divine": 0.015
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial6": {
+          "exalt": 24.91,
+          "divine": 0.069
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingAdditionalSuffix": {
+          "exalt": 259.2,
+          "divine": 0.716
+        },
+        "augment:Metadata/Items/SoulCores/RuneLightning": {
+          "exalt": 6.47,
+          "divine": 0.018
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial19": {
+          "exalt": 3.08,
+          "divine": 0.00851
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial16": {
+          "exalt": 4.63,
+          "divine": 0.013
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial23": {
+          "exalt": 1.36,
+          "divine": 0.00377
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial25": {
+          "exalt": 10.71,
+          "divine": 0.03
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingDestructionInfluence": {
+          "exalt": 5.96,
+          "divine": 0.016
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingTimeInfluence": {
+          "exalt": 170.1,
+          "divine": 0.47
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingBerserkerInfluence": {
+          "exalt": 64.96,
+          "divine": 0.179
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial18": {
+          "exalt": 1.64,
+          "divine": 0.00453
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial9": {
+          "exalt": 0.882,
+          "divine": 0.00244
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial20": {
+          "exalt": 1.13,
+          "divine": 0.00313
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial14": {
+          "exalt": 6.09,
+          "divine": 0.017
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial24": {
+          "exalt": 0.875,
+          "divine": 0.00242
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial19": {
+          "exalt": 1,
+          "divine": 0.00276
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial1": {
+          "exalt": 4.61,
+          "divine": 0.013
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial21": {
+          "exalt": 1.83,
+          "divine": 0.00506
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial10": {
+          "exalt": 0.8,
+          "divine": 0.00221
+        },
+        "augment:Metadata/Items/SoulCores/RuneWard1Normal": {
+          "exalt": 2.34,
+          "divine": 0.00647
+        },
+        "augment:Metadata/Items/SoulCores/RuneWard2Normal": {
+          "exalt": 61.92,
+          "divine": 0.171
+        },
+        "augment:Metadata/Items/SoulCores/RuneFire": {
+          "exalt": 1.98,
+          "divine": 0.00547
+        },
+        "augment:Metadata/Items/SoulCores/EmergentInstinct": {
+          "exalt": 8.61,
+          "divine": 0.024
+        },
+        "augment:Metadata/Items/SoulCores/EmergentProtection": {
+          "exalt": 3755,
+          "divine": 10.37
+        },
+        "augment:Metadata/Items/SoulCores/EmergentVigour": {
+          "exalt": 4569.7,
+          "divine": 12.62
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial8": {
+          "exalt": 1.12,
+          "divine": 0.00309
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeGreater": {
+          "exalt": 3.07,
+          "divine": 0.00847
+        },
+        "augment:Metadata/Items/SoulCores/RuneWard2Greater": {
+          "exalt": 1.37,
+          "divine": 0.00378
+        },
+        "augment:Metadata/Items/SoulCores/RuneColdGreater": {
+          "exalt": 0.693,
+          "divine": 0.00191
+        },
+        "augment:Metadata/Items/SoulCores/RuneEnhanceGreater": {
+          "exalt": 3.08,
+          "divine": 0.00852
+        },
+        "augment:Metadata/Items/SoulCores/RuneManaGreater": {
+          "exalt": 0.576,
+          "divine": 0.00159
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeRecoveryGreater": {
+          "exalt": 0.703,
+          "divine": 0.00194
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial3": {
+          "exalt": 1194.9,
+          "divine": 3.3
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial2": {
+          "exalt": 54.17,
+          "divine": 0.15
+        },
+        "augment:Metadata/Items/SoulCores/RuneLightningGreater": {
+          "exalt": 1.04,
+          "divine": 0.00288
+        },
+        "augment:Metadata/Items/SoulCores/RuneWard1Greater": {
+          "exalt": 4.19,
+          "divine": 0.012
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial5": {
+          "exalt": 46.49,
+          "divine": 0.128
+        },
+        "augment:Metadata/Items/SoulCores/RuneConvertLightning": {
+          "exalt": 2.62,
+          "divine": 0.00724
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingDecayInfluence": {
+          "exalt": 140,
+          "divine": 0.387
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial22": {
+          "exalt": 2.23,
+          "divine": 0.00616
+        },
+        "augment:Metadata/Items/SoulCores/RuneDexterityLesser": {
+          "exalt": 3.06,
+          "divine": 0.00845
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeLesser": {
+          "exalt": 8.57,
+          "divine": 0.024
+        },
+        "augment:Metadata/Items/SoulCores/RuneColdLesser": {
+          "exalt": 3.31,
+          "divine": 0.00913
+        },
+        "augment:Metadata/Items/SoulCores/RuneEnhanceLesser": {
+          "exalt": 6.62,
+          "divine": 0.018
+        },
+        "augment:Metadata/Items/SoulCores/RuneManaLesser": {
+          "exalt": 0.205,
+          "divine": 0.00056
+        },
+        "augment:Metadata/Items/SoulCores/RuneStrengthLesser": {
+          "exalt": 7.38,
+          "divine": 0.02
+        },
+        "augment:Metadata/Items/SoulCores/RuneStunLesser": {
+          "exalt": 0.37,
+          "divine": 0.00102
+        },
+        "augment:Metadata/Items/SoulCores/RuneLightningLesser": {
+          "exalt": 2.19,
+          "divine": 0.00606
+        },
+        "augment:Metadata/Items/SoulCores/RuneMana": {
+          "exalt": 0.815,
+          "divine": 0.00225
+        },
+        "augment:Metadata/Items/SoulCores/RuneConvertFire": {
+          "exalt": 3.35,
+          "divine": 0.00925
+        },
+        "augment:Metadata/Items/SoulCores/RuneEnhancePerfect": {
+          "exalt": 550.4,
+          "divine": 1.52
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeRecoveryPerfect": {
+          "exalt": 568.5,
+          "divine": 1.57
+        },
+        "augment:Metadata/Items/SoulCores/RuneIntelligencePerfect": {
+          "exalt": 655.4,
+          "divine": 1.81
+        },
+        "augment:Metadata/Items/SoulCores/RuneStrengthPerfect": {
+          "exalt": 557.6,
+          "divine": 1.54
+        },
+        "augment:Metadata/Items/SoulCores/RuneWard1Perfect": {
+          "exalt": 717,
+          "divine": 1.98
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeRecovery": {
+          "exalt": 1.84,
+          "divine": 0.00509
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients19": {
+          "exalt": 12.64,
+          "divine": 0.035
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients17": {
+          "exalt": 10.7,
+          "divine": 0.03
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients24": {
+          "exalt": 52.65,
+          "divine": 0.145
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients18": {
+          "exalt": 57.32,
+          "divine": 0.158
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients15": {
+          "exalt": 16.32,
+          "divine": 0.045
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients21": {
+          "exalt": 3.03,
+          "divine": 0.00837
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients25": {
+          "exalt": 0.733,
+          "divine": 0.00203
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients14": {
+          "exalt": 6.62,
+          "divine": 0.018
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial11": {
+          "exalt": 7.05,
+          "divine": 0.019
+        },
+        "augment:Metadata/Items/SoulCores/RuneStun": {
+          "exalt": 0.583,
+          "divine": 0.00161
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial21": {
+          "exalt": 1.47,
+          "divine": 0.00406
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial24": {
+          "exalt": 4.75,
+          "divine": 0.013
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial16": {
+          "exalt": 3.25,
+          "divine": 0.00899
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial23": {
+          "exalt": 2.08,
+          "divine": 0.00573
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial4": {
+          "exalt": 0.889,
+          "divine": 0.00246
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial3": {
+          "exalt": 3.82,
+          "divine": 0.011
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial13": {
+          "exalt": 0.8,
+          "divine": 0.00221
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial15": {
+          "exalt": 3.45,
+          "divine": 0.00953
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial2": {
+          "exalt": 0.852,
+          "divine": 0.00235
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial8": {
+          "exalt": 0.587,
+          "divine": 0.00162
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial4": {
+          "exalt": 11.7,
+          "divine": 0.032
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial31": {
+          "exalt": 68.62,
+          "divine": 0.19
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial30": {
+          "exalt": 323.1,
+          "divine": 0.892
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial29": {
+          "exalt": 216,
+          "divine": 0.596
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial32": {
+          "exalt": 41.32,
+          "divine": 0.114
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial13": {
+          "exalt": 3.92,
+          "divine": 0.011
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial14": {
+          "exalt": 10.52,
+          "divine": 0.029
+        },
+        "augment:Metadata/Items/SoulCores/ThesisOfSacrifice": {
+          "exalt": 141.1,
+          "divine": 0.39
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial9": {
+          "exalt": 58.84,
+          "divine": 0.163
+        },
+        "augment:Metadata/Items/SoulCores/ThesisOfBlood": {
+          "exalt": 31372.3,
+          "divine": 86.64
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial26": {
+          "exalt": 49.72,
+          "divine": 0.137
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial16": {
+          "exalt": 5.62,
+          "divine": 0.016
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial17": {
+          "exalt": 611.9,
+          "divine": 1.69
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial24": {
+          "exalt": 34.62,
+          "divine": 0.096
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial23": {
+          "exalt": 2614.4,
+          "divine": 7.22
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial19": {
+          "exalt": 67.39,
+          "divine": 0.186
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial5": {
+          "exalt": 394.7,
+          "divine": 1.09
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreLight": {
+          "exalt": 485.2,
+          "divine": 1.34
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreEnlighten": {
+          "exalt": 67.13,
+          "divine": 0.185
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreMaxLife": {
+          "exalt": 298,
+          "divine": 0.823
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreBleed": {
+          "exalt": 24.94,
+          "divine": 0.069
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreIgnite": {
+          "exalt": 27.62,
+          "divine": 0.076
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreChaos": {
+          "exalt": 99.43,
+          "divine": 0.275
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreCrit": {
+          "exalt": 39.32,
+          "divine": 0.109
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreElemental": {
+          "exalt": 24.57,
+          "divine": 0.068
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreIntelligence": {
+          "exalt": 43.78,
+          "divine": 0.121
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial3": {
+          "exalt": 10.67,
+          "divine": 0.029
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial15": {
+          "exalt": 15.32,
+          "divine": 0.042
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial10": {
+          "exalt": 49.72,
+          "divine": 0.137
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial11": {
+          "exalt": 10.52,
+          "divine": 0.029
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial1": {
+          "exalt": 12.18,
+          "divine": 0.034
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial20": {
+          "exalt": 142.3,
+          "divine": 0.393
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial22": {
+          "exalt": 42.08,
+          "divine": 0.116
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial21": {
+          "exalt": 4041,
+          "divine": 11.16
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial25": {
+          "exalt": 56.56,
+          "divine": 0.156
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial27": {
+          "exalt": 106.3,
+          "divine": 0.294
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial18": {
+          "exalt": 44.14,
+          "divine": 0.122
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial28": {
+          "exalt": 47.18,
+          "divine": 0.13
+        },
+        "augment:Metadata/Items/SoulCores/ThesisOfSouls": {
+          "exalt": 26100.2,
+          "divine": 72.08
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial8": {
+          "exalt": 2371.8,
+          "divine": 6.55
+        },
+        "augment:Metadata/Items/SoulCores/ThesisOfExperiments": {
+          "exalt": 4106.2,
+          "divine": 11.34
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreStrength": {
+          "exalt": 21.94,
+          "divine": 0.061
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreDexterity": {
+          "exalt": 26.91,
+          "divine": 0.074
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpeed": {
+          "exalt": 91.9,
+          "divine": 0.254
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreFreeze": {
+          "exalt": 22.33,
+          "divine": 0.062
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreVision": {
+          "exalt": 22.14,
+          "divine": 0.061
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreShock": {
+          "exalt": 24.88,
+          "divine": 0.069
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreMaxMana": {
+          "exalt": 26.39,
+          "divine": 0.073
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial12": {
+          "exalt": 11.17,
+          "divine": 0.031
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial6": {
+          "exalt": 1289.1,
+          "divine": 3.56
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial7": {
+          "exalt": 5.22,
+          "divine": 0.014
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial2": {
+          "exalt": 14.63,
+          "divine": 0.04
+        }
+      }
+    },
+    "HC Conquerors of Wraeclast": {
+      "divineToExalt": 142.7,
+      "items": {
+        "orb:alchemy": {
+          "exalt": 0.566,
+          "divine": 0.00396
+        },
+        "orb:exalted": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "orb:annulment": {
+          "exalt": 53.21,
+          "divine": 0.373
+        },
+        "orb:divine": {
+          "exalt": 142.7,
+          "divine": 1
+        },
+        "quality:artificers_orb": {
+          "exalt": 0.608,
+          "divine": 0.00426
+        },
+        "orb:chaos": {
+          "exalt": 6.21,
+          "divine": 0.044
+        },
+        "orb:augmentation": {
+          "exalt": 0.061,
+          "divine": 0.00043
+        },
+        "quality:arcanists_etcher": {
+          "exalt": 0.934,
+          "divine": 0.00655
+        },
+        "orb:regal_perfect": {
+          "exalt": 56.01,
+          "divine": 0.393
+        },
+        "orb:regal": {
+          "exalt": 0.187,
+          "divine": 0.00131
+        },
+        "quality:armourers_scrap": {
+          "exalt": 1.55,
+          "divine": 0.011
+        },
+        "orb:fracturing": {
+          "exalt": 392.4,
+          "divine": 2.75
+        },
+        "orb:chaos_perfect": {
+          "exalt": 401,
+          "divine": 2.81
+        },
+        "orb:exalted_perfect": {
+          "exalt": 355.3,
+          "divine": 2.49
+        },
+        "orb:regal_greater": {
+          "exalt": 2.61,
+          "divine": 0.018
+        },
+        "orb:chaos_greater": {
+          "exalt": 16.34,
+          "divine": 0.115
+        },
+        "orb:exalted_greater": {
+          "exalt": 14.74,
+          "divine": 0.103
+        },
+        "orb:augmentation_greater": {
+          "exalt": 0.367,
+          "divine": 0.00257
+        },
+        "orb:transmutation_greater": {
+          "exalt": 0.701,
+          "divine": 0.00491
+        },
+        "orb:mirror": {
+          "exalt": 121295,
+          "divine": 850
+        },
+        "orb:augmentation_perfect": {
+          "exalt": 23.72,
+          "divine": 0.166
+        },
+        "orb:transmutation_perfect": {
+          "exalt": 13.45,
+          "divine": 0.094
+        },
+        "orb:transmutation": {
+          "exalt": 0.066,
+          "divine": 0.00047
+        },
+        "orb:vaal": {
+          "exalt": 4.83,
+          "divine": 0.034
+        },
+        "quality:blacksmiths_whetstone": {
+          "exalt": 0.356,
+          "divine": 0.0025
+        },
+        "omen:abyssal_echoes": {
+          "exalt": 506.6,
+          "divine": 3.55
+        },
+        "omen:sinistral_exaltation": {
+          "exalt": 6.35,
+          "divine": 0.045
+        },
+        "omen:sinistral_necromancy": {
+          "exalt": 67.6,
+          "divine": 0.474
+        },
+        "omen:dextral_annulment": {
+          "exalt": 763.4,
+          "divine": 5.35
+        },
+        "omen:dextral_crystallisation": {
+          "exalt": 57.11,
+          "divine": 0.4
+        },
+        "omen:dextral_erasure": {
+          "exalt": 749.2,
+          "divine": 5.25
+        },
+        "omen:omen_of_light": {
+          "exalt": 1719.5,
+          "divine": 12.05
+        },
+        "omen:sinistral_annulment": {
+          "exalt": 421,
+          "divine": 2.95
+        },
+        "omen:sinistral_crystallisation": {
+          "exalt": 59.59,
+          "divine": 0.418
+        },
+        "omen:greater_exaltation": {
+          "exalt": 5.58,
+          "divine": 0.039
+        },
+        "omen:catalysing_exaltation": {
+          "exalt": 22.39,
+          "divine": 0.157
+        },
+        "omen:dextral_exaltation": {
+          "exalt": 15.48,
+          "divine": 0.109
+        },
+        "omen:dextral_necromancy": {
+          "exalt": 18.07,
+          "divine": 0.127
+        },
+        "omen:sinistral_erasure": {
+          "exalt": 421,
+          "divine": 2.95
+        },
+        "omen:blackblooded": {
+          "exalt": 17.21,
+          "divine": 0.121
+        },
+        "omen:blessed": {
+          "exalt": 48.73,
+          "divine": 0.342
+        },
+        "omen:liege": {
+          "exalt": 1.21,
+          "divine": 0.00851
+        },
+        "omen:sovereign": {
+          "exalt": 1.62,
+          "divine": 0.011
+        },
+        "omen:whittling": {
+          "exalt": 478,
+          "divine": 3.35
+        },
+        "essence:ess_regular_defences": {
+          "exalt": 19.99,
+          "divine": 0.14
+        },
+        "essence:ess_greater_defences": {
+          "exalt": 1.9,
+          "divine": 0.013
+        },
+        "essence:ess_greater_fireresist": {
+          "exalt": 4.3,
+          "divine": 0.03
+        },
+        "essence:ess_greater_rarity": {
+          "exalt": 12.92,
+          "divine": 0.091
+        },
+        "essence:ess_greater_chaos": {
+          "exalt": 6.32,
+          "divine": 0.044
+        },
+        "essence:ess_greater_caster": {
+          "exalt": 1.21,
+          "divine": 0.00847
+        },
+        "essence:ess_corrupted_breach": {
+          "exalt": 46.18,
+          "divine": 0.324
+        },
+        "essence:ess_greater_ally": {
+          "exalt": 2.02,
+          "divine": 0.014
+        },
+        "essence:ess_regular_physical": {
+          "exalt": 20.23,
+          "divine": 0.142
+        },
+        "essence:ess_regular_ally": {
+          "exalt": 14.5,
+          "divine": 0.102
+        },
+        "essence:ess_regular_fire": {
+          "exalt": 6,
+          "divine": 0.042
+        },
+        "essence:ess_regular_lightningresist": {
+          "exalt": 11.57,
+          "divine": 0.081
+        },
+        "essence:ess_corrupted_horror": {
+          "exalt": 186.9,
+          "divine": 1.31
+        },
+        "essence:ess_corrupted_hysteria": {
+          "exalt": 254,
+          "divine": 1.78
+        },
+        "essence:ess_regular_cold": {
+          "exalt": 4,
+          "divine": 0.028
+        },
+        "essence:ess_corrupted_insanity": {
+          "exalt": 43.77,
+          "divine": 0.307
+        },
+        "essence:ess_regular_fireresist": {
+          "exalt": 9.38,
+          "divine": 0.066
+        },
+        "essence:ess_regular_rarity": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "essence:ess_regular_critical": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "essence:ess_regular_caster": {
+          "exalt": 6.5,
+          "divine": 0.046
+        },
+        "essence:ess_regular_coldresist": {
+          "exalt": 11.46,
+          "divine": 0.08
+        },
+        "essence:ess_corrupted_abyss": {
+          "exalt": 5.67,
+          "divine": 0.04
+        },
+        "essence:ess_regular_life": {
+          "exalt": 7.73,
+          "divine": 0.054
+        },
+        "essence:ess_regular_attribute": {
+          "exalt": 4.5,
+          "divine": 0.032
+        },
+        "essence:ess_regular_mana": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "essence:ess_corrupted_delirium": {
+          "exalt": 28,
+          "divine": 0.196
+        },
+        "essence:ess_regular_lightning": {
+          "exalt": 19.99,
+          "divine": 0.14
+        },
+        "essence:ess_regular_chaos": {
+          "exalt": 11.9,
+          "divine": 0.083
+        },
+        "essence:ess_greater_speedcaster": {
+          "exalt": 0.5,
+          "divine": 0.0035
+        },
+        "essence:ess_greater_fire": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "essence:ess_greater_cold": {
+          "exalt": 1.25,
+          "divine": 0.00876
+        },
+        "essence:ess_lesser_speedcaster": {
+          "exalt": 2,
+          "divine": 0.014
+        },
+        "essence:ess_lesser_mana": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "essence:ess_perfect_physical": {
+          "exalt": 9.83,
+          "divine": 0.069
+        },
+        "essence:ess_perfect_attack": {
+          "exalt": 29.08,
+          "divine": 0.204
+        },
+        "essence:ess_perfect_speed": {
+          "exalt": 3.06,
+          "divine": 0.021
+        },
+        "essence:ess_greater_physical": {
+          "exalt": 7.73,
+          "divine": 0.054
+        },
+        "essence:ess_greater_attack": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "essence:ess_greater_lightning": {
+          "exalt": 1.75,
+          "divine": 0.012
+        },
+        "essence:ess_greater_lightningresist": {
+          "exalt": 4.94,
+          "divine": 0.035
+        },
+        "essence:ess_greater_speed": {
+          "exalt": 4.06,
+          "divine": 0.028
+        },
+        "essence:ess_greater_critical": {
+          "exalt": 3.36,
+          "divine": 0.024
+        },
+        "essence:ess_greater_coldresist": {
+          "exalt": 4.53,
+          "divine": 0.032
+        },
+        "essence:ess_greater_life": {
+          "exalt": 2.14,
+          "divine": 0.015
+        },
+        "essence:ess_greater_attribute": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "essence:ess_greater_mana": {
+          "exalt": 0.256,
+          "divine": 0.0018
+        },
+        "essence:ess_lesser_physical": {
+          "exalt": 11.83,
+          "divine": 0.083
+        },
+        "essence:ess_lesser_ally": {
+          "exalt": 10.5,
+          "divine": 0.074
+        },
+        "essence:ess_lesser_lightning": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "essence:ess_lesser_defences": {
+          "exalt": 5.43,
+          "divine": 0.038
+        },
+        "essence:ess_lesser_lightningresist": {
+          "exalt": 0.5,
+          "divine": 0.0035
+        },
+        "essence:ess_lesser_speed": {
+          "exalt": 37.49,
+          "divine": 0.263
+        },
+        "essence:ess_lesser_cold": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "essence:ess_lesser_fireresist": {
+          "exalt": 0.85,
+          "divine": 0.00596
+        },
+        "essence:ess_perfect_ally": {
+          "exalt": 10.23,
+          "divine": 0.072
+        },
+        "essence:ess_perfect_lightning": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "essence:ess_perfect_defences": {
+          "exalt": 8.65,
+          "divine": 0.061
+        },
+        "essence:ess_perfect_fire": {
+          "exalt": 6,
+          "divine": 0.042
+        },
+        "essence:ess_perfect_lightningresist": {
+          "exalt": 6.5,
+          "divine": 0.046
+        },
+        "essence:ess_perfect_cold": {
+          "exalt": 17,
+          "divine": 0.119
+        },
+        "essence:ess_perfect_fireresist": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "essence:ess_perfect_rarity": {
+          "exalt": 8.66,
+          "divine": 0.061
+        },
+        "essence:ess_perfect_chaos": {
+          "exalt": 4.33,
+          "divine": 0.03
+        },
+        "essence:ess_perfect_critical": {
+          "exalt": 31.69,
+          "divine": 0.222
+        },
+        "essence:ess_perfect_caster": {
+          "exalt": 4.17,
+          "divine": 0.029
+        },
+        "essence:ess_perfect_life": {
+          "exalt": 2.25,
+          "divine": 0.016
+        },
+        "essence:ess_perfect_attribute": {
+          "exalt": 5.16,
+          "divine": 0.036
+        },
+        "essence:ess_perfect_mana": {
+          "exalt": 3,
+          "divine": 0.021
+        },
+        "essence:ess_lesser_caster": {
+          "exalt": 7,
+          "divine": 0.049
+        },
+        "essence:ess_perfect_coldresist": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "league:altered_collarbone": {
+          "exalt": 138,
+          "divine": 0.967
+        },
+        "league:ancient_collarbone": {
+          "exalt": 295.4,
+          "divine": 2.07
+        },
+        "league:ancient_rib": {
+          "exalt": 403.8,
+          "divine": 2.83
+        },
+        "league:gnawed_jawbone": {
+          "exalt": 5.21,
+          "divine": 0.037
+        },
+        "league:preserved_cranium": {
+          "exalt": 24.56,
+          "divine": 0.172
+        },
+        "league:preserved_jawbone": {
+          "exalt": 4.01,
+          "divine": 0.028
+        },
+        "league:ancient_jawbone": {
+          "exalt": 887.6,
+          "divine": 6.22
+        },
+        "league:gnawed_collarbone": {
+          "exalt": 8.13,
+          "divine": 0.057
+        },
+        "league:gnawed_rib": {
+          "exalt": 10.64,
+          "divine": 0.075
+        },
+        "league:preserved_collarbone": {
+          "exalt": 24.79,
+          "divine": 0.174
+        },
+        "league:preserved_rib": {
+          "exalt": 10.88,
+          "divine": 0.076
+        },
+        "league:bloodvial_eldra": {
+          "exalt": 111.9,
+          "divine": 0.784
+        },
+        "league:bloodvial_komaki": {
+          "exalt": 106.5,
+          "divine": 0.746
+        },
+        "league:bloodvial_sevira": {
+          "exalt": 72.41,
+          "divine": 0.507
+        },
+        "league:auric_gold": {
+          "exalt": 262.6,
+          "divine": 1.84
+        },
+        "league:sanguar_thread": {
+          "exalt": 4.25,
+          "divine": 0.03
+        },
+        "league:incurable_hide": {
+          "exalt": 61.87,
+          "divine": 0.434
+        },
+        "league:scarlet_hide": {
+          "exalt": 5.31,
+          "divine": 0.037
+        },
+        "league:sanguar_resin": {
+          "exalt": 12.87,
+          "divine": 0.09
+        },
+        "league:crimson_iron": {
+          "exalt": 3.4,
+          "divine": 0.024
+        },
+        "league:sanguar_oil": {
+          "exalt": 27.27,
+          "divine": 0.191
+        },
+        "league:eternal_gold": {
+          "exalt": 776.3,
+          "divine": 5.44
+        },
+        "league:undying_hide": {
+          "exalt": 749.2,
+          "divine": 5.25
+        },
+        "league:bloodvial_rithva": {
+          "exalt": 21.06,
+          "divine": 0.148
+        },
+        "league:raw_bloodstone": {
+          "exalt": 35.82,
+          "divine": 0.251
+        },
+        "league:sanguine_iron": {
+          "exalt": 98.21,
+          "divine": 0.688
+        },
+        "league:sovereign_iron": {
+          "exalt": 856.2,
+          "divine": 6
+        },
+        "league:vermilion_gold": {
+          "exalt": 9.83,
+          "divine": 0.069
+        },
+        "quality:cat_attribute": {
+          "exalt": 8.4,
+          "divine": 0.059
+        },
+        "quality:cat_life": {
+          "exalt": 10.87,
+          "divine": 0.076
+        },
+        "quality:cat_chaos": {
+          "exalt": 14.98,
+          "divine": 0.105
+        },
+        "quality:cat_caster": {
+          "exalt": 21.75,
+          "divine": 0.152
+        },
+        "quality:cat_fire": {
+          "exalt": 14.8,
+          "divine": 0.104
+        },
+        "quality:cat_lightning": {
+          "exalt": 7,
+          "divine": 0.049
+        },
+        "quality:cat_defences": {
+          "exalt": 2.62,
+          "divine": 0.018
+        },
+        "quality:cat_minion": {
+          "exalt": 19.81,
+          "divine": 0.139
+        },
+        "quality:cat_mana": {
+          "exalt": 5.55,
+          "divine": 0.039
+        },
+        "quality:cat_attack": {
+          "exalt": 21.33,
+          "divine": 0.15
+        },
+        "quality:jcat_attribute": {
+          "exalt": 2.5,
+          "divine": 0.018
+        },
+        "quality:jcat_defences": {
+          "exalt": 29.07,
+          "divine": 0.204
+        },
+        "quality:jcat_lightning": {
+          "exalt": 10,
+          "divine": 0.07
+        },
+        "quality:jcat_life": {
+          "exalt": 14,
+          "divine": 0.098
+        },
+        "quality:jcat_minion": {
+          "exalt": 22.52,
+          "divine": 0.158
+        },
+        "quality:jcat_attack": {
+          "exalt": 14,
+          "divine": 0.098
+        },
+        "quality:jcat_fire": {
+          "exalt": 19.99,
+          "divine": 0.14
+        },
+        "quality:cat_speed": {
+          "exalt": 5.48,
+          "divine": 0.038
+        },
+        "quality:cat_cold": {
+          "exalt": 6.39,
+          "divine": 0.045
+        },
+        "quality:cat_physical": {
+          "exalt": 1.42,
+          "divine": 0.00995
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingOlrothsLegacy": {
+          "exalt": 16353.4,
+          "divine": 114.6
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients6": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients8": {
+          "exalt": 2,
+          "divine": 0.014
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients13": {
+          "exalt": 12,
+          "divine": 0.084
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients4": {
+          "exalt": 30,
+          "divine": 0.21
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients1": {
+          "exalt": 9.67,
+          "divine": 0.068
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients10": {
+          "exalt": 19.49,
+          "divine": 0.137
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients3": {
+          "exalt": 10,
+          "divine": 0.07
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingAdditionalCraftedMod": {
+          "exalt": 265.4,
+          "divine": 1.86
+        },
+        "augment:Metadata/Items/SoulCores/RuneConvertChaos": {
+          "exalt": 17.5,
+          "divine": 0.123
+        },
+        "augment:Metadata/Items/SoulCores/RuneLife": {
+          "exalt": 16,
+          "divine": 0.112
+        },
+        "augment:Metadata/Items/SoulCores/RuneConvertCold": {
+          "exalt": 18.34,
+          "divine": 0.129
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingCreateJewelSocket": {
+          "exalt": 211.2,
+          "divine": 1.48
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial7": {
+          "exalt": 58.39,
+          "divine": 0.409
+        },
+        "augment:Metadata/Items/SoulCores/RuneFireGreater": {
+          "exalt": 1.28,
+          "divine": 0.009
+        },
+        "augment:Metadata/Items/SoulCores/RuneFireLesser": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "augment:Metadata/Items/SoulCores/RuneUpgrade": {
+          "exalt": 87.7,
+          "divine": 0.615
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients22": {
+          "exalt": 27.71,
+          "divine": 0.194
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial18": {
+          "exalt": 59.56,
+          "divine": 0.417
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial15": {
+          "exalt": 19.42,
+          "divine": 0.136
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial10": {
+          "exalt": 21.28,
+          "divine": 0.149
+        },
+        "augment:Metadata/Items/SoulCores/RuneFire": {
+          "exalt": 4.42,
+          "divine": 0.031
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial1": {
+          "exalt": 513.7,
+          "divine": 3.6
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifePerfect": {
+          "exalt": 428.1,
+          "divine": 3
+        },
+        "augment:Metadata/Items/SoulCores/RuneLightning": {
+          "exalt": 10.23,
+          "divine": 0.072
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial25": {
+          "exalt": 61.6,
+          "divine": 0.432
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingTimeInfluence": {
+          "exalt": 214.1,
+          "divine": 1.5
+        },
+        "augment:Metadata/Items/SoulCores/EmergentProtection": {
+          "exalt": 998.9,
+          "divine": 7
+        },
+        "augment:Metadata/Items/SoulCores/EmergentVigour": {
+          "exalt": 7848.5,
+          "divine": 55
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients27": {
+          "exalt": 7.6,
+          "divine": 0.053
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients9": {
+          "exalt": 9.43,
+          "divine": 0.066
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial14": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial17": {
+          "exalt": 33.72,
+          "divine": 0.236
+        },
+        "augment:Metadata/Items/SoulCores/RuneCold": {
+          "exalt": 6,
+          "divine": 0.042
+        },
+        "augment:Metadata/Items/SoulCores/RuneDexterityGreater": {
+          "exalt": 3.1,
+          "divine": 0.022
+        },
+        "augment:Metadata/Items/SoulCores/RuneStrengthGreater": {
+          "exalt": 11.59,
+          "divine": 0.081
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial4": {
+          "exalt": 34.99,
+          "divine": 0.245
+        },
+        "augment:Metadata/Items/SoulCores/RuneEnhance": {
+          "exalt": 11.43,
+          "divine": 0.08
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingMarksmanInfluence": {
+          "exalt": 60.69,
+          "divine": 0.425
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeRecoveryLesser": {
+          "exalt": 0.6,
+          "divine": 0.0042
+        },
+        "augment:Metadata/Items/SoulCores/RuneIntelligence": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients16": {
+          "exalt": 19.18,
+          "divine": 0.134
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingAdditionalSuffix": {
+          "exalt": 194.1,
+          "divine": 1.36
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial19": {
+          "exalt": 19.99,
+          "divine": 0.14
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial8": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial9": {
+          "exalt": 30.65,
+          "divine": 0.215
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial13": {
+          "exalt": 53.13,
+          "divine": 0.372
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial20": {
+          "exalt": 11.66,
+          "divine": 0.082
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeGreater": {
+          "exalt": 5.3,
+          "divine": 0.037
+        },
+        "augment:Metadata/Items/SoulCores/RuneColdGreater": {
+          "exalt": 1.51,
+          "divine": 0.011
+        },
+        "augment:Metadata/Items/SoulCores/RuneManaRecoveryGreater": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "augment:Metadata/Items/SoulCores/RuneEnhanceGreater": {
+          "exalt": 4.9,
+          "divine": 0.034
+        },
+        "augment:Metadata/Items/SoulCores/RuneManaGreater": {
+          "exalt": 0.444,
+          "divine": 0.00311
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeRecoveryGreater": {
+          "exalt": 2,
+          "divine": 0.014
+        },
+        "augment:Metadata/Items/SoulCores/RuneIntelligenceGreater": {
+          "exalt": 1.88,
+          "divine": 0.013
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial3": {
+          "exalt": 399.6,
+          "divine": 2.8
+        },
+        "augment:Metadata/Items/SoulCores/RuneLightningGreater": {
+          "exalt": 1.35,
+          "divine": 0.00948
+        },
+        "augment:Metadata/Items/SoulCores/RuneWard1Greater": {
+          "exalt": 6,
+          "divine": 0.042
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial5": {
+          "exalt": 34.6,
+          "divine": 0.243
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingDecayInfluence": {
+          "exalt": 27.83,
+          "divine": 0.195
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial22": {
+          "exalt": 2,
+          "divine": 0.014
+        },
+        "augment:Metadata/Items/SoulCores/RuneDexterityLesser": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeLesser": {
+          "exalt": 2.73,
+          "divine": 0.019
+        },
+        "augment:Metadata/Items/SoulCores/RuneColdLesser": {
+          "exalt": 2.14,
+          "divine": 0.015
+        },
+        "augment:Metadata/Items/SoulCores/RuneEnhanceLesser": {
+          "exalt": 4.35,
+          "divine": 0.03
+        },
+        "augment:Metadata/Items/SoulCores/RuneManaLesser": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "augment:Metadata/Items/SoulCores/RuneStrengthLesser": {
+          "exalt": 3.83,
+          "divine": 0.027
+        },
+        "augment:Metadata/Items/SoulCores/RuneLightningLesser": {
+          "exalt": 2.5,
+          "divine": 0.018
+        },
+        "augment:Metadata/Items/SoulCores/RuneWarpingSoulInfluence": {
+          "exalt": 30,
+          "divine": 0.21
+        },
+        "augment:Metadata/Items/SoulCores/RuneMana": {
+          "exalt": 1,
+          "divine": 0.00701
+        },
+        "augment:Metadata/Items/SoulCores/RuneConvertFire": {
+          "exalt": 11.75,
+          "divine": 0.082
+        },
+        "augment:Metadata/Items/SoulCores/RuneEnhancePerfect": {
+          "exalt": 261.1,
+          "divine": 1.83
+        },
+        "augment:Metadata/Items/SoulCores/RuneStrength": {
+          "exalt": 9.17,
+          "divine": 0.064
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients17": {
+          "exalt": 13,
+          "divine": 0.091
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients20": {
+          "exalt": 25.94,
+          "divine": 0.182
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients18": {
+          "exalt": 23.89,
+          "divine": 0.167
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients15": {
+          "exalt": 19.64,
+          "divine": 0.138
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients21": {
+          "exalt": 24,
+          "divine": 0.168
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients25": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients14": {
+          "exalt": 14.5,
+          "divine": 0.102
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial12": {
+          "exalt": 10,
+          "divine": 0.07
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial11": {
+          "exalt": 13.75,
+          "divine": 0.096
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial6": {
+          "exalt": 20.55,
+          "divine": 0.144
+        },
+        "augment:Metadata/Items/SoulCores/RuneStun": {
+          "exalt": 3,
+          "divine": 0.021
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial16": {
+          "exalt": 10.73,
+          "divine": 0.075
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial21": {
+          "exalt": 2.5,
+          "divine": 0.018
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial24": {
+          "exalt": 6.91,
+          "divine": 0.048
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial18": {
+          "exalt": 12,
+          "divine": 0.084
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial23": {
+          "exalt": 8.5,
+          "divine": 0.06
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial14": {
+          "exalt": 9.67,
+          "divine": 0.068
+        },
+        "augment:Metadata/Items/SoulCores/RuneWardSpecial1": {
+          "exalt": 3.33,
+          "divine": 0.023
+        },
+        "augment:Metadata/Items/SoulCores/RuneStunGreater": {
+          "exalt": 0.333,
+          "divine": 0.00233
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial4": {
+          "exalt": 45.32,
+          "divine": 0.318
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial31": {
+          "exalt": 99.98,
+          "divine": 0.701
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreEnlighten": {
+          "exalt": 52.57,
+          "divine": 0.368
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreIgnite": {
+          "exalt": 59.72,
+          "divine": 0.419
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreChaos": {
+          "exalt": 40.84,
+          "divine": 0.286
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial13": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial14": {
+          "exalt": 25.6,
+          "divine": 0.179
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial30": {
+          "exalt": 463.8,
+          "divine": 3.25
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial9": {
+          "exalt": 428.1,
+          "divine": 3
+        },
+        "augment:Metadata/Items/SoulCores/ThesisOfBlood": {
+          "exalt": 4138.3,
+          "divine": 29
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial26": {
+          "exalt": 71.32,
+          "divine": 0.5
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial17": {
+          "exalt": 713.5,
+          "divine": 5
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial24": {
+          "exalt": 142.7,
+          "divine": 1
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial23": {
+          "exalt": 799.1,
+          "divine": 5.6
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial5": {
+          "exalt": 21.99,
+          "divine": 0.154
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreMaxLife": {
+          "exalt": 349.6,
+          "divine": 2.45
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreCrit": {
+          "exalt": 305.4,
+          "divine": 2.14
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreElemental": {
+          "exalt": 7.29,
+          "divine": 0.051
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreIntelligence": {
+          "exalt": 56.65,
+          "divine": 0.397
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial10": {
+          "exalt": 142.7,
+          "divine": 1
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial11": {
+          "exalt": 64.99,
+          "divine": 0.455
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial32": {
+          "exalt": 34.99,
+          "divine": 0.245
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial1": {
+          "exalt": 428.1,
+          "divine": 3
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial20": {
+          "exalt": 713.5,
+          "divine": 5
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial22": {
+          "exalt": 142.7,
+          "divine": 1
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial21": {
+          "exalt": 2354.5,
+          "divine": 16.5
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial27": {
+          "exalt": 142.7,
+          "divine": 1
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial18": {
+          "exalt": 5,
+          "divine": 0.035
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial8": {
+          "exalt": 998.9,
+          "divine": 7
+        },
+        "augment:Metadata/Items/SoulCores/ThesisOfExperiments": {
+          "exalt": 1569.7,
+          "divine": 11
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreStrength": {
+          "exalt": 23.9,
+          "divine": 0.168
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreLight": {
+          "exalt": 86.29,
+          "divine": 0.605
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreDexterity": {
+          "exalt": 29.4,
+          "divine": 0.206
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreBleed": {
+          "exalt": 4.5,
+          "divine": 0.032
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpeed": {
+          "exalt": 50.06,
+          "divine": 0.351
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreFreeze": {
+          "exalt": 5.8,
+          "divine": 0.041
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreVision": {
+          "exalt": 16.75,
+          "divine": 0.117
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreShock": {
+          "exalt": 6.33,
+          "divine": 0.044
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreMaxMana": {
+          "exalt": 16.5,
+          "divine": 0.116
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial12": {
+          "exalt": 28,
+          "divine": 0.196
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial3": {
+          "exalt": 51.66,
+          "divine": 0.362
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial6": {
+          "exalt": 174.1,
+          "divine": 1.22
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial7": {
+          "exalt": 9,
+          "divine": 0.063
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial15": {
+          "exalt": 31.25,
+          "divine": 0.219
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial2": {
+          "exalt": 13,
+          "divine": 0.091
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreSpecial29": {
+          "exalt": 49.99,
+          "divine": 0.35
+        }
+      }
+    },
+    "Standard": {
+      "divineToExalt": 24.89,
+      "items": {
+        "orb:alchemy": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "orb:exalted": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "orb:annulment": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "quality:artificers_orb": {
+          "exalt": 0.387,
+          "divine": 0.016
+        },
+        "orb:chaos": {
+          "exalt": 0.507,
+          "divine": 0.02
+        },
+        "orb:divine": {
+          "exalt": 24.89,
+          "divine": 1
+        },
+        "orb:exalted_perfect": {
+          "exalt": 49.78,
+          "divine": 2
+        },
+        "orb:regal": {
+          "exalt": 0.131,
+          "divine": 0.00527
+        },
+        "quality:arcanists_etcher": {
+          "exalt": 0.375,
+          "divine": 0.015
+        },
+        "orb:regal_perfect": {
+          "exalt": 25,
+          "divine": 1
+        },
+        "quality:armourers_scrap": {
+          "exalt": 0.388,
+          "divine": 0.016
+        },
+        "orb:exalted_greater": {
+          "exalt": 2.49,
+          "divine": 0.1
+        },
+        "orb:augmentation_greater": {
+          "exalt": 0.25,
+          "divine": 0.01
+        },
+        "orb:transmutation": {
+          "exalt": 0.04,
+          "divine": 0.00161
+        },
+        "orb:vaal": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "quality:blacksmiths_whetstone": {
+          "exalt": 0.324,
+          "divine": 0.013
+        },
+        "omen:abyssal_echoes": {
+          "exalt": 49.78,
+          "divine": 2
+        },
+        "omen:dextral_crystallisation": {
+          "exalt": 49.78,
+          "divine": 2
+        },
+        "essence:ess_greater_chaos": {
+          "exalt": 1.01,
+          "divine": 0.041
+        },
+        "essence:ess_regular_fire": {
+          "exalt": 2,
+          "divine": 0.08
+        },
+        "essence:ess_regular_lightningresist": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "essence:ess_regular_caster": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "essence:ess_regular_coldresist": {
+          "exalt": 5,
+          "divine": 0.201
+        },
+        "essence:ess_greater_rarity": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "essence:ess_greater_caster": {
+          "exalt": 0.333,
+          "divine": 0.013
+        },
+        "essence:ess_perfect_attack": {
+          "exalt": 40,
+          "divine": 1.61
+        },
+        "essence:ess_greater_physical": {
+          "exalt": 13,
+          "divine": 0.522
+        },
+        "essence:ess_greater_lightning": {
+          "exalt": 1.33,
+          "divine": 0.053
+        },
+        "essence:ess_greater_speed": {
+          "exalt": 8,
+          "divine": 0.321
+        },
+        "essence:ess_greater_life": {
+          "exalt": 7,
+          "divine": 0.281
+        },
+        "league:ancient_jawbone": {
+          "exalt": 124.4,
+          "divine": 5
+        },
+        "league:preserved_collarbone": {
+          "exalt": 7,
+          "divine": 0.281
+        },
+        "league:preserved_jawbone": {
+          "exalt": 3.5,
+          "divine": 0.141
+        },
+        "league:preserved_rib": {
+          "exalt": 2,
+          "divine": 0.08
+        },
+        "quality:cat_fire": {
+          "exalt": 3,
+          "divine": 0.121
+        },
+        "quality:cat_minion": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "augment:Metadata/Items/SoulCores/RuneOfTheAncients1": {
+          "exalt": 24.89,
+          "divine": 1
+        },
+        "augment:Metadata/Items/SoulCores/RuneFireGreater": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "augment:Metadata/Items/SoulCores/RuneLifeGreater": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "augment:Metadata/Items/SoulCores/RuneColdGreater": {
+          "exalt": 1,
+          "divine": 0.04
+        },
+        "augment:Metadata/Items/SoulCores/RuneEnhanceGreater": {
+          "exalt": 2,
+          "divine": 0.08
+        },
+        "augment:Metadata/Items/SoulCores/RuneLightningGreater": {
+          "exalt": 0.333,
+          "divine": 0.013
+        },
+        "augment:Metadata/Items/SoulCores/RuneSpecial5": {
+          "exalt": 74.67,
+          "divine": 3
+        },
+        "augment:Metadata/Items/SoulCores/RuneDexterityLesser": {
+          "exalt": 5,
+          "divine": 0.201
+        },
+        "augment:Metadata/Items/SoulCores/RuneEnhanceLesser": {
+          "exalt": 1.01,
+          "divine": 0.041
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreChaos": {
+          "exalt": 11.67,
+          "divine": 0.469
+        },
+        "augment:Metadata/Items/SoulCores/SoulCoreEnlighten": {
+          "exalt": 18,
+          "divine": 0.723
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,11 @@
 import { useMemo } from 'react';
 import { useT } from '../i18n/useT';
 import {
+  loadCachedCommunityPrices,
+  loadSelectedLeague,
+  mergeCommunityAndManualPrices,
+} from '../lib/community-prices';
+import {
   adaptRouteFromCurrentItem,
   loadAdvisorPrices,
   resolveStepHighlightTargets,
@@ -122,6 +127,14 @@ export function CraftChecklistWidget({
       setPracticeDeviation(null);
       return;
     }
+    const saved = loadAdvisorPrices();
+    const effective = mergeCommunityAndManualPrices(
+      loadCachedCommunityPrices(),
+      loadSelectedLeague(),
+      saved.unit,
+      saved.currencyPrices,
+      saved.basePrice,
+    ).config;
     const adapted = adaptRouteFromCurrentItem(item, plan.targetItem, plan.originalRoute, {
       base,
       ctx: {
@@ -132,7 +145,7 @@ export function CraftChecklistWidget({
         weightMode,
       },
       lang: dataLang,
-      prices: loadAdvisorPrices(),
+      prices: effective,
     });
     applyAdaptedPracticeRoute(adapted.route.steps, adapted.checkedIds);
     // Jump cleanly to the first actionable target of the newly adapted active step
@@ -175,6 +188,9 @@ export function CraftChecklistWidget({
           data-checklist-expand="true"
         >
           <span>{deviation ? '⚠' : '✓'} {t('advisor.checklist.title')}</span>
+          <span className={styles.advisorBetaBadge} data-advisor-beta-badge="checklist">
+            {t('advisor.beta.badge')}
+          </span>
           <span
             className={styles.checklistAttemptBadge}
             data-checklist-attempt-count={plan.attemptCount}
@@ -217,7 +233,12 @@ export function CraftChecklistWidget({
     >
       <div className={styles.checklistHeader}>
         <div className={styles.checklistTitleCol}>
-          <strong className={styles.checklistTitle}>{t('advisor.checklist.title')}</strong>
+          <div className={styles.checklistTitleRow}>
+            <strong className={styles.checklistTitle}>{t('advisor.checklist.title')}</strong>
+            <span className={styles.advisorBetaBadge} data-advisor-beta-badge="checklist">
+              {t('advisor.beta.badge')}
+            </span>
+          </div>
           <span className={styles.checklistTarget} title={plan.targetName}>
             {plan.targetName} · iLvl {plan.optimalIlvl}
           </span>

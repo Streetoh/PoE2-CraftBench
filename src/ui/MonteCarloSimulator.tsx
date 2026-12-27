@@ -571,6 +571,31 @@ export function MonteCarloSimulator({
                       </div>
                     )}
                   </div>
+
+                  {/* Odds Model Transparency Note */}
+                  <div
+                    className={styles.mcTransparencyNote}
+                    title={t('pool.weightMode.tooltip')}
+                    data-mc-transparency-note="true"
+                  >
+                    ⓘ{' '}
+                    {weightMode === 'estimated'
+                      ? t('mc.transparency.estimated')
+                      : t('mc.transparency.uniform')}
+                  </div>
+                </div>
+              )}
+
+              {!result && (
+                <div
+                  className={styles.mcTransparencyNote}
+                  title={t('pool.weightMode.tooltip')}
+                  data-mc-transparency-note="true"
+                >
+                  ⓘ{' '}
+                  {weightMode === 'estimated'
+                    ? t('mc.transparency.estimated')
+                    : t('mc.transparency.uniform')}
                 </div>
               )}
             </>

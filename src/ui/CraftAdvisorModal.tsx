@@ -1,5 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useT } from '../i18n/useT';
+import {
+  fetchCommunityPrices,
+  formatCommunityPriceAge,
+  isSnapshotStale,
+  loadCachedCommunityPrices,
+  loadSelectedLeague,
+  mergeCommunityAndManualPrices,
+  resolveActiveLeagueName,
+  saveCachedCommunityPrices,
+  saveSelectedLeague,
+  type CommunityPricesSnapshot,
+} from '../lib/community-prices';
 import {
   advisorUnitLabel,
   analyzeNextSteps,
@@ -27,7 +39,7 @@ import type {
   Manifest,
   Phase2Data,
 } from '../lib/data/types';
-import { findBaseFromPasteText, parseItemTextWithData } from '../lib/io/item-parser';
+import { exportItemToText, findBaseFromPasteText, parseItemTextWithData } from '../lib/io/item-parser';
 import { useBench } from '../store/useBench';
 import { useUI } from '../store/useUI';
 import { ItemSprite } from './ItemSprite';
@@ -103,8 +115,12 @@ function StepCostBlock({ estimate, lang }: { estimate: StepCostEstimate; lang: '
     <div className={styles.advisorCostBox} data-advisor-cost-mode={estimate.mode}>
       <div className={styles.advisorCostTop}>
         <span className={styles.advisorCostLabel}>{t('advisor.cost.label')}</span>
-        <span className={styles.advisorCostMeta}>
-          {t('advisor.cost.attempts', { attempts: attemptsStr, pct: pctStr })}
+        <span
+          className={styles.advisorCostMeta}
+          title={t('advisor.cost.attemptsTooltip')}
+          data-advisor-attempts-tooltip="true"
+        >
+          {t('advisor.cost.attempts', { attempts: attemptsStr, pct: pctStr })} ⓘ
         </span>
         {estimate.verdict && (
           <span
@@ -156,6 +172,7 @@ export function CraftAdvisorModal({
   const open = useUI((s) => s.craftAdvisorOpen);
   const initialMode = useUI((s) => s.craftAdvisorMode);
   const setCraftAdvisorOpen = useUI((s) => s.setCraftAdvisorOpen);
+  const setFeedbackOpen = useUI((s) => s.setFeedbackOpen);
   const mainTutorialPhase = useUI((s) => s.tutorial.phase);
   const dispatchAdvisorTutorial = useUI((s) => s.dispatchAdvisorTutorial);
 
@@ -171,6 +188,12 @@ export function CraftAdvisorModal({
   const [replaceUids, setReplaceUids] = useState<Set<string>>(() => new Set());
   const [pricesOpen, setPricesOpen] = useState(false);
   const [prices, setPrices] = useState<AdvisorPriceConfig>(() => loadAdvisorPrices());
+  const [communitySnapshot, setCommunitySnapshot] = useState<CommunityPricesSnapshot | null>(() =>
+    loadCachedCommunityPrices(),
+  );
+  const [selectedLeague, setSelectedLeague] = useState<string | null>(() => loadSelectedLeague());
+  const [pricesLoading, setPricesLoading] = useState(false);
+  const [pricesError, setPricesError] = useState<string | null>(null);
 
   const updatePrices = (updater: (prev: AdvisorPriceConfig) => AdvisorPriceConfig) => {
     setPrices((prev) => {
@@ -180,12 +203,63 @@ export function CraftAdvisorModal({
     });
   };
 
+  const refreshCommunityPrices = useCallback(async () => {
+    setPricesLoading(true);
+    setPricesError(null);
+    const res = await fetchCommunityPrices(import.meta.env.BASE_URL || '/');
+    if (res.ok) {
+      saveCachedCommunityPrices(res.snapshot);
+      setCommunitySnapshot(res.snapshot);
+      setSelectedLeague((prev) => {
+        const resolved = resolveActiveLeagueName(res.snapshot, prev);
+        if (resolved) saveSelectedLeague(resolved);
+        return resolved;
+      });
+    } else {
+      setPricesError(res.error);
+    }
+    setPricesLoading(false);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     setMode(initialMode);
     setRouteId('recommended');
     setPasteError('');
-  }, [open, initialMode]);
+    if (isSnapshotStale(communitySnapshot)) {
+      void refreshCommunityPrices();
+    }
+  }, [open, initialMode, communitySnapshot, refreshCommunityPrices]);
+
+  const activeLeagueName = useMemo(
+    () => resolveActiveLeagueName(communitySnapshot, selectedLeague),
+    [communitySnapshot, selectedLeague],
+  );
+
+  const leagueNames = useMemo(
+    () => (communitySnapshot ? Object.keys(communitySnapshot.leagues) : []),
+    [communitySnapshot],
+  );
+
+  const activeLeagueData = useMemo(
+    () => (communitySnapshot && activeLeagueName ? communitySnapshot.leagues[activeLeagueName] ?? null : null),
+    [communitySnapshot, activeLeagueName],
+  );
+
+  const mergedPrices = useMemo(
+    () =>
+      mergeCommunityAndManualPrices(
+        communitySnapshot,
+        activeLeagueName,
+        prices.unit,
+        prices.currencyPrices,
+        prices.basePrice,
+      ),
+    [communitySnapshot, activeLeagueName, prices],
+  );
+
+  const effectivePrices = mergedPrices.config;
+  const manualOverrideKeys = mergedPrices.manualOverrideKeys;
 
   useEffect(() => {
     // Prune stale replaceUids whenever bench item changes
@@ -236,9 +310,9 @@ export function CraftAdvisorModal({
         weightMode,
       },
       dataLang,
-      prices,
+      effectivePrices,
     );
-  }, [activeTarget, manifest, corruptedData, phase2, weightMode, dataLang, prices]);
+  }, [activeTarget, manifest, corruptedData, phase2, weightMode, dataLang, effectivePrices]);
 
   const benchKeepUids = useMemo(() => {
     const set = new Set<string>();
@@ -264,9 +338,9 @@ export function CraftAdvisorModal({
         weightMode,
       },
       dataLang,
-      { keepUids: benchKeepUids, replaceUids, prices },
+      { keepUids: benchKeepUids, replaceUids, prices: effectivePrices },
     );
-  }, [item, base, classData, manifest, corruptedData, phase2, weightMode, dataLang, benchKeepUids, replaceUids, prices]);
+  }, [item, base, classData, manifest, corruptedData, phase2, weightMode, dataLang, benchKeepUids, replaceUids, effectivePrices]);
 
   const relevantPriceTools = useMemo(
     () => collectRelevantPriceTools(targetPlan?.routes ?? [], nextPlan?.steps ?? []),
@@ -274,9 +348,25 @@ export function CraftAdvisorModal({
   );
 
   const pricedCount = useMemo(() => {
-    const currencyCount = Object.values(prices.currencyPrices).filter((v) => v > 0).length;
-    return currencyCount + (prices.basePrice && prices.basePrice > 0 ? 1 : 0);
-  }, [prices]);
+    const relevantIds = new Set(relevantPriceTools.map((t) => t.id));
+    let currencyCount = 0;
+    for (const id of relevantIds) {
+      if ((effectivePrices.currencyPrices[id] ?? 0) > 0) currencyCount++;
+    }
+    return currencyCount + (effectivePrices.basePrice && effectivePrices.basePrice > 0 ? 1 : 0);
+  }, [relevantPriceTools, effectivePrices]);
+
+  const handleOpenGuideFeedback = () => {
+    const src = activeTarget ?? (item && base && classData ? { item, base, classData } : null);
+    const exportedText = src
+      ? exportItemToText(src.item, src.base, src.classData, corruptedData, phase2, dataLang)
+      : undefined;
+    setCraftAdvisorOpen(false);
+    setFeedbackOpen(true, {
+      category: 'suggestion',
+      itemText: exportedText,
+    });
+  };
 
   if (!open) return null;
 
@@ -452,9 +542,14 @@ export function CraftAdvisorModal({
 
         <div className={styles.feedbackHeader}>
           <div className={styles.feedbackHeaderText}>
-            <h2 id="craft-advisor-title" className={styles.feedbackTitle}>
-              {t('advisor.title')}
-            </h2>
+            <div className={styles.advisorTitleRow}>
+              <h2 id="craft-advisor-title" className={styles.feedbackTitle}>
+                {t('advisor.title')}
+              </h2>
+              <span className={styles.advisorBetaBadge} data-advisor-beta-badge="modal">
+                {t('advisor.beta.badge')}
+              </span>
+            </div>
             <p className={styles.feedbackSubtitle}>{t('advisor.subtitle')}</p>
           </div>
           <div className={styles.advisorHeaderActions}>
@@ -531,8 +626,41 @@ export function CraftAdvisorModal({
 
           {pricesOpen && (
             <div className={styles.advisorPricesPanel} data-advisor-prices-panel="true">
-              <div className={styles.advisorPricesHead}>
-                <p className={styles.advisorPricesHint}>{t('advisor.prices.hint')}</p>
+              <div className={styles.advisorPricesCommunityBar}>
+                <div className={styles.advisorPricesLeagueGroup}>
+                  {leagueNames.length > 0 && (
+                    <label className={styles.advisorLeagueField}>
+                      <span className={styles.advisorPricesUnitLabel}>{t('advisor.prices.leagueLabel')}:</span>
+                      <select
+                        className={styles.advisorLeagueSelect}
+                        value={activeLeagueName ?? ''}
+                        data-advisor-league-select="true"
+                        onChange={(e) => {
+                          const nextLg = e.target.value;
+                          setSelectedLeague(nextLg);
+                          saveSelectedLeague(nextLg);
+                        }}
+                      >
+                        {leagueNames.map((lg) => (
+                          <option key={lg} value={lg}>
+                            {lg}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+
+                  <button
+                    type="button"
+                    className={styles.advisorUpdatePricesBtn}
+                    disabled={pricesLoading}
+                    data-advisor-update-prices-btn="true"
+                    onClick={() => void refreshCommunityPrices()}
+                  >
+                    {pricesLoading ? `↻ ${t('advisor.prices.updating')}` : `↻ ${t('advisor.prices.updateBtn')}`}
+                  </button>
+                </div>
+
                 <div className={styles.advisorPricesControls}>
                   <span className={styles.advisorPricesUnitLabel}>{t('advisor.prices.unitLabel')}:</span>
                   <div className={styles.advisorPricesUnitGroup} role="group">
@@ -550,7 +678,22 @@ export function CraftAdvisorModal({
                       </button>
                     ))}
                   </div>
-                  {pricedCount > 0 && (
+                  {manualOverrideKeys.size > 0 && communitySnapshot && (
+                    <button
+                      type="button"
+                      className={styles.advisorPricesResetCommunityBtn}
+                      data-advisor-prices-reset-community="true"
+                      onClick={() =>
+                        updatePrices((p) => ({
+                          ...p,
+                          currencyPrices: {},
+                        }))
+                      }
+                    >
+                      {t('advisor.prices.resetToCommunity')}
+                    </button>
+                  )}
+                  {(manualOverrideKeys.size > 0 || (prices.basePrice ?? 0) > 0) && (
                     <button
                       type="button"
                       className={styles.advisorPricesClearBtn}
@@ -563,6 +706,31 @@ export function CraftAdvisorModal({
                     </button>
                   )}
                 </div>
+              </div>
+
+              <div className={styles.advisorPricesStatusRow}>
+                {communitySnapshot ? (
+                  <span className={styles.advisorPricesSourceMeta} data-advisor-prices-source="true">
+                    {t('advisor.prices.communityMeta', {
+                      age: formatCommunityPriceAge(communitySnapshot.updatedAt, dataLang),
+                      source: communitySnapshot.source,
+                    })}
+                    {activeLeagueData && activeLeagueData.divineToExalt > 0
+                      ? ` · 1 Div = ${formatAdvisorNumber(activeLeagueData.divineToExalt)} Ex`
+                      : ''}
+                  </span>
+                ) : (
+                  <p className={styles.advisorPricesHint}>{t('advisor.prices.hint')}</p>
+                )}
+                {pricesError && (
+                  <span
+                    className={styles.advisorPricesStatusError}
+                    role="status"
+                    data-advisor-prices-error="true"
+                  >
+                    ⚠ {t('advisor.prices.errorKeepCache')}
+                  </span>
+                )}
               </div>
 
               <div className={styles.advisorPricesGrid}>
@@ -589,40 +757,56 @@ export function CraftAdvisorModal({
                   </div>
                 </label>
 
-                {relevantPriceTools.map((tool) => (
-                  <label key={tool.id} className={styles.advisorPriceField}>
-                    <span className={styles.advisorPriceName} title={tool.name[dataLang]}>
-                      <ItemSprite
-                        icon={tool.icon}
-                        remoteIcon={tool.remoteIcon}
-                        alt=""
-                        className={styles.advisorPriceSprite}
-                      />
-                      <span className={styles.advisorPriceNameText}>{tool.name[dataLang]}</span>
-                    </span>
-                    <div className={styles.advisorPriceInputWrap}>
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        className={styles.advisorPriceInput}
-                        value={prices.currencyPrices[tool.id] ?? ''}
-                        placeholder={t('advisor.prices.currencyPlaceholder')}
-                        data-advisor-price-tool={tool.id}
-                        onChange={(e) => {
-                          const val = parseFloat(e.target.value);
-                          updatePrices((p) => {
-                            const nextMap = { ...p.currencyPrices };
-                            if (Number.isFinite(val) && val > 0) nextMap[tool.id] = val;
-                            else delete nextMap[tool.id];
-                            return { ...p, currencyPrices: nextMap };
-                          });
-                        }}
-                      />
-                      <span className={styles.advisorPriceUnitTag}>{advisorUnitLabel(prices.unit)}</span>
-                    </div>
-                  </label>
-                ))}
+                {relevantPriceTools.map((tool) => {
+                  const isManual = manualOverrideKeys.has(tool.id);
+                  const displayVal = effectivePrices.currencyPrices[tool.id];
+                  return (
+                    <label
+                      key={tool.id}
+                      className={`${styles.advisorPriceField} ${isManual ? styles.advisorPriceFieldManual : ''}`}
+                      data-advisor-price-manual={isManual ? 'true' : 'false'}
+                    >
+                      <span className={styles.advisorPriceName} title={tool.name[dataLang]}>
+                        <ItemSprite
+                          icon={tool.icon}
+                          remoteIcon={tool.remoteIcon}
+                          alt=""
+                          className={styles.advisorPriceSprite}
+                        />
+                        <span className={styles.advisorPriceNameText}>{tool.name[dataLang]}</span>
+                        {isManual && (
+                          <span
+                            className={styles.advisorManualTag}
+                            title={t('advisor.prices.manualTooltip')}
+                          >
+                            {t('advisor.prices.manualTag')}
+                          </span>
+                        )}
+                      </span>
+                      <div className={styles.advisorPriceInputWrap}>
+                        <input
+                          type="number"
+                          min="0"
+                          step="any"
+                          className={styles.advisorPriceInput}
+                          value={displayVal ?? ''}
+                          placeholder={t('advisor.prices.currencyPlaceholder')}
+                          data-advisor-price-tool={tool.id}
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            updatePrices((p) => {
+                              const nextMap = { ...p.currencyPrices };
+                              if (Number.isFinite(val) && val > 0) nextMap[tool.id] = val;
+                              else delete nextMap[tool.id];
+                              return { ...p, currencyPrices: nextMap };
+                            });
+                          }}
+                        />
+                        <span className={styles.advisorPriceUnitTag}>{advisorUnitLabel(prices.unit)}</span>
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -941,7 +1125,23 @@ export function CraftAdvisorModal({
           </div>
         )}
 
-        <div className={styles.advisorDisclaimer}>{t('advisor.disclaimer')}</div>
+        <div className={styles.advisorFooterMeta} data-advisor-beta-notice="true">
+          <div className={styles.advisorBetaBannerRow}>
+            <span className={styles.advisorBetaBadge}>{t('advisor.beta.badge')}</span>
+            <p className={styles.advisorBetaText}>{t('advisor.beta.notice')}</p>
+            <button
+              type="button"
+              className={styles.advisorBetaFeedbackBtn}
+              data-advisor-feedback-link="true"
+              onClick={handleOpenGuideFeedback}
+            >
+              {t('advisor.beta.feedbackBtn')}
+            </button>
+          </div>
+          <div className={styles.advisorDisclaimer} data-advisor-transparency-note="true">
+            {t('advisor.disclaimer')}
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -315,11 +315,14 @@ export function ImportExportModal({
             <div className={styles.ieFooter}>
               <button
                 type="button"
-                className={styles.iconBtn}
+                className={`${styles.iconBtn} ${styles.ieAdvisorBtn}`}
                 data-import-and-plan-btn="true"
                 onClick={() => void handleParse(true)}
               >
-                {t('ie.importAndPlanBtn')}
+                <span>{t('ie.importAndPlanBtn')}</span>
+                <span className={styles.advisorBetaBadge} data-advisor-beta-badge="import">
+                  {t('advisor.beta.badge')}
+                </span>
               </button>
               <button type="button" className={styles.primaryBtn} onClick={() => void handleParse(false)}>
                 {t('ie.importBtn')}
