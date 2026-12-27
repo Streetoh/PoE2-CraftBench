@@ -376,6 +376,7 @@ export interface ItemRequirements {
 
 export interface Item {
   uid: string;
+  name?: string;
   baseId: string;
   baseName?: LocalizedText;
   classSlug: string;

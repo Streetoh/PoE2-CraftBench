@@ -1172,6 +1172,44 @@ function findBaseSectionIndex(sections: string[][], base: BaseItem): number {
   return 0;
 }
 
+/**
+ * Extracts the Rare item's proper name (e.g. "Dread Cloak" above "Dastard Armour",
+ * or "Horror Beak" above "Arming Longsword") from the clipboard header section.
+ */
+export function extractRareItemName(sections: string[][], base: BaseItem): string | undefined {
+  const nameEn = base.name.en.toLowerCase();
+  const nameEs = base.name.es.toLowerCase();
+  const candidates = collectHeaderNameCandidates(sections);
+
+  let baseIdx = -1;
+  for (let i = candidates.length - 1; i >= 0; i--) {
+    const raw = candidates[i].line.toLowerCase();
+    const stripped = stripBasePrefixes(candidates[i].line).toLowerCase();
+    if (
+      raw === nameEn ||
+      raw === nameEs ||
+      stripped === nameEn ||
+      stripped === nameEs ||
+      raw.includes(nameEn) ||
+      raw.includes(nameEs)
+    ) {
+      baseIdx = i;
+      break;
+    }
+  }
+
+  if (baseIdx <= 0) return undefined;
+  const baseSecIdx = candidates[baseIdx].secIdx;
+  const prev = candidates[baseIdx - 1];
+  if (prev.secIdx !== baseSecIdx) return undefined;
+
+  const trimmed = prev.line.trim();
+  if (!trimmed) return undefined;
+  const lower = trimmed.toLowerCase();
+  if (lower === nameEn || lower === nameEs) return undefined;
+  return trimmed;
+}
+
 export function findBaseFromPasteText(
   rawText: string,
   bases: BaseItem[],
@@ -2001,6 +2039,11 @@ export function parseItemTextWithData(
 
   // Process all sections after the header section that contained the base name
   // (e.g. skips section 1 when PoE 2 inserts "You cannot use this item... \n --------" before name+base)
+  if (item.rarity === 'rare') {
+    const rareName = extractRareItemName(sections, base);
+    if (rareName) item.name = rareName;
+  }
+
   const baseSectionIdx = findBaseSectionIndex(sections, base);
   for (let secIdx = baseSectionIdx + 1; secIdx < sections.length; secIdx++) {
     const secLines = sections[secIdx];
@@ -2249,6 +2292,9 @@ export function exportItemToText(
       ? 'Magic'
       : 'Normal';
   lines.push(lang === 'es' ? `Rareza: ${rarityLabel}` : `Rarity: ${rarityLabel}`);
+  if (item.rarity === 'rare' && item.name?.trim()) {
+    lines.push(item.name.trim());
+  }
   lines.push(base.name[lang]);
   lines.push('--------');
 

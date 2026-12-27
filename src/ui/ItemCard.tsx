@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useT } from '../i18n/useT';
 import type {
   AffixSide,
@@ -444,6 +444,7 @@ export function ItemCard({
 }: ItemCardProps) {
   const { t, dataLang } = useT();
   const setQuality = useBench((s) => s.setQuality);
+  const setItemName = useBench((s) => s.setItemName);
   const toggleFavorite = useBench((s) => s.toggleFavorite);
   const toggleFracture = useBench((s) => s.toggleFracture);
   const architectRemoveMod = useBench((s) => s.architectRemoveMod);
@@ -453,8 +454,14 @@ export function ItemCard({
   const modHighlights = useUI((s) => s.modHighlights);
   const dismissModHighlight = useUI((s) => s.dismissModHighlight);
   const altHeld = useUI((s) => s.altHeld);
+  const [editingName, setEditingName] = useState(false);
+  const [draftName, setDraftName] = useState('');
   const isSimpleView = savedViewMode === 'simple' && !altHeld;
   const isAltPeeking = savedViewMode === 'simple' && altHeld;
+
+  useEffect(() => {
+    setEditingName(false);
+  }, [item.uid, item.rarity, item.name]);
 
   const statsIndex = useMemo(() => {
     // Keep classData canonical PoE 2 stat_translations key order first, appending extra league/corrupted keys
@@ -565,6 +572,7 @@ export function ItemCard({
       key={flashNonce > 0 ? `card-${flashNonce}` : 'card'}
       className={`${styles.itemCard} ${rarityClass} ${dropStateClass} ${flashNonce > 0 ? styles.cardFlash : ''}`}
       data-item-card="true"
+      data-tutorial-target="item-card"
       data-card-view-mode={isSimpleView ? 'simple' : 'advanced'}
       data-alt-peek={isAltPeeking ? 'true' : 'false'}
       data-header-ornament={headerOrnament}
@@ -603,7 +611,78 @@ export function ItemCard({
             <div className={styles.cardRarityLabel}>
               {t(`card.rarity.${item.rarity}`)} · {classData.classMeta.label[dataLang]}
             </div>
-            <div className={styles.cardName}>{base.name[dataLang]}</div>
+            {item.rarity === 'rare' && item.name ? (
+              <div className={styles.cardRareHeaderStack} data-rare-two-line-header="true">
+                {editingName ? (
+                  <form
+                    className={styles.cardNameEditForm}
+                    onClick={(e) => e.stopPropagation()}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setItemName(draftName);
+                      setEditingName(false);
+                    }}
+                  >
+                    <input
+                      type="text"
+                      className={styles.cardNameEditInput}
+                      value={draftName}
+                      placeholder={t('card.rareName.placeholder')}
+                      maxLength={48}
+                      autoFocus
+                      onChange={(e) => setDraftName(e.target.value)}
+                      onBlur={() => {
+                        setItemName(draftName);
+                        setEditingName(false);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          e.stopPropagation();
+                          setEditingName(false);
+                        }
+                      }}
+                    />
+                  </form>
+                ) : (
+                  <div className={styles.cardRareNameRow}>
+                    <div
+                      className={`${styles.cardName} ${styles.cardRareProperName}`}
+                      data-item-rare-name="true"
+                      onDoubleClick={(e) => {
+                        if (!editable) return;
+                        e.stopPropagation();
+                        setDraftName(item.name ?? '');
+                        setEditingName(true);
+                      }}
+                    >
+                      {item.name}
+                    </div>
+                    {editable && (
+                      <button
+                        type="button"
+                        className={styles.cardNameEditBtn}
+                        title={t('card.rareName.edit')}
+                        aria-label={t('card.rareName.edit')}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDraftName(item.name ?? '');
+                          setEditingName(true);
+                        }}
+                      >
+                        ✎
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className={styles.cardBaseSubtitle} data-item-base-name="true">
+                  {base.name[dataLang]}
+                </div>
+              </div>
+            ) : (
+              <div className={styles.cardName} data-item-base-name="true">
+                {base.name[dataLang]}
+              </div>
+            )}
             <div className={styles.cardBadges}>
               {!isSimpleView && (
                 <span className={styles.ilvlBadge}>{t('card.ilvl')} {item.ilvl}</span>

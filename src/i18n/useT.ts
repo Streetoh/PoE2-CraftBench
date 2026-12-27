@@ -1,13 +1,20 @@
 import { useCallback } from 'react';
 import { useBench } from '../store/useBench';
-import { resolveLangs, translate, type Lang, type LangMode } from './translate';
+import {
+  normalizeLangMode,
+  resolveLangs,
+  translate,
+  type Lang,
+  type LangMode,
+} from './translate';
 import type { TranslationKey } from './locales/en';
 
 export type { Lang, LangMode, TranslationKey };
-export { resolveLangs, translate };
+export { normalizeLangMode, resolveLangs, translate };
 
 export function useT() {
-  const langMode = useBench((s) => s.settings.langMode);
+  const rawLangMode = useBench((s) => s.settings.langMode);
+  const langMode = normalizeLangMode(rawLangMode);
   const { uiLang, dataLang } = resolveLangs(langMode);
 
   const t = useCallback(

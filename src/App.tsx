@@ -22,6 +22,9 @@ import { HistoryDrawer } from './ui/HistoryDrawer';
 import { WellOfSoulsModal } from './ui/WellOfSoulsModal';
 import { TargetModPickerModal } from './ui/TargetModPickerModal';
 import { DragLayer, type ActiveDragVisual } from './ui/DragLayer';
+import { TutorialWelcomeModal } from './ui/TutorialWelcomeModal';
+import { TutorialOverlay } from './ui/TutorialOverlay';
+import { readTutorialSeen } from './features/tutorial/tutorialMachine';
 import styles from './ui/ui.module.css';
 
 const AppearanceModal = lazy(() =>
@@ -98,6 +101,11 @@ export function App() {
   const addModHighlights = useUI((s) => s.addModHighlights);
   const pruneModHighlights = useUI((s) => s.pruneModHighlights);
   const clearModHighlights = useUI((s) => s.clearModHighlights);
+  const tutorial = useUI((s) => s.tutorial);
+  const pendingRestoreSnapshot = useUI((s) => s.pendingRestoreSnapshot);
+  const dispatchTutorial = useUI((s) => s.dispatchTutorial);
+  const consumePendingRestore = useUI((s) => s.consumePendingRestore);
+  const setTrayTab = useUI((s) => s.setTrayTab);
 
   const osReduced = usePrefersReducedMotion();
   const reduced = perfMode || osReduced;
@@ -138,6 +146,10 @@ export function App() {
             .getState()
             .selectBase(starter, m.patch, starterCls.classMeta.affixLimits, starterCls.implicitMods);
         }
+      }
+
+      if (!readTutorialSeen()) {
+        useUI.getState().dispatchTutorial({ type: 'OPEN_WELCOME' });
       }
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : String(err));
@@ -193,6 +205,89 @@ export function App() {
       if (all.length > 0) setThemes(all);
     });
   }, [appearanceOpen, themes.length]);
+
+  // Restore original user piece & history whenever the tutorial finishes or is skipped
+  useEffect(() => {
+    if (!pendingRestoreSnapshot) return;
+    const snap = consumePendingRestore();
+    if (!snap) return;
+    useBench.getState().restoreTutorialSnapshot(snap);
+    clearModHighlights();
+    setHeldTool(null);
+    setWellOfSoulsOpen(false);
+    setPendingTargetTool(null);
+    if (snap.item) {
+      loadClass(snap.item.classSlug).then(setClassData).catch(() => {});
+    }
+  }, [
+    pendingRestoreSnapshot,
+    consumePendingRestore,
+    clearModHighlights,
+    setHeldTool,
+    setWellOfSoulsOpen,
+    setPendingTargetTool,
+  ]);
+
+  // Step 2 auto-advance when user picks up Orb of Alchemy
+  useEffect(() => {
+    if (tutorial.phase !== 'active') return;
+    if (heldTool?.kind === 'orb' && heldTool.key === 'alchemy') {
+      dispatchTutorial({ type: 'HELD_ALCHEMY' });
+    }
+  }, [tutorial.phase, heldTool, dispatchTutorial]);
+
+  const handleStartTutorial = useCallback(async () => {
+    const bench = useBench.getState();
+    const snapshot = bench.captureTutorialSnapshot();
+
+    setBasePickerOpen(false);
+    setAppearanceOpen(false);
+    setHistoryOpen(false);
+    setComparisonOpen(false);
+    setImportExportOpen(false);
+    setWellOfSoulsOpen(false);
+    setPendingTargetTool(null);
+    setHeldTool(null);
+    clearModHighlights();
+    setTrayTab('orbs');
+    bench.setUsableOnly(false);
+
+    try {
+      const m = manifest ?? (await loadManifest());
+      const cls = await loadClass('body-armour');
+      setClassData(cls);
+      const practiceBase =
+        cls.bases.find((b) => b.name.en === 'Dastard Armour') ??
+        cls.bases.find((b) => b.dropLevel >= 60 && b.tags.includes('str_dex_armour')) ??
+        cls.bases[0];
+      if (practiceBase) {
+        bench.selectBase(practiceBase, m.patch, cls.classMeta.affixLimits, cls.implicitMods);
+        useBench.getState().setIlvl(67);
+        useBench.getState().resetSession();
+      }
+    } catch {
+      // keep existing base if loading fails
+    }
+
+    dispatchTutorial({ type: 'START_TUTORIAL', snapshot });
+  }, [
+    manifest,
+    setBasePickerOpen,
+    setAppearanceOpen,
+    setHistoryOpen,
+    setComparisonOpen,
+    setImportExportOpen,
+    setWellOfSoulsOpen,
+    setPendingTargetTool,
+    setHeldTool,
+    clearModHighlights,
+    setTrayTab,
+    dispatchTutorial,
+  ]);
+
+  const handleSkipWelcome = useCallback(() => {
+    dispatchTutorial({ type: 'SKIP_TUTORIAL' });
+  }, [dispatchTutorial]);
 
   useEffect(() => {
     if (!item || !manifest) return;
@@ -260,6 +355,17 @@ export function App() {
         if (out.addedUids.length > 0) addModHighlights(out.addedUids, 'new');
         if (out.changedUids.length > 0) addModHighlights(out.changedUids, 'changed');
         if (out.openedWellOfSouls) setWellOfSoulsOpen(true);
+
+        if (useUI.getState().tutorial.phase === 'active') {
+          if (cur?.rarity === 'rare' && tool.kind === 'orb' && (tool.key === 'alchemy' || tool.key.startsWith('regal'))) {
+            dispatchTutorial({ type: 'ITEM_BECAME_RARE' });
+          } else if (tool.kind === 'league' && phase2) {
+            const li = phase2.leagueItems.find((x) => x.key === tool.key);
+            if (li && li.action !== 'desecrate') {
+              dispatchTutorial({ type: 'COW_APPLIED' });
+            }
+          }
+        }
       }
       if (!keepHeld) setHeldTool(null);
     },
@@ -273,6 +379,7 @@ export function App() {
       setWellOfSoulsOpen,
       setPendingTargetTool,
       setHeldTool,
+      dispatchTutorial,
     ],
   );
 
@@ -673,6 +780,7 @@ export function App() {
           if (out.applied) {
             triggerApplyFlash();
             if (out.addedUids.length > 0) addModHighlights(out.addedUids, 'new');
+            dispatchTutorial({ type: 'DESECRATED_REVEALED' });
           }
         }}
       />
@@ -730,6 +838,14 @@ export function App() {
         reduced={reduced}
         DragTrail={DragTrail}
       />
+
+      <TutorialWelcomeModal
+        open={tutorial.phase === 'welcome'}
+        onStart={handleStartTutorial}
+        onSkip={handleSkipWelcome}
+      />
+
+      <TutorialOverlay phase2={phase2} reduced={reduced} />
 
       {swUpdateReady && (
         <div className={styles.swToast} role="status">

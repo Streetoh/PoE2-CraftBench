@@ -1,6 +1,15 @@
 import { create } from 'zustand';
 import type { AffixSide, BenchTool, CurrencyKey } from '../lib/data/types';
 import type { ImportVerificationReport } from '../lib/io/item-parser';
+import {
+  INITIAL_TUTORIAL_STATE,
+  reduceTutorial,
+  writeTutorialSeen,
+  type TrayTabId,
+  type TutorialEvent,
+  type TutorialState,
+} from '../features/tutorial/tutorialMachine';
+import type { BenchTutorialSnapshot } from './useBench';
 
 export interface ArchitectSlotTarget {
   side: AffixSide;
@@ -10,6 +19,7 @@ export interface ArchitectSlotTarget {
 export type ModHighlightKind = 'new' | 'changed';
 
 export interface UIState {
+  trayTab: TrayTabId;
   heldTool: BenchTool | null;
   draggingTool: BenchTool | null;
   hoveredTool: BenchTool | null;
@@ -30,7 +40,10 @@ export interface UIState {
   swUpdateReady: boolean;
   altHeld: boolean;
   modHighlights: Record<string, ModHighlightKind>;
+  tutorial: TutorialState;
+  pendingRestoreSnapshot: BenchTutorialSnapshot | null;
 
+  setTrayTab: (tab: TrayTabId) => void;
   setHeldTool: (tool: BenchTool | null) => void;
   setDraggingTool: (tool: BenchTool | null) => void;
   setHoveredTool: (tool: BenchTool | null) => void;
@@ -61,9 +74,14 @@ export interface UIState {
   pruneModHighlights: (validUids: Set<string>) => void;
   dismissModHighlight: (uid: string) => void;
   clearModHighlights: () => void;
+
+  // Interactive tutorial actions
+  dispatchTutorial: (event: TutorialEvent) => void;
+  consumePendingRestore: () => BenchTutorialSnapshot | null;
 }
 
-export const useUI = create<UIState>((set) => ({
+export const useUI = create<UIState>((set, get) => ({
+  trayTab: 'orbs',
   heldTool: null,
   draggingTool: null,
   hoveredTool: null,
@@ -84,7 +102,10 @@ export const useUI = create<UIState>((set) => ({
   swUpdateReady: false,
   altHeld: false,
   modHighlights: {},
+  tutorial: { ...INITIAL_TUTORIAL_STATE },
+  pendingRestoreSnapshot: null,
 
+  setTrayTab: (trayTab) => set({ trayTab }),
   setHeldTool: (heldTool) => set({ heldTool }),
   setDraggingTool: (draggingTool) => set({ draggingTool }),
   setHoveredTool: (hoveredTool) => set({ hoveredTool }),
@@ -94,18 +115,32 @@ export const useUI = create<UIState>((set) => ({
 
   setIsOverAltar: (isOverAltar) => set({ isOverAltar }),
   setAppearanceOpen: (appearanceOpen) => set({ appearanceOpen }),
-  setBasePickerOpen: (basePickerOpen) => set({ basePickerOpen }),
+  setBasePickerOpen: (basePickerOpen) => {
+    set({ basePickerOpen });
+    get().dispatchTutorial({
+      type: basePickerOpen ? 'BASE_PICKER_OPENED' : 'BASE_PICKER_CLOSED',
+    });
+  },
   setHistoryOpen: (historyOpen, tab) =>
     set((s) => ({ historyOpen, historyDrawerTab: tab ?? s.historyDrawerTab })),
   setHistoryDrawerTab: (historyDrawerTab) => set({ historyDrawerTab }),
-  setComparisonOpen: (comparisonOpen) => set({ comparisonOpen }),
-  setImportExportOpen: (importExportOpen, prefill, unresolved, verification) =>
+  setComparisonOpen: (comparisonOpen) => {
+    set({ comparisonOpen });
+    get().dispatchTutorial({
+      type: comparisonOpen ? 'COMPARE_OPENED' : 'COMPARE_CLOSED',
+    });
+  },
+  setImportExportOpen: (importExportOpen, prefill, unresolved, verification) => {
     set({
       importExportOpen,
       importPrefillText: prefill ?? '',
       importUnresolvedLines: unresolved ?? [],
       importVerification: verification ?? null,
-    }),
+    });
+    get().dispatchTutorial({
+      type: importExportOpen ? 'IMPORT_OPENED' : 'IMPORT_CLOSED',
+    });
+  },
   setWellOfSoulsOpen: (wellOfSoulsOpen) => set({ wellOfSoulsOpen }),
   setPendingTargetTool: (pendingTargetTool) => set({ pendingTargetTool }),
   setArchitectSlot: (architectSlot) => set({ architectSlot }),
@@ -144,4 +179,20 @@ export const useUI = create<UIState>((set) => ({
 
   clearModHighlights: () =>
     set((s) => (Object.keys(s.modHighlights).length > 0 ? { modHighlights: {} } : s)),
+
+  dispatchTutorial: (event) => {
+    const cur = get().tutorial;
+    const res = reduceTutorial(cur, event);
+    if (res.markSeen) writeTutorialSeen();
+    set((s) => ({
+      tutorial: res.state,
+      pendingRestoreSnapshot: res.restoreSnapshot ?? s.pendingRestoreSnapshot,
+    }));
+  },
+
+  consumePendingRestore: () => {
+    const snap = get().pendingRestoreSnapshot;
+    if (snap) set({ pendingRestoreSnapshot: null });
+    return snap;
+  },
 }));

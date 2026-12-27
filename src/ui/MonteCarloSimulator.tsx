@@ -218,7 +218,11 @@ export function MonteCarloSimulator({
       : 'low';
 
   return (
-    <section className={styles.mcDock} data-mc-open={open ? 'true' : 'false'}>
+    <section
+      className={styles.mcDock}
+      data-mc-open={open ? 'true' : 'false'}
+      data-tutorial-target="monte-carlo"
+    >
       <button
         type="button"
         className={styles.mcToggleHeader}

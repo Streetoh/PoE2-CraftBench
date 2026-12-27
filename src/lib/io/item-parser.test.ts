@@ -545,7 +545,41 @@ describe('PoE 2 Ctrl+C / Ctrl+Alt+C Item Parser & Exporter (EN/ES)', () => {
     expect(res.unresolvedLines).toEqual([]);
     expect(res.verification?.ok).toBe(true);
     expect(res.item?.prefixes).toHaveLength(3);
+    expect(res.item?.name).toBe('Pico del Horror');
     expect(res.item?.socketedAugments).toContain('Metadata/Items/SoulCores/RuneEnhance');
     expect(res.item?.socketedAugments).toContain('Metadata/Items/SoulCores/RuneEnhanceLesser');
+  });
+
+  it('preserves Rare proper item.name (Dread Cloak for Dastard Armour, Horror Beak for Arming Longsword) and round-trips it on export', () => {
+    const dastard = bases.find((b) => b.name.en === 'Dastard Armour')!;
+    const pasteDreadCloak = [
+      'Item Class: Body Armours',
+      'Rarity: Rare',
+      'Dread Cloak',
+      'Dastard Armour',
+      '--------',
+      'Item Level: 67',
+      '--------',
+      '+48 to maximum Life',
+    ].join('\n');
+
+    const res = parseItemTextWithData(pasteDreadCloak, dastard, classData, null, phase2);
+    expect(res.ok).toBe(true);
+    expect(res.item?.rarity).toBe('rare');
+    expect(res.item?.name).toBe('Dread Cloak');
+
+    const exported = exportItemToText(res.item!, dastard, classData, null, phase2, 'en');
+    expect(exported).toContain('Rarity: Rare\nDread Cloak\nDastard Armour');
+
+    const pasteNormal = [
+      'Item Class: Body Armours',
+      'Rarity: Normal',
+      'Dastard Armour',
+      '--------',
+      'Item Level: 67',
+    ].join('\n');
+    const normalRes = parseItemTextWithData(pasteNormal, dastard, classData, null, phase2);
+    expect(normalRes.ok).toBe(true);
+    expect(normalRes.item?.name).toBeUndefined();
   });
 });

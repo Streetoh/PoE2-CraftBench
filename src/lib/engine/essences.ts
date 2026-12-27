@@ -12,6 +12,7 @@ import type {
 } from '../data/types';
 import { cloneItem, nextUid, type ApplyResult, type CraftContext } from './currency';
 import { resolveEssenceRemovalTargets } from './omens';
+import { generateDeterministicRareName } from './rare-names';
 import { nextInt, pickUniform, type RngState } from './rng';
 import { buildFamiliesForBase, getItemTagSet, modRawSpawnWeight } from './tiers';
 
@@ -254,6 +255,7 @@ export function applyEssence(
 
   if (essence.mode === 'upgrade_magic') {
     item.rarity = 'rare';
+    item.name = generateDeterministicRareName(item.classSlug, cur);
   } else {
     const rem = resolveEssenceRemovalTargets(item, activeOmens);
     const picked = pickUniform(cur, rem.targets);

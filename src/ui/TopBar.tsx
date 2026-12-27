@@ -4,7 +4,6 @@ import { useBench } from '../store/useBench';
 import { useUI } from '../store/useUI';
 import type { BaseItem, Manifest, Phase2Data } from '../lib/data/types';
 import type { PanelFrameProps } from '../themes/contract';
-import type { LangMode } from '../i18n/translate';
 import { ItemSprite } from './ItemSprite';
 import styles from './ui.module.css';
 
@@ -68,6 +67,7 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
   const historyOpen = useUI((s) => s.historyOpen);
   const setHistoryOpen = useUI((s) => s.setHistoryOpen);
   const clearModHighlights = useUI((s) => s.clearModHighlights);
+  const dispatchTutorial = useUI((s) => s.dispatchTutorial);
 
   const canUndo = cursor > 0;
   const canRedo = cursor < historyLen - 1;
@@ -89,56 +89,64 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
             )}
           </div>
 
-          {/* Base Selector trigger */}
-          <button
-            type="button"
-            className={styles.baseTrigger}
-            onClick={() => setBasePickerOpen(true)}
-            aria-keyshortcuts="Control+K"
-            title={`${t('topbar.selectBase')} (Ctrl+K)`}
-          >
-            {activeBase && (
-              <ItemSprite
-                icon={activeBase.icon}
-                remoteIcon={activeBase.remoteIcon}
-                alt=""
-                className={styles.baseTriggerIcon}
-              />
-            )}
-            <span className={styles.baseTriggerText}>
-              <span className={styles.microLabel}>{t('topbar.base')}</span>
-              <strong>{activeBase ? activeBase.name[dataLang] : t('topbar.selectBase')}</strong>
-            </span>
-          </button>
+          {/* Base Selector + Item Level Control */}
+          <div className={styles.baseIlvlGroup} data-tutorial-target="base-ilvl">
+            <button
+              type="button"
+              className={styles.baseTrigger}
+              data-tutorial-target="base-selector"
+              onClick={() => setBasePickerOpen(true)}
+              aria-keyshortcuts="Control+K"
+              title={`${t('topbar.selectBase')} (Ctrl+K)`}
+            >
+              {activeBase && (
+                <ItemSprite
+                  icon={activeBase.icon}
+                  remoteIcon={activeBase.remoteIcon}
+                  alt=""
+                  className={styles.baseTriggerIcon}
+                />
+              )}
+              <span className={styles.baseTriggerText}>
+                <span className={styles.microLabel}>{t('topbar.base')}</span>
+                <strong>{activeBase ? activeBase.name[dataLang] : t('topbar.selectBase')}</strong>
+              </span>
+            </button>
 
-          {/* Item Level Control */}
-          <div className={styles.ilvlControl}>
-            <label htmlFor="ilvl-input" className={styles.microLabel}>
-              {t('topbar.ilvlShort')}
-            </label>
-            <input
-              type="range"
-              min={1}
-              max={100}
-              value={item?.ilvl ?? 82}
-              disabled={!item}
-              onChange={(e) => setIlvl(Number(e.target.value))}
-              className={styles.ilvlSlider}
-              aria-label={t('topbar.ilvl')}
-            />
-            <input
-              id="ilvl-input"
-              type="number"
-              min={1}
-              max={100}
-              value={item?.ilvl ?? 82}
-              disabled={!item}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                if (!Number.isNaN(n)) setIlvl(n);
-              }}
-              className={styles.ilvlInput}
-            />
+            <div className={styles.ilvlControl}>
+              <label htmlFor="ilvl-input" className={styles.microLabel}>
+                {t('topbar.ilvlShort')}
+              </label>
+              <input
+                type="range"
+                min={1}
+                max={100}
+                value={item?.ilvl ?? 82}
+                disabled={!item}
+                onChange={(e) => {
+                  setIlvl(Number(e.target.value));
+                  dispatchTutorial({ type: 'ILVL_CHANGED' });
+                }}
+                className={styles.ilvlSlider}
+                aria-label={t('topbar.ilvl')}
+              />
+              <input
+                id="ilvl-input"
+                type="number"
+                min={1}
+                max={100}
+                value={item?.ilvl ?? 82}
+                disabled={!item}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  if (!Number.isNaN(n)) {
+                    setIlvl(n);
+                    dispatchTutorial({ type: 'ILVL_CHANGED' });
+                  }
+                }}
+                className={styles.ilvlInput}
+              />
+            </div>
           </div>
 
           {/* Undo / Redo / History & Checkpoints / Import-Export */}
@@ -190,6 +198,7 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
             <button
               type="button"
               className={styles.iconBtn}
+              data-tutorial-target="topbar-import"
               onClick={() => setImportExportOpen(true)}
               title={`${t('topbar.import')} / ${t('topbar.export')} (Ctrl+V)`}
             >
@@ -239,22 +248,45 @@ export function TopBar({ manifest, phase2, activeBase, PanelFrame }: TopBarProps
             )}
           </div>
 
-          {/* 3-Mode Language Selector */}
-          <select
-            className={styles.langSelect}
-            value={langMode}
-            onChange={(e) => setLangMode(e.target.value as LangMode)}
-            aria-label="Language mode"
+          {/* Independent Language Toggle (EN / ES) */}
+          <div className={styles.langToggleGroup} role="group" aria-label={t('topbar.lang.aria')}>
+            <button
+              type="button"
+              data-lang-btn="en"
+              className={`${styles.langToggleBtn} ${langMode === 'en' ? styles.langToggleBtnActive : ''}`}
+              aria-pressed={langMode === 'en'}
+              onClick={() => setLangMode('en')}
+            >
+              {t('topbar.lang.en')}
+            </button>
+            <button
+              type="button"
+              data-lang-btn="es"
+              className={`${styles.langToggleBtn} ${langMode === 'es' ? styles.langToggleBtnActive : ''}`}
+              aria-pressed={langMode === 'es'}
+              onClick={() => setLangMode('es')}
+            >
+              {t('topbar.lang.es')}
+            </button>
+          </div>
+
+          {/* Golden Interactive Tutorial Trigger (?) */}
+          <button
+            type="button"
+            className={styles.helpBtn}
+            data-tutorial-target="topbar-help"
+            onClick={() => dispatchTutorial({ type: 'OPEN_WELCOME' })}
+            title={t('topbar.help')}
+            aria-label={t('topbar.help')}
           >
-            <option value="es-ui_en-data">{t('topbar.lang.esUiEnData')}</option>
-            <option value="en">{t('topbar.lang.en')}</option>
-            <option value="es">{t('topbar.lang.es')}</option>
-          </select>
+            ?
+          </button>
 
           {/* Appearance / Options Button */}
           <button
             type="button"
             className={styles.optionsBtn}
+            data-tutorial-target="topbar-appearance"
             onClick={() => setAppearanceOpen(true)}
             title={t('topbar.appearance')}
           >

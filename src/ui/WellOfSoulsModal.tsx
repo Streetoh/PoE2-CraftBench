@@ -36,6 +36,7 @@ export function WellOfSoulsModal({
   const { t, dataLang } = useT();
   const open = useUI((s) => s.wellOfSoulsOpen);
   const setOpen = useUI((s) => s.setWellOfSoulsOpen);
+  const dispatchTutorial = useUI((s) => s.dispatchTutorial);
 
   const [showFullPool, setShowFullPool] = useState(false);
   const [poolQuery, setPoolQuery] = useState('');
@@ -207,8 +208,12 @@ export function WellOfSoulsModal({
                 type="button"
                 className={`${styles.wellPoolToggleBtn} ${showFullPool ? styles.wellPoolToggleBtnActive : ''}`}
                 data-well-full-pool-btn="true"
+                data-tutorial-target="well-full-pool"
                 aria-expanded={showFullPool}
-                onClick={() => setShowFullPool((v) => !v)}
+                onClick={() => {
+                  setShowFullPool((v) => !v);
+                  dispatchTutorial({ type: 'MARK_WELL_POOL_SEEN' });
+                }}
               >
                 {showFullPool
                   ? t('well.pool.hideBtn', { count: fullPool.eligibleCount })
@@ -234,7 +239,7 @@ export function WellOfSoulsModal({
 
         <p className={styles.wellHint}>{t('well.hint')}</p>
 
-        <div className={styles.wellOptionsGrid} data-well-options-grid="true">
+        <div className={styles.wellOptionsGrid} data-well-options-grid="true" data-tutorial-target="well-options">
           {pending.options.map((opt, idx) => {
             const def = allMods[opt.modId];
             const lines = def

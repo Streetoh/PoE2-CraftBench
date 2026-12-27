@@ -81,6 +81,7 @@ export function AltarWorkbench({
   const itemCardViewMode = useBench((s) => s.settings.itemCardViewMode);
   const setItemCardViewMode = useBench((s) => s.setItemCardViewMode);
   const altHeld = useUI((s) => s.altHeld);
+  const dispatchTutorial = useUI((s) => s.dispatchTutorial);
 
   let stageState: AltarStageProps['state'] = 'idle';
   if (item?.corrupted || (preview?.legal && preview.terminal)) {
@@ -415,46 +416,54 @@ export function AltarWorkbench({
                     {liveStatusText}
                   </div>
                 )}
-                <div
-                  className={styles.cardViewToggle}
-                  role="group"
-                  aria-label={t('card.view.tooltip')}
-                  title={t('card.view.tooltip')}
-                  data-view-mode-toggle="true"
-                >
-                  <button
-                    type="button"
-                    className={`${styles.cardViewToggleBtn} ${
-                      itemCardViewMode === 'simple' && !altHeld ? styles.cardViewToggleBtnActive : ''
-                    }`}
-                    aria-pressed={itemCardViewMode === 'simple'}
-                    data-view-mode-btn="simple"
-                    onClick={() => setItemCardViewMode('simple')}
+                <div className={styles.cardControlsGroup} data-tutorial-target="card-controls">
+                  <div
+                    className={styles.cardViewToggle}
+                    role="group"
+                    aria-label={t('card.view.tooltip')}
+                    title={t('card.view.tooltip')}
+                    data-view-mode-toggle="true"
                   >
-                    {t('card.view.simple')}
-                  </button>
-                  <button
-                    type="button"
-                    className={`${styles.cardViewToggleBtn} ${
-                      itemCardViewMode === 'advanced' || altHeld ? styles.cardViewToggleBtnActive : ''
-                    } ${itemCardViewMode === 'simple' && altHeld ? styles.cardViewToggleAltPeek : ''}`}
-                    aria-pressed={itemCardViewMode === 'advanced'}
-                    data-view-mode-btn="advanced"
-                    onClick={() => setItemCardViewMode('advanced')}
-                  >
-                    {t('card.view.advanced')}
-                  </button>
+                    <button
+                      type="button"
+                      className={`${styles.cardViewToggleBtn} ${
+                        itemCardViewMode === 'simple' && !altHeld ? styles.cardViewToggleBtnActive : ''
+                      }`}
+                      aria-pressed={itemCardViewMode === 'simple'}
+                      data-view-mode-btn="simple"
+                      onClick={() => {
+                        setItemCardViewMode('simple');
+                        dispatchTutorial({ type: 'VIEW_MODE_TOGGLED' });
+                      }}
+                    >
+                      {t('card.view.simple')}
+                    </button>
+                    <button
+                      type="button"
+                      className={`${styles.cardViewToggleBtn} ${
+                        itemCardViewMode === 'advanced' || altHeld ? styles.cardViewToggleBtnActive : ''
+                      } ${itemCardViewMode === 'simple' && altHeld ? styles.cardViewToggleAltPeek : ''}`}
+                      aria-pressed={itemCardViewMode === 'advanced'}
+                      data-view-mode-btn="advanced"
+                      onClick={() => {
+                        setItemCardViewMode('advanced');
+                        dispatchTutorial({ type: 'VIEW_MODE_TOGGLED' });
+                      }}
+                    >
+                      {t('card.view.advanced')}
+                    </button>
+                  </div>
+                  {historyLen >= 2 && (
+                    <button
+                      type="button"
+                      className={styles.compareTriggerBtn}
+                      onClick={() => setComparisonOpen(true)}
+                      data-compare-trigger="true"
+                    >
+                      ⇄ {t('compare.openBtn')}
+                    </button>
+                  )}
                 </div>
-                {historyLen >= 2 && (
-                  <button
-                    type="button"
-                    className={styles.compareTriggerBtn}
-                    onClick={() => setComparisonOpen(true)}
-                    data-compare-trigger="true"
-                  >
-                    ⇄ {t('compare.openBtn')}
-                  </button>
-                )}
                 <button
                   type="button"
                   className={styles.clearItemBtn}

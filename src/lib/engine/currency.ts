@@ -29,6 +29,7 @@ import {
 } from './omens';
 import { computeCorruptedPool, computeModPool } from './pool';
 import { buildTierLookup } from './tiers';
+import { generateDeterministicRareName } from './rare-names';
 import { nextInt, pickUniform, pickWeighted, type RngState } from './rng';
 
 export interface CraftContext {
@@ -466,6 +467,9 @@ export function applyCurrency(
         { side, requiredAnyModTag },
       );
       cur = ns;
+      if (!item.name) {
+        item.name = generateDeterministicRareName(item.classSlug, cur);
+      }
       return {
         item,
         rngState: cur,
@@ -507,6 +511,7 @@ export function applyCurrency(
           addedRecords.push(toRecord(res.added, res.side, res.tier));
         }
       }
+      item.name = generateDeterministicRareName(item.classSlug, cur);
       return {
         item,
         rngState: cur,

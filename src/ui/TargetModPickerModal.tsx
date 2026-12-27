@@ -60,7 +60,7 @@ export function TargetModPickerModal({
           </button>
         </div>
         <p className={styles.ieHint}>{t('target.hint')}</p>
-        <div className={styles.targetList}>
+        <div className={styles.targetList} data-tutorial-target="target-mod-list">
           {targets.map((tg) => {
             const def = classData.mods[tg.roll.modId];
             const text = def

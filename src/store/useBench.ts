@@ -35,8 +35,9 @@ import {
   rerollPendingDesecration,
 } from '../lib/engine/leagues';
 import { toggleOmenSelection } from '../lib/engine/omens';
+import { generateDeterministicRareName } from '../lib/engine/rare-names';
 import { createSeedFromTime, type RngState } from '../lib/engine/rng';
-import type { LangMode } from '../i18n/translate';
+import { normalizeLangMode, type LangMode } from '../i18n/translate';
 
 const MAX_HISTORY = 200;
 const MAX_MIRRORS = 20;
@@ -59,6 +60,17 @@ export interface ApplyOrbOutcome {
   changedUids: string[];
   applied?: boolean;
   openedWellOfSouls?: boolean;
+}
+
+export interface BenchTutorialSnapshot {
+  item: Item | null;
+  clearedByUser: boolean;
+  history: Item[];
+  historyEntries: HistoryEntry[];
+  cursor: number;
+  spent: Partial<Record<string, number>>;
+  activeOmens: OmenKey[];
+  usableOnly: boolean;
 }
 
 export interface BenchState {
@@ -85,6 +97,9 @@ export interface BenchState {
   clearItem: () => void;
   setIlvl: (ilvl: number) => void;
   setQuality: (quality: number) => void;
+  setItemName: (name: string) => void;
+  captureTutorialSnapshot: () => BenchTutorialSnapshot;
+  restoreTutorialSnapshot: (snap: BenchTutorialSnapshot) => void;
   applyOrb: (currencyKey: CurrencyKey, ctx: CraftContext) => ApplyOrbOutcome;
   applyTool: (
     tool: BenchTool,
@@ -225,7 +240,7 @@ const safeStorage: StateStorage = {
 };
 
 export const DEFAULT_SETTINGS: BenchSettings = {
-  langMode: 'es-ui_en-data',
+  langMode: 'en',
   themeId: 'vaal-doryani',
   performanceMode: false,
   weightMode: 'estimated',
@@ -304,6 +319,52 @@ export const useBench = create<BenchState>()(
           qualityValue: clamped,
         });
         set({ item: next, ...snap });
+      },
+
+      setItemName: (rawName) => {
+        const cur = get().item;
+        if (!cur || cur.rarity !== 'rare' || cur.corrupted || cur.mirrored) return;
+        const trimmed = rawName.trim();
+        const next = { ...cloneItem(cur), name: trimmed || undefined };
+        const { history, cursor } = get();
+        const nextHistory = history.map((it, idx) => (idx === cursor ? cloneItem(next) : it));
+        set({ item: next, history: nextHistory });
+      },
+
+      captureTutorialSnapshot: () => {
+        const s = get();
+        return {
+          item: s.item ? cloneItem(s.item) : null,
+          clearedByUser: s.clearedByUser,
+          history: s.history.map((it) => cloneItem(it)),
+          historyEntries: s.historyEntries.map((e) => ({
+            ...e,
+            added: e.added.map((m) => ({ ...m, values: [...m.values] })),
+            removed: e.removed.map((m) => ({ ...m, values: [...m.values] })),
+            rerolled: e.rerolled.map((r) => ({
+              ...r,
+              beforeValues: [...r.beforeValues],
+              afterValues: [...r.afterValues],
+            })),
+          })),
+          cursor: s.cursor,
+          spent: { ...s.spent },
+          activeOmens: [...s.activeOmens],
+          usableOnly: s.settings.usableOnly,
+        };
+      },
+
+      restoreTutorialSnapshot: (snap) => {
+        set((s) => ({
+          item: snap.item ? cloneItem(snap.item) : null,
+          clearedByUser: snap.clearedByUser,
+          history: snap.history.map((it) => cloneItem(it)),
+          historyEntries: snap.historyEntries,
+          cursor: snap.cursor,
+          spent: { ...snap.spent },
+          activeOmens: [...snap.activeOmens],
+          settings: { ...s.settings, usableOnly: snap.usableOnly },
+        }));
       },
 
       applyOrb: (currencyKey, ctx) => {
@@ -678,9 +739,17 @@ export const useBench = create<BenchState>()(
         });
 
         const total = next.prefixes.length + next.suffixes.length;
-        if (total === 0) next.rarity = 'normal';
-        else if (next.rarity === 'normal') next.rarity = total <= 2 ? 'magic' : 'rare';
-        else if (total > 2) next.rarity = 'rare';
+        if (total === 0) {
+          next.rarity = 'normal';
+          next.name = undefined;
+        } else if (next.rarity === 'normal') {
+          next.rarity = total <= 2 ? 'magic' : 'rare';
+        } else if (total > 2) {
+          next.rarity = 'rare';
+        }
+        if (next.rarity === 'rare' && !next.name) {
+          next.name = generateDeterministicRareName(next.classSlug, get().rngState ^ total);
+        }
 
         const snap = pushSnapshot(get().history, get().historyEntries, get().cursor, next, {
           kind: 'architect-inject',
@@ -704,7 +773,10 @@ export const useBench = create<BenchState>()(
         next.prefixes = next.prefixes.filter((r) => r.uid !== uid);
         next.suffixes = next.suffixes.filter((r) => r.uid !== uid);
         const total = next.prefixes.length + next.suffixes.length;
-        if (total === 0) next.rarity = 'normal';
+        if (total === 0) {
+          next.rarity = 'normal';
+          next.name = undefined;
+        }
 
         const snap = pushSnapshot(get().history, get().historyEntries, get().cursor, next, {
           kind: 'architect-remove',
@@ -774,7 +846,8 @@ export const useBench = create<BenchState>()(
         set((s) => ({ mirrors: s.mirrors.filter((m) => m.uid !== uid) }));
       },
 
-      setLangMode: (langMode) => set((s) => ({ settings: { ...s.settings, langMode } })),
+      setLangMode: (langMode) =>
+        set((s) => ({ settings: { ...s.settings, langMode: normalizeLangMode(langMode) } })),
       setThemeId: (themeId) => set((s) => ({ settings: { ...s.settings, themeId } })),
       setPerformanceMode: (performanceMode) => set((s) => ({ settings: { ...s.settings, performanceMode } })),
       setWeightMode: (weightMode) => set((s) => ({ settings: { ...s.settings, weightMode } })),
@@ -820,7 +893,11 @@ export const useBench = create<BenchState>()(
           ...p,
           item: normItem(p.item ?? null),
           clearedByUser: Boolean(p.clearedByUser),
-          settings: { ...DEFAULT_SETTINGS, ...(p.settings ?? {}) },
+          settings: {
+            ...DEFAULT_SETTINGS,
+            ...(p.settings ?? {}),
+            langMode: normalizeLangMode(p.settings?.langMode),
+          },
           history: history.map((it) => normItem(it)!),
           historyEntries: entries,
           activeOmens: Array.isArray(p.activeOmens) ? p.activeOmens : [],

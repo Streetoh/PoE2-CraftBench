@@ -80,7 +80,9 @@ export function CurrencyTray({
   onStartDrag,
 }: CurrencyTrayProps) {
   const { t, dataLang } = useT();
-  const [tab, setTab] = useState<'orbs' | 'omens' | 'essences' | 'sockets' | 'leagues'>('orbs');
+  const tab = useUI((s) => s.trayTab);
+  const setTab = useUI((s) => s.setTrayTab);
+  const dispatchTutorial = useUI((s) => s.dispatchTutorial);
   const [essTier, setEssTier] = useState<'all' | EssenceTier>('all');
   const [essQuery, setEssQuery] = useState('');
   const [augQuery, setAugQuery] = useState('');
@@ -220,6 +222,24 @@ export function CurrencyTray({
     [phase2, usableOnly, item, ctxWithOmens],
   );
 
+  const tutorialBoneKey = useMemo(() => {
+    const usable = abyssalItems.filter((li) => !item || !ctxWithOmens || canApplyBone(item, li, ctxWithOmens).ok);
+    const pool = usable.length > 0 ? usable : abyssalItems;
+    const preferred = pool.find((li) => li.key === 'preserved_rib' || li.key === 'gnawed_rib');
+    return (preferred ?? pool[0])?.key ?? null;
+  }, [abyssalItems, item, ctxWithOmens]);
+
+  const tutorialCowKey = useMemo(() => {
+    const usable = conquerorItems.filter(
+      (li) => !item || !ctxWithOmens || canApplyConquerorItem(item, li, ctxWithOmens).ok,
+    );
+    const pool = usable.length > 0 ? usable : conquerorItems;
+    const preferred =
+      pool.find((li) => li.action === 'bloodvial') ??
+      pool.find((li) => li.action === 'forgemark');
+    return (preferred ?? pool[0])?.key ?? null;
+  }, [conquerorItems, item, ctxWithOmens]);
+
   const renderEmptyUsable = () => (
     <div className={styles.trayEmptyState} data-tray-empty-usable="true">
       <p>{t('tray.usableOnly.empty')}</p>
@@ -246,7 +266,12 @@ export function CurrencyTray({
               aria-pressed={usableOnly}
               title={t('tray.usableOnly.tooltip')}
               data-usable-only-toggle="true"
-              onClick={() => setUsableOnly(!usableOnly)}
+              data-tutorial-target="usable-only"
+              onClick={() => {
+                const next = !usableOnly;
+                setUsableOnly(next);
+                if (next) dispatchTutorial({ type: 'USABLE_ONLY_ENABLED' });
+              }}
             >
               <span className={styles.usableToggleDot} aria-hidden="true" />
               <span>{t('tray.usableOnly')}</span>
@@ -258,6 +283,7 @@ export function CurrencyTray({
               type="button"
               role="tab"
               aria-selected={tab === 'orbs'}
+              data-tutorial-target="tray-tab-orbs"
               className={`${styles.trayTab} ${tab === 'orbs' ? styles.trayTabActive : ''}`}
               onClick={() => setTab('orbs')}
             >
@@ -295,6 +321,7 @@ export function CurrencyTray({
               type="button"
               role="tab"
               aria-selected={tab === 'leagues'}
+              data-tutorial-target="tray-tab-leagues"
               className={`${styles.trayTab} ${tab === 'leagues' ? styles.trayTabActive : ''}`}
               onClick={() => setTab('leagues')}
             >
@@ -347,6 +374,8 @@ export function CurrencyTray({
                                   <button
                                     key={c.key}
                                     type="button"
+                                    data-orb-key={c.key}
+                                    data-tutorial-target={c.key === 'alchemy' ? 'orb-alchemy' : undefined}
                                     className={`${styles.orbTile} ${isActive ? styles.orbTileActive : ''} ${
                                       isIllegal ? styles.orbTileIllegal : ''
                                     }`}
@@ -727,6 +756,7 @@ export function CurrencyTray({
                               key={li.key}
                               type="button"
                               data-league-key={li.key}
+                              data-tutorial-target={li.key === tutorialBoneKey ? 'tutorial-abyssal-bone' : undefined}
                               className={`${styles.essenceRow} ${isActive ? styles.orbTileActive : ''} ${
                                 isIllegal ? styles.orbTileIllegal : ''
                               }`}
@@ -768,6 +798,7 @@ export function CurrencyTray({
                               key={li.key}
                               type="button"
                               data-league-key={li.key}
+                              data-tutorial-target={li.key === tutorialCowKey ? 'tutorial-cow-item' : undefined}
                               className={`${styles.essenceRow} ${isActive ? styles.orbTileActive : ''} ${
                                 isIllegal ? styles.orbTileIllegal : ''
                               }`}

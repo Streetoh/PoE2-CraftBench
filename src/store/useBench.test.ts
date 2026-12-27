@@ -161,4 +161,29 @@ describe('useBench store', () => {
     expect(useBench.getState().item).not.toBeNull();
     expect(useBench.getState().clearedByUser).toBe(false);
   });
+
+  it('generates PoE2-style rare names on Alchemy/Regal, allows editing item.name, and restores snapshots after tutorial', () => {
+    const store = useBench.getState();
+    store.selectBase(base, fixture.patch, { prefix: 3, suffix: 3 }, {});
+    expect(useBench.getState().item?.name).toBeUndefined();
+
+    useBench.getState().applyOrb('alchemy', { base, mods });
+    const rareItem = useBench.getState().item!;
+    expect(rareItem.rarity).toBe('rare');
+    expect(rareItem.name).toBeTruthy();
+    expect(rareItem.name!.split(' ').length).toBeGreaterThanOrEqual(2);
+
+    useBench.getState().setItemName('Dread Cloak');
+    expect(useBench.getState().item?.name).toBe('Dread Cloak');
+
+    const snap = useBench.getState().captureTutorialSnapshot();
+    useBench.getState().selectBase(base, fixture.patch, { prefix: 3, suffix: 3 }, {});
+    useBench.getState().setUsableOnly(true);
+    expect(useBench.getState().item?.rarity).toBe('normal');
+
+    useBench.getState().restoreTutorialSnapshot(snap);
+    expect(useBench.getState().item?.rarity).toBe('rare');
+    expect(useBench.getState().item?.name).toBe('Dread Cloak');
+    expect(useBench.getState().settings.usableOnly).toBe(false);
+  });
 });

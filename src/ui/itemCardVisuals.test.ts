@@ -280,7 +280,7 @@ describe('itemCardVisuals pure helpers', () => {
       expect(html).toContain('data-mod-uid="d1" data-mod-origin="desecrated" data-newly-added="true"');
       // Risk preview overrides changed highlight on c1 while keeping its origin bar attribute
       expect(html).toContain('data-mod-uid="c1" data-mod-origin="conqueror" data-newly-added="false" data-divine-changed="false"');
-      expect(html).toContain('50% RIESGO');
+      expect(html).toContain('50% RISK');
     } finally {
       delete mockHighlights.d1;
       delete mockHighlights.c1;
@@ -324,14 +324,75 @@ describe('itemCardVisuals pure helpers', () => {
     expect(html).toContain('45');
     expect(html).toContain('78');
     expect(html).toContain('56');
-    expect(html).not.toContain('80 Fuer');
+    expect(html).not.toContain('80 Str');
 
     // CoW/Forgemark locked mod keeps red conqueror origin, gold locked text class, CoW · Forgemark chip, and CoW label (NOT amber Fractured)
     expect(html).toContain('data-mod-origin="conqueror"');
     expect(html).toContain('data-cow-locked="true"');
     expect(html).toContain('CoW · Forgemark');
     expect(html).toContain('>CoW<');
-    expect(html).not.toContain('>Fracturado<');
+    expect(html).not.toContain('>Fractured<');
+  });
+
+  it('renders a 2-line Rare header (Dread Cloak + Dastard Armour) and 1-line headers for Normal/Magic items', () => {
+    const dastardBase: BaseItem = {
+      ...sampleBase,
+      id: 'Metadata/Items/Armours/BodyArmours/FourBodyStrDex2Endgame',
+      name: { en: 'Dastard Armour', es: 'Armadura de cobarde' },
+    };
+    const rareItem = makeItem({
+      name: 'Dread Cloak',
+      baseId: dastardBase.id,
+      rarity: 'rare',
+    });
+    const rareHtml = renderToStaticMarkup(
+      createElement(ItemCard, {
+        item: rareItem,
+        base: dastardBase,
+        classData: baseClassData,
+        corruptedData: null,
+        phase2Data: samplePhase2,
+        preview: null,
+        isOverAltar: false,
+        reduced: false,
+        onCardClick: () => {},
+        onPointerEnterAltar: () => {},
+        onPointerLeaveAltar: () => {},
+        flashNonce: 0,
+      }),
+    );
+
+    expect(rareHtml).toContain('data-rare-two-line-header="true"');
+    expect(rareHtml).toContain('data-item-rare-name="true"');
+    expect(rareHtml).toContain('Dread Cloak');
+    expect(rareHtml).toContain('data-item-base-name="true"');
+    expect(rareHtml).toContain('Dastard Armour');
+
+    const normalItem = makeItem({
+      name: 'Should Not Render',
+      baseId: dastardBase.id,
+      rarity: 'normal',
+    });
+    const normalHtml = renderToStaticMarkup(
+      createElement(ItemCard, {
+        item: normalItem,
+        base: dastardBase,
+        classData: baseClassData,
+        corruptedData: null,
+        phase2Data: samplePhase2,
+        preview: null,
+        isOverAltar: false,
+        reduced: false,
+        onCardClick: () => {},
+        onPointerEnterAltar: () => {},
+        onPointerLeaveAltar: () => {},
+        flashNonce: 0,
+      }),
+    );
+
+    expect(normalHtml).not.toContain('data-rare-two-line-header="true"');
+    expect(normalHtml).not.toContain('Should Not Render');
+    expect(normalHtml).toContain('Dastard Armour');
   });
 
   it('renders clean Simple view (no Item Level, no side labels, no empty slots, no ranges) and peeks Advanced when Alt is held', () => {
@@ -366,9 +427,9 @@ describe('itemCardVisuals pure helpers', () => {
       expect(simpleHtml).toContain('data-alt-peek="false"');
       expect(simpleHtml).toContain('data-simple-block="explicits"');
       expect(simpleHtml).not.toContain('Item Level 67');
-      expect(simpleHtml).not.toContain('PREFIJO');
-      expect(simpleHtml).not.toContain('SUFIJO');
-      expect(simpleHtml).not.toContain('Prefijo libre');
+      expect(simpleHtml).not.toContain('PREFIX');
+      expect(simpleHtml).not.toContain('SUFFIX');
+      expect(simpleHtml).not.toContain('Empty Prefix');
       expect(simpleHtml).not.toContain('(40-60)');
       expect(simpleHtml).toContain('data-simple-tone="fractured"');
 
@@ -395,7 +456,7 @@ describe('itemCardVisuals pure helpers', () => {
       expect(altHtml).toContain('data-card-view-mode="advanced"');
       expect(altHtml).toContain('data-alt-peek="true"');
       expect(altHtml).toContain('Item Level 67');
-      expect(altHtml).toContain('PREFIJO');
+      expect(altHtml).toContain('PREFIX');
       expect(altHtml).toContain('(40-60)');
     } finally {
       mockAltState.altHeld = false;

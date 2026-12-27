@@ -4216,3 +4216,686 @@
   border-radius: 2px;
   white-space: nowrap;
 }
+
+
+/* ==========================================================================
+   Independent EN / ES Toggle & Golden Tutorial Help Button (?) in TopBar
+   ========================================================================== */
+.baseIlvlGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  border-radius: var(--theme-radius-sm);
+}
+
+.langToggleGroup {
+  display: inline-flex;
+  align-items: center;
+  background: var(--theme-surface-raised);
+  border: 1px solid var(--theme-border-input);
+  border-radius: var(--theme-radius-sm);
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.langToggleBtn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--theme-text-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.langToggleBtn:hover {
+  color: var(--theme-text);
+}
+
+.langToggleBtnActive {
+  background: var(--theme-accent);
+  color: var(--theme-on-accent);
+  border-color: var(--theme-accent);
+}
+
+.helpBtn {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1.5px solid #f0c05a;
+  background: radial-gradient(circle at 35% 30%, #4b3814 0%, #241a08 75%);
+  color: #ffe399;
+  font-family: var(--font-card-title);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 0 10px rgba(240, 192, 90, 0.34), inset 0 1px 0 rgba(255, 240, 180, 0.35);
+  transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.helpBtn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 16px rgba(240, 192, 90, 0.62), inset 0 1px 0 rgba(255, 245, 200, 0.5);
+  background: radial-gradient(circle at 35% 30%, #634919 0%, #2e200a 78%);
+}
+
+/* ==========================================================================
+   Two-Line Rare Header in ItemCard (PoE 2 Authentic)
+   ========================================================================== */
+.cardRareHeaderStack {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.cardRareNameRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cardRareProperName {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 19px;
+  line-height: 1.12;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardBaseSubtitle {
+  font-family: var(--font-card-title);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #d8c682;
+  line-height: 1.18;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardCorrupted .cardBaseSubtitle {
+  color: #e48980;
+}
+
+.cardNameEditBtn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--card-text-muted);
+  font-size: 11px;
+  padding: 1px 4px;
+  cursor: pointer;
+  border-radius: 2px;
+  opacity: 0.55;
+  flex-shrink: 0;
+  transition: opacity 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.cardNameEditBtn:hover {
+  opacity: 1;
+  color: var(--rarity-rare);
+  border-color: rgba(242, 227, 107, 0.45);
+}
+
+.cardNameEditForm {
+  display: flex;
+  width: 100%;
+}
+
+.cardNameEditInput {
+  width: 100%;
+  background: rgba(8, 7, 6, 0.88);
+  border: 1px solid var(--rarity-rare);
+  color: var(--rarity-rare);
+  font-family: var(--font-card-title);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 2px;
+}
+
+/* ==========================================================================
+   Advanced BasePicker Filter Bar
+   ========================================================================== */
+.basePickerHeaderTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.basePickerCounter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--theme-text-muted);
+  padding: 2px 7px;
+  border: 1px solid var(--theme-border);
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 2px;
+}
+
+.baseSearchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.baseSearchWrap .modalSearch {
+  padding-right: 32px;
+}
+
+.searchClearBtn {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--theme-border);
+  color: var(--theme-text);
+  border-radius: 2px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.searchClearBtn:hover {
+  border-color: var(--theme-accent);
+  color: var(--theme-accent);
+}
+
+.baseFilterBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.baseIlvlToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--theme-text);
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--theme-border-input);
+  padding: 4px 8px;
+  border-radius: var(--theme-radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.baseIlvlToggle input {
+  accent-color: var(--theme-accent);
+  cursor: pointer;
+}
+
+.defenceChipRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px 8px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius-sm);
+}
+
+.baseEmptyState {
+  padding: 28px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  color: var(--theme-text-muted);
+  font-size: 13px;
+}
+
+.baseEmptyState p {
+  margin: 0;
+}
+
+/* ==========================================================================
+   Altar & Pool Tutorial Wrappers
+   ========================================================================== */
+.cardControlsGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-radius: 3px;
+}
+
+.poolInteractiveZone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ==========================================================================
+   Interactive Guided Tutorial (Welcome Modal + Golden Spotlight Overlay)
+   ========================================================================== */
+.tutorialWelcomeBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(4, 3, 6, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.tutorialWelcomeCard {
+  width: min(500px, 92vw);
+  background: linear-gradient(180deg, #1b1712 0%, #100d0a 100%);
+  border: 1.5px solid #f0c05a;
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.88),
+    0 0 28px rgba(240, 192, 90, 0.22),
+    inset 0 1px 0 rgba(255, 240, 185, 0.25);
+  border-radius: 4px;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: #efe4cc;
+}
+
+.tutorialWelcomeTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tutorialWelcomeBadge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #f0c05a;
+  background: radial-gradient(circle at 35% 30%, #553f17 0%, #241908 75%);
+  color: #ffe399;
+  font-family: var(--font-card-title);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.tutorialWelcomeLangGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(240, 192, 90, 0.45);
+  border-radius: 3px;
+  padding: 3px;
+}
+
+.tutorialLangBtn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #cfc3a8;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 12px;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.tutorialLangBtn:hover {
+  color: #fff6dc;
+}
+
+.tutorialLangBtnActive {
+  background: #f0c05a;
+  color: #1a1206;
+  font-weight: 700;
+}
+
+.tutorialWelcomeTitle {
+  margin: 0;
+  font-family: var(--font-card-title);
+  font-size: 22px;
+  color: #f6d57a;
+  letter-spacing: 0.03em;
+}
+
+.tutorialWelcomeSubtitle {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #e6dcc6;
+}
+
+.tutorialWelcomeNote {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #bfb297;
+  padding: 8px 10px;
+  background: rgba(240, 192, 90, 0.08);
+  border-left: 2px solid #f0c05a;
+}
+
+.tutorialWelcomeActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.tutorialStartBtn {
+  flex: 1;
+  background: linear-gradient(180deg, #f5cb6e 0%, #c8942d 100%);
+  border: 1px solid #ffe49b;
+  color: #191104;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 10px 16px;
+  border-radius: 3px;
+  cursor: pointer;
+  box-shadow: 0 4px 18px rgba(240, 192, 90, 0.32);
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.tutorialStartBtn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.tutorialSkipBtn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(240, 192, 90, 0.38);
+  color: #dfd3b8;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease;
+}
+
+.tutorialSkipBtn:hover {
+  border-color: #f0c05a;
+  color: #fff2c8;
+}
+
+/* Spotlight layer — scrim stays below DragLayer (1000) so dragged orbs remain crisp on top */
+.tutorialLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  pointer-events: none;
+}
+
+.tutorialScrimPanel {
+  position: fixed;
+  background: rgba(4, 3, 6, 0.68);
+  pointer-events: none;
+}
+
+.tutorialSpotlightRing {
+  position: fixed;
+  border: 2px solid #f0c05a;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 2px rgba(240, 192, 90, 0.28),
+    0 0 20px rgba(240, 192, 90, 0.68),
+    inset 0 0 12px rgba(240, 192, 90, 0.24);
+  pointer-events: none;
+  animation: tutorialRingPulse 1.7s ease-in-out infinite;
+}
+
+.tutorialSecondaryRing {
+  position: fixed;
+  border: 1.5px dashed rgba(240, 192, 90, 0.85);
+  border-radius: 4px;
+  box-shadow: 0 0 14px rgba(240, 192, 90, 0.35);
+  pointer-events: none;
+}
+
+.tutorialSpotlightRingStatic {
+  animation: none;
+}
+
+@keyframes tutorialRingPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(240, 192, 90, 0.24),
+      0 0 16px rgba(240, 192, 90, 0.58),
+      inset 0 0 10px rgba(240, 192, 90, 0.2);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(240, 192, 90, 0.42),
+      0 0 26px rgba(240, 192, 90, 0.9),
+      inset 0 0 16px rgba(240, 192, 90, 0.34);
+  }
+}
+
+.tutorialArrowWrap {
+  position: fixed;
+  width: 36px;
+  height: 36px;
+  z-index: 1015;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(240, 192, 90, 0.85)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.9));
+  will-change: transform;
+}
+
+.tutorialArrowSvg {
+  display: block;
+}
+
+.tutorialArrowRight {
+  animation: tutorialBounceRight 1.05s ease-in-out infinite;
+}
+.tutorialArrowLeft {
+  animation: tutorialBounceLeft 1.05s ease-in-out infinite;
+}
+.tutorialArrowDown {
+  animation: tutorialBounceDown 1.05s ease-in-out infinite;
+}
+.tutorialArrowUp {
+  animation: tutorialBounceUp 1.05s ease-in-out infinite;
+}
+
+.tutorialArrowReduced.tutorialArrowRight {
+  animation: none;
+  transform: translate3d(0, 0, 0);
+}
+.tutorialArrowReduced.tutorialArrowLeft {
+  animation: none;
+  transform: translate3d(0, 0, 0) rotate(180deg);
+}
+.tutorialArrowReduced.tutorialArrowDown {
+  animation: none;
+  transform: translate3d(0, 0, 0) rotate(90deg);
+}
+.tutorialArrowReduced.tutorialArrowUp {
+  animation: none;
+  transform: translate3d(0, 0, 0) rotate(-90deg);
+}
+
+@keyframes tutorialBounceRight {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(8px, 0, 0);
+  }
+}
+
+@keyframes tutorialBounceLeft {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(180deg);
+  }
+  50% {
+    transform: translate3d(-8px, 0, 0) rotate(180deg);
+  }
+}
+
+@keyframes tutorialBounceDown {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(90deg);
+  }
+  50% {
+    transform: translate3d(0, 8px, 0) rotate(90deg);
+  }
+}
+
+@keyframes tutorialBounceUp {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-90deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(-90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorialSpotlightRing,
+  .tutorialArrowRight,
+  .tutorialArrowLeft,
+  .tutorialArrowDown,
+  .tutorialArrowUp {
+    animation: none !important;
+  }
+}
+
+.tutorialCard {
+  position: fixed;
+  width: 336px;
+  z-index: 1015;
+  pointer-events: auto;
+  background: linear-gradient(180deg, #1d1812 0%, #100d0a 100%);
+  border: 1.5px solid #f0c05a;
+  border-radius: 4px;
+  padding: 12px 14px;
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.88),
+    0 0 22px rgba(240, 192, 90, 0.25);
+  color: #efe4cc;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tutorialCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tutorialCardTitle {
+  font-family: var(--font-card-title);
+  font-size: 14px;
+  color: #f6d57a;
+  letter-spacing: 0.03em;
+}
+
+.tutorialProgressBadge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: #1a1206;
+  background: #f0c05a;
+  padding: 1px 7px;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.tutorialCardBody {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #e6dcc6;
+}
+
+.tutorialCardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.tutorialSkipLink {
+  background: transparent;
+  border: none;
+  color: #b7aa90;
+  font-size: 12px;
+  padding: 2px 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tutorialSkipLink:hover {
+  color: #f6d57a;
+}
+
+.tutorialNextBtn {
+  background: rgba(240, 192, 90, 0.14);
+  border: 1px solid rgba(240, 192, 90, 0.65);
+  color: #ffe49b;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.tutorialNextBtn:hover {
+  background: rgba(240, 192, 90, 0.26);
+}
+
+.tutorialFinishBtn {
+  background: linear-gradient(180deg, #f5cb6e 0%, #c8942d 100%);
+  border: 1px solid #ffe49b;
+  color: #191104;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.tutorialFinishBtn:hover {
+  filter: brightness(1.08);
+}

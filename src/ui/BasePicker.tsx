@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useT } from '../i18n/useT';
+import {
+  filterBaseEntries,
+  resolveFilterCategory,
+  type ArmourDefenceFilter,
+  type BaseFilterCategory,
+  type BaseSummaryEntry,
+} from '../lib/data/base-filter';
 import { loadAllBaseSummaries } from '../lib/data/repository';
-import type { BaseCategory, BaseItem, Manifest } from '../lib/data/types';
+import type { BaseItem, Manifest } from '../lib/data/types';
+import { useBench } from '../store/useBench';
 import { ItemSprite } from './ItemSprite';
 import styles from './ui.module.css';
 
@@ -12,22 +20,55 @@ interface BasePickerProps {
   onSelect: (base: BaseItem) => void;
 }
 
-const CATEGORIES: Array<{ id: 'all' | BaseCategory; key: 'basePicker.allSlots' | `basePicker.cat.${BaseCategory}` }> = [
+const CATEGORIES: Array<{
+  id: BaseFilterCategory;
+  key:
+    | 'basePicker.allSlots'
+    | 'basePicker.cat.armour'
+    | 'basePicker.cat.weapons1h'
+    | 'basePicker.cat.weapons2h'
+    | 'basePicker.cat.rangedCaster'
+    | 'basePicker.cat.offhand'
+    | 'basePicker.cat.jewellery'
+    | 'basePicker.cat.jewels';
+}> = [
   { id: 'all', key: 'basePicker.allSlots' },
   { id: 'armour', key: 'basePicker.cat.armour' },
+  { id: 'weapons1h', key: 'basePicker.cat.weapons1h' },
+  { id: 'weapons2h', key: 'basePicker.cat.weapons2h' },
+  { id: 'rangedCaster', key: 'basePicker.cat.rangedCaster' },
   { id: 'offhand', key: 'basePicker.cat.offhand' },
   { id: 'jewellery', key: 'basePicker.cat.jewellery' },
   { id: 'jewels', key: 'basePicker.cat.jewels' },
-  { id: 'weapons1h', key: 'basePicker.cat.weapons1h' },
-  { id: 'weapons2h', key: 'basePicker.cat.weapons2h' },
+];
+
+const DEFENCE_CHIPS: Array<{
+  id: ArmourDefenceFilter;
+  key:
+    | 'basePicker.def.all'
+    | 'basePicker.def.armour'
+    | 'basePicker.def.evasion'
+    | 'basePicker.def.es'
+    | 'basePicker.def.hybrid'
+    | 'basePicker.def.runeforged';
+}> = [
+  { id: 'all', key: 'basePicker.def.all' },
+  { id: 'armour', key: 'basePicker.def.armour' },
+  { id: 'evasion', key: 'basePicker.def.evasion' },
+  { id: 'es', key: 'basePicker.def.es' },
+  { id: 'hybrid', key: 'basePicker.def.hybrid' },
+  { id: 'runeforged', key: 'basePicker.def.runeforged' },
 ];
 
 export function BasePicker({ open, manifest, onClose, onSelect }: BasePickerProps) {
   const { t, dataLang } = useT();
+  const currentIlvl = useBench((s) => s.item?.ilvl ?? null);
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<'all' | BaseCategory>('all');
+  const [category, setCategory] = useState<BaseFilterCategory>('all');
   const [classSlug, setClassSlug] = useState<string>('all');
-  const [bases, setBases] = useState<Array<{ base: BaseItem; implicitTextEn: string; implicitTextEs: string }>>([]);
+  const [defence, setDefence] = useState<ArmourDefenceFilter>('all');
+  const [filterByIlvl, setFilterByIlvl] = useState(false);
+  const [bases, setBases] = useState<BaseSummaryEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -36,15 +77,18 @@ export function BasePicker({ open, manifest, onClose, onSelect }: BasePickerProp
       setQuery('');
       setCategory('all');
       setClassSlug('all');
+      setDefence('all');
+      setFilterByIlvl(false);
       return;
     }
-    setTimeout(() => inputRef.current?.focus(), 20);
+    const focusTimer = window.setTimeout(() => inputRef.current?.focus(), 20);
     if (bases.length === 0) {
       setLoading(true);
       loadAllBaseSummaries()
         .then(setBases)
         .finally(() => setLoading(false));
     }
+    return () => window.clearTimeout(focusTimer);
   }, [open, bases.length]);
 
   useEffect(() => {
@@ -56,34 +100,74 @@ export function BasePicker({ open, manifest, onClose, onSelect }: BasePickerProp
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  const classMap = useMemo(() => {
-    const m = new Map<string, BaseCategory>();
-    for (const c of manifest?.classes ?? []) m.set(c.slug, c.category);
+  const classCategoryMap = useMemo(() => {
+    const m = new Map<string, BaseFilterCategory>();
+    for (const c of manifest?.classes ?? []) m.set(c.slug, resolveFilterCategory(c));
+    return m;
+  }, [manifest]);
+
+  const classLabels = useMemo(() => {
+    const m = new Map<string, { en: string; es: string }>();
+    for (const c of manifest?.classes ?? []) m.set(c.slug, c.label);
     return m;
   }, [manifest]);
 
   const filteredClasses = useMemo(() => {
     if (!manifest) return [];
-    return category === 'all' ? manifest.classes : manifest.classes.filter((c) => c.category === category);
+    return category === 'all'
+      ? manifest.classes
+      : manifest.classes.filter((c) => resolveFilterCategory(c) === category);
   }, [manifest, category]);
 
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return bases
-      .filter((entry) => {
-        if (classSlug !== 'all' && entry.base.classSlug !== classSlug) return false;
-        if (category !== 'all' && classMap.get(entry.base.classSlug) !== category) return false;
-        if (!q) return true;
-        return (
-          entry.base.name.en.toLowerCase().includes(q) ||
-          entry.base.name.es.toLowerCase().includes(q) ||
-          entry.implicitTextEn.toLowerCase().includes(q) ||
-          entry.implicitTextEs.toLowerCase().includes(q) ||
-          entry.base.itemClass.toLowerCase().includes(q)
-        );
-      })
-      .slice(0, 120);
-  }, [bases, query, category, classSlug, classMap]);
+  const showDefenceFilters = category === 'armour' || category === 'offhand';
+
+  const allMatches = useMemo(
+    () =>
+      filterBaseEntries(
+        bases,
+        {
+          query,
+          category,
+          classSlug,
+          defence: showDefenceFilters ? defence : 'all',
+          maxIlvl: filterByIlvl && currentIlvl !== null ? currentIlvl : null,
+          lang: dataLang,
+          classLabels,
+        },
+        classCategoryMap,
+      ),
+    [
+      bases,
+      query,
+      category,
+      classSlug,
+      defence,
+      showDefenceFilters,
+      filterByIlvl,
+      currentIlvl,
+      dataLang,
+      classLabels,
+      classCategoryMap,
+    ],
+  );
+
+  const visibleResults = useMemo(() => allMatches.slice(0, 150), [allMatches]);
+
+  const hasActiveFilters =
+    query.trim().length > 0 ||
+    category !== 'all' ||
+    classSlug !== 'all' ||
+    defence !== 'all' ||
+    filterByIlvl;
+
+  const clearAllFilters = () => {
+    setQuery('');
+    setCategory('all');
+    setClassSlug('all');
+    setDefence('all');
+    setFilterByIlvl(false);
+    inputRef.current?.focus();
+  };
 
   if (!open) return null;
 
@@ -95,38 +179,95 @@ export function BasePicker({ open, manifest, onClose, onSelect }: BasePickerProp
         role="dialog"
         aria-modal="true"
         aria-label={t('basePicker.title')}
+        data-base-picker-modal="true"
       >
         <div className={styles.modalHeader}>
-          <h2>{t('basePicker.title')}</h2>
+          <div className={styles.basePickerHeaderTitle}>
+            <h2>{t('basePicker.title')}</h2>
+            <span className={styles.basePickerCounter} data-base-picker-counter="true">
+              {t('basePicker.count', { shown: allMatches.length, total: bases.length })}
+            </span>
+          </div>
           <button type="button" className={styles.iconBtn} onClick={onClose}>
             {t('basePicker.close')} (Esc)
           </button>
         </div>
 
-        <input
-          ref={inputRef}
-          type="text"
-          className={styles.modalSearch}
-          placeholder={t('basePicker.search')}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-
-        <div className={styles.chipRow}>
-          {CATEGORIES.map((c) => (
+        <div className={styles.baseSearchWrap}>
+          <input
+            ref={inputRef}
+            type="text"
+            className={styles.modalSearch}
+            data-base-picker-search="true"
+            placeholder={t('basePicker.search')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {query.length > 0 && (
             <button
-              key={c.id}
               type="button"
-              className={`${styles.filterChip} ${category === c.id ? styles.filterChipActive : ''}`}
+              className={styles.searchClearBtn}
+              data-base-picker-clear-search="true"
+              aria-label={t('basePicker.clearSearch')}
+              title={t('basePicker.clearSearch')}
               onClick={() => {
-                setCategory(c.id);
-                setClassSlug('all');
+                setQuery('');
+                inputRef.current?.focus();
               }}
             >
-              {t(c.key)}
+              ×
             </button>
-          ))}
+          )}
         </div>
+
+        <div className={styles.baseFilterBar}>
+          <div className={styles.chipRow} role="group" aria-label={t('basePicker.title')}>
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                data-base-cat={c.id}
+                className={`${styles.filterChip} ${category === c.id ? styles.filterChipActive : ''}`}
+                onClick={() => {
+                  setCategory(c.id);
+                  setClassSlug('all');
+                  if (c.id !== 'armour' && c.id !== 'offhand') setDefence('all');
+                }}
+              >
+                {t(c.key)}
+              </button>
+            ))}
+          </div>
+
+          {currentIlvl !== null && (
+            <label className={styles.baseIlvlToggle}>
+              <input
+                type="checkbox"
+                checked={filterByIlvl}
+                data-base-ilvl-toggle="true"
+                onChange={(e) => setFilterByIlvl(e.target.checked)}
+              />
+              <span>{t('basePicker.ilvlFilter', { ilvl: currentIlvl })}</span>
+            </label>
+          )}
+        </div>
+
+        {showDefenceFilters && (
+          <div className={styles.defenceChipRow} data-base-defence-row="true">
+            <span className={styles.microLabel}>{t('basePicker.def.label')}:</span>
+            {DEFENCE_CHIPS.map((d) => (
+              <button
+                key={d.id}
+                type="button"
+                data-base-def={d.id}
+                className={`${styles.filterChipSmall} ${defence === d.id ? styles.filterChipActive : ''}`}
+                onClick={() => setDefence(d.id)}
+              >
+                {t(d.key)}
+              </button>
+            ))}
+          </div>
+        )}
 
         {filteredClasses.length > 1 && (
           <div className={styles.chipRow}>
@@ -141,6 +282,7 @@ export function BasePicker({ open, manifest, onClose, onSelect }: BasePickerProp
               <button
                 key={cls.slug}
                 type="button"
+                data-base-class={cls.slug}
                 className={`${styles.filterChipSmall} ${classSlug === cls.slug ? styles.filterChipActive : ''}`}
                 onClick={() => setClassSlug(cls.slug)}
               >
@@ -153,25 +295,42 @@ export function BasePicker({ open, manifest, onClose, onSelect }: BasePickerProp
         <div className={styles.baseList}>
           {loading ? (
             <div className={styles.emptyState}>{t('app.loading')}</div>
-          ) : results.length === 0 ? (
-            <div className={styles.emptyState}>{t('basePicker.empty')}</div>
+          ) : visibleResults.length === 0 ? (
+            <div className={styles.baseEmptyState} data-base-picker-empty="true">
+              <p>{t('basePicker.empty')}</p>
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  className={styles.primaryBtn}
+                  data-base-picker-clear-filters="true"
+                  onClick={clearAllFilters}
+                >
+                  {t('basePicker.clearFilters')}
+                </button>
+              )}
+            </div>
           ) : (
-            results.map(({ base, implicitTextEn, implicitTextEs }) => {
+            visibleResults.map(({ base, implicitTextEn, implicitTextEs }) => {
               const imp = dataLang === 'es' ? implicitTextEs : implicitTextEn;
               const stats: string[] = [];
               if (base.props.armour?.max) stats.push(`AR ${base.props.armour.max}`);
               if (base.props.evasion?.max) stats.push(`EV ${base.props.evasion.max}`);
               if (base.props.energy_shield?.max) stats.push(`ES ${base.props.energy_shield.max}`);
+              if (base.props.ward?.max) stats.push(`WD ${base.props.ward.max}`);
               if (base.props.block) stats.push(`BLK ${base.props.block}%`);
               if (base.props.physical_damage_max) {
                 const aps = base.props.attack_time ? (1000 / base.props.attack_time).toFixed(2) : '';
-                stats.push(`${base.props.physical_damage_min ?? 0}-${base.props.physical_damage_max}${aps ? ` · ${aps} APS` : ''}`);
+                stats.push(
+                  `${base.props.physical_damage_min ?? 0}-${base.props.physical_damage_max}${aps ? ` · ${aps} APS` : ''}`,
+                );
               }
+              const classLabel = classLabels.get(base.classSlug)?.[dataLang] ?? base.itemClass;
               return (
                 <button
                   key={base.id}
                   type="button"
                   className={styles.baseRow}
+                  data-base-row={base.id}
                   onClick={() => {
                     onSelect(base);
                     onClose();
@@ -186,7 +345,7 @@ export function BasePicker({ open, manifest, onClose, onSelect }: BasePickerProp
                   <div className={styles.baseRowMain}>
                     <div className={styles.baseRowTop}>
                       <strong>{base.name[dataLang]}</strong>
-                      <span className={styles.baseRowClass}>{base.itemClass}</span>
+                      <span className={styles.baseRowClass}>{classLabel}</span>
                     </div>
                     {stats.length > 0 && <div className={styles.baseRowStats}>{stats.join(' · ')}</div>}
                     {imp && (
