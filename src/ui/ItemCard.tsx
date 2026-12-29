@@ -22,6 +22,7 @@ import {
   type SimpleLineTone,
 } from '../lib/i18n-data/simple-view';
 import type { LinePreview, Preview } from '../lib/preview/risk';
+import type { VaalHoverOutcome } from '../lib/preview/vaal-preview';
 import { useBench } from '../store/useBench';
 import { useUI, type ModHighlightKind } from '../store/useUI';
 import { ItemSprite } from './ItemSprite';
@@ -113,6 +114,8 @@ interface ItemCardProps {
   preview: Preview | null;
   isOverAltar: boolean;
   advisorHoldingTarget?: boolean;
+  vaalHoverFocus?: VaalHoverOutcome;
+  vaalExceedMode?: 'socket' | 'quality' | 'none';
   reduced: boolean;
   viewModeOverride?: 'advanced' | 'simple';
   onCardClick: (shiftKey: boolean) => void;
@@ -446,6 +449,8 @@ export function ItemCard({
   preview,
   isOverAltar,
   advisorHoldingTarget = false,
+  vaalHoverFocus = null,
+  vaalExceedMode = 'none',
   reduced,
   viewModeOverride,
   onCardClick,
@@ -588,9 +593,14 @@ export function ItemCard({
       key={flashNonce > 0 ? `card-${flashNonce}` : 'card'}
       className={`${styles.itemCard} ${rarityClass} ${dropStateClass} ${
         advisorHoldingTarget && !isTerminalPreview ? `${styles.cardAdvisorTarget} is-advisor-card-highlight` : ''
+      } ${vaalHoverFocus === 'nothing' ? styles.cardVaalFocusNothing : ''} ${
+        vaalHoverFocus === 'implicit' ? styles.cardVaalFocusImplicit : ''
+      } ${vaalHoverFocus === 'reroll' ? styles.cardVaalFocusReroll : ''} ${
+        vaalHoverFocus === 'exceed' ? styles.cardVaalFocusExceed : ''
       } ${flashNonce > 0 ? styles.cardFlash : ''}`}
       data-item-card="true"
       data-advisor-card-highlight={advisorHoldingTarget ? 'true' : undefined}
+      data-vaal-hover-focus={vaalHoverFocus ?? undefined}
       data-tutorial-target="item-card"
       data-card-view-mode={isSimpleView ? 'simple' : 'advanced'}
       data-alt-peek={isAltPeeking ? 'true' : 'false'}
@@ -863,7 +873,16 @@ export function ItemCard({
               base.classSlug !== 'amulet' &&
               base.classSlug !== 'belt' &&
               base.classSlug !== 'quiver' && (
-                <label className={styles.qualityBox}>
+                <label
+                  className={`${styles.qualityBox} ${
+                    vaalHoverFocus === 'exceed' && vaalExceedMode === 'quality'
+                      ? styles.qualityBoxVaalFocus
+                      : ''
+                  }`}
+                  data-vaal-quality-focus={
+                    vaalHoverFocus === 'exceed' && vaalExceedMode === 'quality' ? 'true' : undefined
+                  }
+                >
                   <span>{t('card.quality')}</span>
                   <select
                     value={item.quality}
@@ -880,8 +899,15 @@ export function ItemCard({
                 </label>
               )}
 
-            {item.sockets > 0 && (
-              <div className={styles.socketRow} title={`${t('card.sockets')}: ${item.sockets}`}>
+            {(item.sockets > 0 || (vaalHoverFocus === 'exceed' && vaalExceedMode === 'socket')) && (
+              <div
+                className={`${styles.socketRow} ${
+                  vaalHoverFocus === 'exceed' && vaalExceedMode === 'socket'
+                    ? styles.socketRowVaalFocus
+                    : ''
+                }`}
+                title={`${t('card.sockets')}: ${item.sockets}`}
+              >
                 {Array.from({ length: item.sockets }, (_, i) => {
                   const augId = item.socketedAugments?.[i];
                   const aug = augId ? augmentsById.get(augId) : undefined;
@@ -925,6 +951,15 @@ export function ItemCard({
                     </div>
                   );
                 })}
+                {vaalHoverFocus === 'exceed' && vaalExceedMode === 'socket' && (
+                  <div
+                    className={`${styles.poe2Socket} ${styles.poe2SocketVaalGhost}`}
+                    data-vaal-ghost-socket="true"
+                    title={t('vaal.split.ghostSocketHint')}
+                  >
+                    +1
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -988,6 +1023,17 @@ export function ItemCard({
               </div>
             </>
           )
+        )}
+
+        {/* Vaal Hover Ghost Enchantment Preview (when hovering Card 2 in Vaal Split View) */}
+        {vaalHoverFocus === 'implicit' && item.corruptedImplicits.length === 0 && (
+          <>
+            <div className={styles.cardDivider} />
+            <div className={styles.vaalGhostEnchantRow} data-vaal-ghost-enchant="true">
+              <span className={styles.vaalGhostEnchantLabel}>{t('card.col.corrupted')}</span>
+              <span className={styles.vaalGhostEnchantText}>{t('vaal.split.ghostEnchantHint')}</span>
+            </div>
+          </>
         )}
 
         {/* Corrupted Implicits */}

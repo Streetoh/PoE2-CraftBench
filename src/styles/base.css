@@ -1,7 +1,11 @@
+@import './vaal-themes.css';
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--theme-border-input) 62%, transparent) transparent;
 }
 
 html,
@@ -38,15 +42,21 @@ textarea:focus-visible {
 }
 
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.25);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--theme-border-input);
-  border-radius: 2px;
+  background: color-mix(in srgb, var(--theme-border-input) 62%, transparent);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--theme-accent) 78%, var(--theme-border-input));
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

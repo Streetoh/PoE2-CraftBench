@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { useT } from '../i18n/useT';
 import {
   doesToolMatchHighlightTarget,
@@ -18,6 +18,7 @@ import type { CraftContext } from '../lib/engine/currency';
 import { renderModLinesWithRanges, renderModRangeText } from '../lib/i18n-data/render';
 import { resolveEssencePreviewForItem } from '../lib/preview/essence-preview';
 import { getActionRiskSummary, type Preview } from '../lib/preview/risk';
+import { buildVaalSplitModel, type VaalSplitModel } from '../lib/preview/vaal-preview';
 import { useBench } from '../store/useBench';
 import { useUI } from '../store/useUI';
 import type { AltarStageProps, DangerBannerProps } from '../themes/contract';
@@ -25,6 +26,7 @@ import { CraftChecklistWidget } from './CraftChecklistWidget';
 import { ItemCard } from './ItemCard';
 import { ItemSprite } from './ItemSprite';
 import { MirrorShelf } from './MirrorShelf';
+import { VaalSplitPanel } from './VaalSplitPanel';
 import styles from './ui.module.css';
 
 interface AltarWorkbenchProps {
@@ -92,6 +94,10 @@ export function AltarWorkbench({
   const practicePlan = useUI((s) => s.practicePlan);
   const heldTool = useUI((s) => s.heldTool);
   const draggingTool = useUI((s) => s.draggingTool);
+  const hoveredVaalOutcome = useUI((s) => s.hoveredVaalOutcome);
+  const setHoveredVaalOutcome = useUI((s) => s.setHoveredVaalOutcome);
+  const vaalResultPulse = useUI((s) => s.vaalResultPulse);
+  const lastVaalModelRef = useRef<VaalSplitModel | null>(null);
 
   const advisorHoldingTarget = useMemo(() => {
     const activeTool = draggingTool ?? heldTool;
@@ -307,16 +313,38 @@ export function AltarWorkbench({
     });
   }, [draggingTool, heldTool, phase2, base, classData, item, allMods]);
 
+  const isHoldingVaal = Boolean(
+    item &&
+      base &&
+      preview?.legal &&
+      preview.terminal &&
+      ((heldTool?.kind === 'orb' && heldTool.key === 'vaal') ||
+        (draggingTool?.kind === 'orb' && draggingTool.key === 'vaal')),
+  );
+
+  const vaalSplitModel = useMemo(() => {
+    if (isHoldingVaal && item && base && preview?.legal && preview.terminal) {
+      const m = buildVaalSplitModel(item, base, preview);
+      lastVaalModelRef.current = m;
+      return m;
+    }
+    if (vaalResultPulse && lastVaalModelRef.current) {
+      return lastVaalModelRef.current;
+    }
+    return null;
+  }, [item, base, isHoldingVaal, preview, vaalResultPulse]);
+
+  const isVaalSplitActive = Boolean(isHoldingVaal || (vaalResultPulse && vaalSplitModel));
+
   const hasBanners = Boolean(
     item &&
       (activeOmens.length > 0 ||
         item.pendingDesecration ||
         (preview && !preview.legal && preview.reason) ||
-        favBanner ||
+        (favBanner && !preview?.terminal) ||
         (actionRisk && !preview?.terminal && !preview?.alchemyFromMagic) ||
         (activeEssencePreview && activeEssencePreview.applicable) ||
-        (preview?.legal && preview.alchemyFromMagic) ||
-        (preview?.legal && preview.terminal)),
+        (preview?.legal && preview.alchemyFromMagic)),
   );
 
   return (
@@ -328,290 +356,292 @@ export function AltarWorkbench({
         base={base}
         classData={classData}
         corruptedData={corruptedData}
+        forceCollapsed={isVaalSplitActive}
       />
       <AltarStage state={stageState} reduced={reduced}>
-        <div className={styles.altarStack}>
-          {hasBanners && (
-            <div
-              className={styles.bannerOverlay}
-              data-altar-banners="true"
-              data-tutorial-target="altar-banners"
-            >
-              {activeOmens.length > 0 && (
-                <div className={styles.activeOmensStrip}>
-                  {activeOmens.map((ok) => {
-                    const om = phase2?.omens.find((o) => o.key === ok);
-                    const pinned = pinnedOmens.includes(ok);
-                    return (
-                      <button
-                        key={ok}
-                        type="button"
-                        className={`${styles.activeOmenBadge} ${pinned ? styles.activeOmenPinned : ''}`}
-                        title={`${om?.name[dataLang] ?? ok}\n${om?.description[dataLang] ?? ''}`}
-                        onClick={() => toggleOmen(ok)}
-                      >
-                        {om?.icon && (
-                          <ItemSprite icon={om.icon} remoteIcon={om.remoteIcon} alt="" className={styles.miniOmenIcon} />
-                        )}
-                        <span>{om?.name[dataLang].replace(/^Omen of (the )?/i, '') ?? ok}</span>
-                        {pinned && <span aria-hidden="true">📌</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {item?.pendingDesecration && (
-                <div className={styles.wellPendingBanner}>
-                  <span>{t('well.pendingBanner')}</span>
-                  <button type="button" className={styles.primaryBtn} onClick={() => setWellOfSoulsOpen(true)}>
-                    {t('well.openBtn')}
-                  </button>
-                </div>
-              )}
-
-              {preview && !preview.legal && preview.reason && (
-                <div className={styles.bannerSlot}>
-                  <DangerBanner tone="illegal" message={t(preview.reason)} />
-                </div>
-              )}
-
-              {favBanner && (
-                <div className={styles.bannerSlot}>
-                  <DangerBanner
-                    tone="favorite-risk"
-                    message={favBanner.message}
-                    probability={favBanner.pct}
-                  />
-                </div>
-              )}
-
-              {!favBanner && actionRisk && actionRisk.summaryKey && !preview?.terminal && !preview?.alchemyFromMagic && (
+        <div
+          className={`${styles.altarStack} ${
+            isVaalSplitActive ? styles.altarStackSplit : ''
+          }`}
+          data-vaal-split-active={isVaalSplitActive ? 'true' : 'false'}
+        >
+          <div
+            className={`${styles.altarSplitStage} ${
+              isVaalSplitActive ? styles.altarSplitStageActive : ''
+            } ${reduced ? styles.altarSplitReduced : ''}`}
+          >
+            <div className={styles.altarItemColumn}>
+              {hasBanners && (
                 <div
-                  className={`${styles.bannerSlot} ${styles.riskBannerElevated}`}
-                  data-action-risk-banner="true"
+                  className={styles.bannerOverlay}
+                  data-altar-banners="true"
+                  data-tutorial-target="altar-banners"
                 >
-                  <DangerBanner
-                    tone="favorite-risk"
-                    message={t(actionRisk.summaryKey, actionRisk.summaryParams)}
-                    probability={
-                      actionRisk.maxProbability === 'unknown'
-                        ? t('risk.vaal.unpublished')
-                        : typeof actionRisk.maxProbability === 'number' && actionRisk.maxProbability > 0
-                        ? fmtPct(actionRisk.maxProbability, '')
-                        : undefined
-                    }
-                  />
-                </div>
-              )}
-
-              {activeEssencePreview && activeEssencePreview.applicable && (
-                <div
-                  className={styles.essenceOutcomeBanner}
-                  role="status"
-                  data-essence-outcome-banner="true"
-                >
-                  <div className={styles.essenceOutcomeMain}>
-                    <span className={styles.essenceOutcomeArrow}>→</span>
-                    <span className={styles.essenceOutcomeVerb}>
-                      {t('tray.essences.bannerAdds', {
-                        side:
-                          activeEssencePreview.side === 'prefix'
-                            ? t('tray.essences.sidePrefix')
-                            : t('tray.essences.sideSuffix'),
+                  {activeOmens.length > 0 && (
+                    <div className={styles.activeOmensStrip}>
+                      {activeOmens.map((ok) => {
+                        const om = phase2?.omens.find((o) => o.key === ok);
+                        const pinned = pinnedOmens.includes(ok);
+                        return (
+                          <button
+                            key={ok}
+                            type="button"
+                            className={`${styles.activeOmenBadge} ${pinned ? styles.activeOmenPinned : ''}`}
+                            title={`${om?.name[dataLang] ?? ok}\n${om?.description[dataLang] ?? ''}`}
+                            onClick={() => toggleOmen(ok)}
+                          >
+                            {om?.icon && (
+                              <ItemSprite icon={om.icon} remoteIcon={om.remoteIcon} alt="" className={styles.miniOmenIcon} />
+                            )}
+                            <span>{om?.name[dataLang].replace(/^Omen of (the )?/i, '') ?? ok}</span>
+                            {pinned && <span aria-hidden="true">📌</span>}
+                          </button>
+                        );
                       })}
-                    </span>
-                    <strong className={styles.essenceOutcomeMod}>
-                      {activeEssencePreview.compactModText[dataLang]}
-                    </strong>
-                  </div>
-                  {activeEssencePreview.hasGroupConflict && (
+                    </div>
+                  )}
+
+                  {item?.pendingDesecration && (
+                    <div className={styles.wellPendingBanner}>
+                      <span>{t('well.pendingBanner')}</span>
+                      <button type="button" className={styles.primaryBtn} onClick={() => setWellOfSoulsOpen(true)}>
+                        {t('well.openBtn')}
+                      </button>
+                    </div>
+                  )}
+
+                  {preview && !preview.legal && preview.reason && (
+                    <div className={styles.bannerSlot}>
+                      <DangerBanner tone="illegal" message={t(preview.reason)} />
+                    </div>
+                  )}
+
+                  {favBanner && !preview?.terminal && (
+                    <div className={styles.bannerSlot}>
+                      <DangerBanner
+                        tone="favorite-risk"
+                        message={favBanner.message}
+                        probability={favBanner.pct}
+                      />
+                    </div>
+                  )}
+
+                  {!favBanner && actionRisk && actionRisk.summaryKey && !preview?.terminal && !preview?.alchemyFromMagic && (
                     <div
-                      className={styles.essenceOutcomeConflict}
-                      data-essence-conflict-banner="true"
+                      className={`${styles.bannerSlot} ${styles.riskBannerElevated}`}
+                      data-action-risk-banner="true"
                     >
-                      ⚠{' '}
-                      {activeEssencePreview.conflictBehavior === 'blocked_duplicate'
-                        ? t('tray.essences.conflictBlocked', {
-                            mod: activeEssencePreview.conflictingModText?.[dataLang] ?? '',
-                          })
-                        : t('tray.essences.conflictReroll', {
-                            mod: activeEssencePreview.conflictingModText?.[dataLang] ?? '',
+                      <DangerBanner
+                        tone="favorite-risk"
+                        message={t(actionRisk.summaryKey, actionRisk.summaryParams)}
+                        probability={
+                          actionRisk.maxProbability === 'unknown'
+                            ? t('risk.vaal.unpublished')
+                            : typeof actionRisk.maxProbability === 'number' && actionRisk.maxProbability > 0
+                            ? fmtPct(actionRisk.maxProbability, '')
+                            : undefined
+                        }
+                      />
+                    </div>
+                  )}
+
+                  {activeEssencePreview && activeEssencePreview.applicable && (
+                    <div
+                      className={styles.essenceOutcomeBanner}
+                      role="status"
+                      data-essence-outcome-banner="true"
+                    >
+                      <div className={styles.essenceOutcomeMain}>
+                        <span className={styles.essenceOutcomeArrow}>→</span>
+                        <span className={styles.essenceOutcomeVerb}>
+                          {t('tray.essences.bannerAdds', {
+                            side:
+                              activeEssencePreview.side === 'prefix'
+                                ? t('tray.essences.sidePrefix')
+                                : t('tray.essences.sideSuffix'),
                           })}
+                        </span>
+                        <strong className={styles.essenceOutcomeMod}>
+                          {activeEssencePreview.compactModText[dataLang]}
+                        </strong>
+                      </div>
+                      {activeEssencePreview.hasGroupConflict && (
+                        <div
+                          className={styles.essenceOutcomeConflict}
+                          data-essence-conflict-banner="true"
+                        >
+                          ⚠{' '}
+                          {activeEssencePreview.conflictBehavior === 'blocked_duplicate'
+                            ? t('tray.essences.conflictBlocked', {
+                                mod: activeEssencePreview.conflictingModText?.[dataLang] ?? '',
+                              })
+                            : t('tray.essences.conflictReroll', {
+                                mod: activeEssencePreview.conflictingModText?.[dataLang] ?? '',
+                              })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {preview?.legal && preview.alchemyFromMagic && (
+                    <div className={styles.bannerSlot}>
+                      <DangerBanner tone="favorite-risk" message={t('risk.alchemy.magicWarn')} probability="100%" />
                     </div>
                   )}
                 </div>
               )}
 
-              {preview?.legal && preview.alchemyFromMagic && (
-                <div className={styles.bannerSlot}>
-                  <DangerBanner tone="favorite-risk" message={t('risk.alchemy.magicWarn')} probability="100%" />
-                </div>
+              {item?.mirrored && (
+                <div className={styles.readOnlyNote}>{t('mirrors.readOnly')}</div>
               )}
 
-              {preview?.legal && preview.terminal && (
-                <div className={styles.bannerSlot} data-vaal-terminal-banner="true">
-                  <DangerBanner
-                    tone="terminal"
-                    message={t('risk.vaal.title')}
-                    probability={t('risk.vaal.unpublished')}
+              {item && base && classData ? (
+                <>
+                  <ItemCard
+                    item={item}
+                    base={base}
+                    classData={classData}
+                    corruptedData={corruptedData}
+                    phase2Data={phase2}
+                    preview={preview}
+                    isOverAltar={isOverAltar}
+                    advisorHoldingTarget={advisorHoldingTarget}
+                    vaalHoverFocus={isVaalSplitActive ? hoveredVaalOutcome : null}
+                    vaalExceedMode={vaalSplitModel?.exceedMode}
+                    reduced={reduced}
+                    onCardClick={onApplyToItem}
+                    onModRowClick={onModRowClick}
+                    onSocketClick={onSocketClick}
+                    onUnsocket={onUnsocket}
+                    onPointerEnterAltar={() => setIsOverAltar(true)}
+                    onPointerLeaveAltar={() => setIsOverAltar(false)}
+                    flashNonce={flashNonce}
                   />
-                  <ul className={styles.vaalOutcomesList}>
-                    {preview.terminal.outcomes.map((o) => {
-                      const labelKey =
-                        o.id === 'exceed' && preview.terminal?.exceedMode === 'quality'
-                          ? 'risk.vaal.outcome.exceedQuality'
-                          : o.id === 'exceed' && preview.terminal?.exceedMode === 'socket'
-                          ? 'risk.vaal.outcome.exceedSocket'
-                          : o.labelKey;
-                      return (
-                        <li key={o.id}>
-                          <span>{t(labelKey)}</span>
-                          <em className={styles.unpublishedTag}>{t('risk.vaal.unpublished')}</em>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
 
-          {item?.mirrored && (
-            <div className={styles.readOnlyNote}>{t('mirrors.readOnly')}</div>
-          )}
-
-          {item && base && classData ? (
-            <>
-              <ItemCard
-                item={item}
-                base={base}
-                classData={classData}
-                corruptedData={corruptedData}
-                phase2Data={phase2}
-                preview={preview}
-                isOverAltar={isOverAltar}
-                advisorHoldingTarget={advisorHoldingTarget}
-                reduced={reduced}
-                onCardClick={onApplyToItem}
-                onModRowClick={onModRowClick}
-                onSocketClick={onSocketClick}
-                onUnsocket={onUnsocket}
-                onPointerEnterAltar={() => setIsOverAltar(true)}
-                onPointerLeaveAltar={() => setIsOverAltar(false)}
-                flashNonce={flashNonce}
-              />
-
-              <div className={styles.craftLogRow}>
-                {liveStatusText && (
-                  <div className={styles.craftLog} aria-live="polite">
-                    {liveStatusText}
-                  </div>
-                )}
-                <div className={styles.cardControlsGroup} data-tutorial-target="card-controls">
-                  <div
-                    className={styles.cardViewToggle}
-                    role="group"
-                    aria-label={t('card.view.tooltip')}
-                    title={t('card.view.tooltip')}
-                    data-view-mode-toggle="true"
-                    data-tutorial-target="view-mode-toggle"
-                  >
+                  <div className={styles.craftLogRow}>
+                    {liveStatusText && (
+                      <div className={styles.craftLog} aria-live="polite">
+                        {liveStatusText}
+                      </div>
+                    )}
+                    <div className={styles.cardControlsGroup} data-tutorial-target="card-controls">
+                      <div
+                        className={styles.cardViewToggle}
+                        role="group"
+                        aria-label={t('card.view.tooltip')}
+                        title={t('card.view.tooltip')}
+                        data-view-mode-toggle="true"
+                        data-tutorial-target="view-mode-toggle"
+                      >
+                        <button
+                          type="button"
+                          className={`${styles.cardViewToggleBtn} ${
+                            itemCardViewMode === 'simple' && !altHeld ? styles.cardViewToggleBtnActive : ''
+                          }`}
+                          aria-pressed={itemCardViewMode === 'simple'}
+                          data-view-mode-btn="simple"
+                          onClick={() => {
+                            setItemCardViewMode('simple');
+                            dispatchTutorial({ type: 'VIEW_MODE_TOGGLED' });
+                          }}
+                        >
+                          {t('card.view.simple')}
+                        </button>
+                        <button
+                          type="button"
+                          className={`${styles.cardViewToggleBtn} ${
+                            itemCardViewMode === 'advanced' || altHeld ? styles.cardViewToggleBtnActive : ''
+                          } ${itemCardViewMode === 'simple' && altHeld ? styles.cardViewToggleAltPeek : ''}`}
+                          aria-pressed={itemCardViewMode === 'advanced'}
+                          data-view-mode-btn="advanced"
+                          onClick={() => {
+                            setItemCardViewMode('advanced');
+                            dispatchTutorial({ type: 'VIEW_MODE_TOGGLED' });
+                          }}
+                        >
+                          {t('card.view.advanced')}
+                        </button>
+                      </div>
+                      {historyLen >= 2 && (
+                        <button
+                          type="button"
+                          className={styles.compareTriggerBtn}
+                          onClick={() => setComparisonOpen(true)}
+                          data-compare-trigger="true"
+                          data-tutorial-target="compare-trigger"
+                        >
+                          ⇄ {t('compare.openBtn')}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className={styles.advisorTriggerBtn}
+                        onClick={() => setCraftAdvisorOpen(true, 'target')}
+                        title={t('advisor.triggerTooltip')}
+                        data-craft-advisor-trigger="true"
+                        data-tutorial-target="craft-advisor-trigger"
+                      >
+                        <svg
+                          width="13"
+                          height="13"
+                          viewBox="0 0 20 20"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <circle cx="10" cy="10" r="7.5" />
+                          <polygon points="10,4.5 12,10 10,15.5 8,10" fill="currentColor" stroke="none" />
+                        </svg>
+                        <span>{t('advisor.triggerBtn')}</span>
+                        <span className={styles.advisorBetaBadge} data-advisor-beta-badge="trigger">
+                          {t('advisor.beta.badge')}
+                        </span>
+                      </button>
+                    </div>
                     <button
                       type="button"
-                      className={`${styles.cardViewToggleBtn} ${
-                        itemCardViewMode === 'simple' && !altHeld ? styles.cardViewToggleBtnActive : ''
-                      }`}
-                      aria-pressed={itemCardViewMode === 'simple'}
-                      data-view-mode-btn="simple"
+                      className={styles.clearItemBtn}
                       onClick={() => {
-                        setItemCardViewMode('simple');
-                        dispatchTutorial({ type: 'VIEW_MODE_TOGGLED' });
+                        clearItem();
+                        clearModHighlights();
+                        setHeldTool(null);
                       }}
+                      title={t('altar.clearItem')}
+                      data-clear-item-btn="true"
                     >
-                      {t('card.view.simple')}
-                    </button>
-                    <button
-                      type="button"
-                      className={`${styles.cardViewToggleBtn} ${
-                        itemCardViewMode === 'advanced' || altHeld ? styles.cardViewToggleBtnActive : ''
-                      } ${itemCardViewMode === 'simple' && altHeld ? styles.cardViewToggleAltPeek : ''}`}
-                      aria-pressed={itemCardViewMode === 'advanced'}
-                      data-view-mode-btn="advanced"
-                      onClick={() => {
-                        setItemCardViewMode('advanced');
-                        dispatchTutorial({ type: 'VIEW_MODE_TOGGLED' });
-                      }}
-                    >
-                      {t('card.view.advanced')}
+                      × {t('altar.clearItem')}
                     </button>
                   </div>
-                  {historyLen >= 2 && (
-                    <button
-                      type="button"
-                      className={styles.compareTriggerBtn}
-                      onClick={() => setComparisonOpen(true)}
-                      data-compare-trigger="true"
-                      data-tutorial-target="compare-trigger"
-                    >
-                      ⇄ {t('compare.openBtn')}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className={styles.advisorTriggerBtn}
-                    onClick={() => setCraftAdvisorOpen(true, 'target')}
-                    title={t('advisor.triggerTooltip')}
-                    data-craft-advisor-trigger="true"
-                    data-tutorial-target="craft-advisor-trigger"
-                  >
-                    <svg
-                      width="13"
-                      height="13"
-                      viewBox="0 0 20 20"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <circle cx="10" cy="10" r="7.5" />
-                      <polygon points="10,4.5 12,10 10,15.5 8,10" fill="currentColor" stroke="none" />
-                    </svg>
-                    <span>{t('advisor.triggerBtn')}</span>
-                    <span className={styles.advisorBetaBadge} data-advisor-beta-badge="trigger">
-                      {t('advisor.beta.badge')}
-                    </span>
-                  </button>
-                </div>
+
+                  <MirrorShelf />
+                </>
+              ) : (
                 <button
                   type="button"
-                  className={styles.clearItemBtn}
-                  onClick={() => {
-                    clearItem();
-                    clearModHighlights();
-                    setHeldTool(null);
-                  }}
-                  title={t('altar.clearItem')}
-                  data-clear-item-btn="true"
+                  className={styles.emptyAddBtn}
+                  onClick={() => setBasePickerOpen(true)}
+                  data-empty-add-btn="true"
                 >
-                  × {t('altar.clearItem')}
+                  {t('altar.empty.addBtn')}
                 </button>
-              </div>
+              )}
+            </div>
 
-              <MirrorShelf />
-            </>
-          ) : (
-            <button
-              type="button"
-              className={styles.emptyAddBtn}
-              onClick={() => setBasePickerOpen(true)}
-              data-empty-add-btn="true"
-            >
-              {t('altar.empty.addBtn')}
-            </button>
-          )}
+            {isVaalSplitActive && vaalSplitModel && (
+              <div className={styles.vaalSplitSlot}>
+                <VaalSplitPanel
+                  model={vaalSplitModel}
+                  hoveredOutcome={hoveredVaalOutcome}
+                  resultPulseOutcome={vaalResultPulse?.outcome ?? null}
+                  reduced={reduced}
+                  onHoverOutcome={setHoveredVaalOutcome}
+                />
+              </div>
+            )}
+          </div>
         </div>
       </AltarStage>
     </main>

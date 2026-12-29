@@ -85,6 +85,7 @@ export function ModPoolInspector({
   const setWeightMode = useBench((s) => s.setWeightMode);
   const activeOmens = useBench((s) => s.activeOmens);
   const hoveredModUid = useUI((s) => s.hoveredModUid);
+  const hoveredVaalOutcome = useUI((s) => s.hoveredVaalOutcome);
   const storeActiveTool = useUI((s) => s.draggingTool ?? s.heldTool ?? s.hoveredTool);
   const [query, setQuery] = useState('');
   const [activeTag, setActiveTag] = useState<string>('all');
@@ -743,7 +744,12 @@ export function ModPoolInspector({
               ))}
             </div>
 
-            <div className={styles.poolScroll}>
+            <div
+              className={styles.poolScroll}
+              data-vaal-inspector-focus={
+                isVaalPreview && hoveredVaalOutcome ? hoveredVaalOutcome : undefined
+              }
+            >
               {!item ? (
                 <div className={styles.emptyState}>{t('altar.empty.title')}</div>
               ) : poolState.mode === 'bloodvial' && poolState.bloodvialPool ? (
@@ -957,7 +963,13 @@ export function ModPoolInspector({
               ) : (
                 <>
                   {isVaalPreview && poolState.corruptedPool && (
-                    <div className={styles.vaalCorruptedSection} data-vaal-corrupted-pool="true">
+                    <div
+                      className={`${styles.vaalCorruptedSection} ${
+                        hoveredVaalOutcome === 'implicit' ? styles.vaalInspectorSectionFocus : ''
+                      }`}
+                      data-vaal-corrupted-pool="true"
+                      data-vaal-section-focused={hoveredVaalOutcome === 'implicit' ? 'true' : undefined}
+                    >
                       <div className={styles.vaalCorruptedHeader}>
                         <span>{t('pool.vaalCorruptedTitle')}</span>
                         <span className={styles.vaalCorruptedBadge}>
@@ -997,8 +1009,19 @@ export function ModPoolInspector({
                       )}
                     </div>
                   )}
-                  {renderSection(t('pool.prefixes'), prefixes)}
-                  {renderSection(t('pool.suffixes'), suffixes)}
+                  <div
+                    className={
+                      isVaalPreview && hoveredVaalOutcome === 'reroll'
+                        ? styles.vaalInspectorRerollFocus
+                        : undefined
+                    }
+                    data-vaal-reroll-focus={
+                      isVaalPreview && hoveredVaalOutcome === 'reroll' ? 'true' : undefined
+                    }
+                  >
+                    {renderSection(t('pool.prefixes'), prefixes)}
+                    {renderSection(t('pool.suffixes'), suffixes)}
+                  </div>
                 </>
               )}
             </div>

@@ -7,6 +7,7 @@ import type {
   RouteDeviationResult,
 } from '../lib/craft-advisor';
 import type { AffixSide, BenchTool, CurrencyKey, EssenceTier, Item } from '../lib/data/types';
+import type { VaalHoverOutcome, VaalOutcomeId } from '../lib/preview/vaal-preview';
 import type { FeedbackCategory } from '../lib/feedback';
 import type { ImportVerificationReport } from '../lib/io/item-parser';
 import {
@@ -70,6 +71,8 @@ export interface UIState {
   draggingTool: BenchTool | null;
   hoveredTool: BenchTool | null;
   hoveredModUid: string | null;
+  hoveredVaalOutcome: VaalHoverOutcome;
+  vaalResultPulse: { outcome: VaalOutcomeId; nonce: number } | null;
   isOverAltar: boolean;
   appearanceOpen: boolean;
   basePickerOpen: boolean;
@@ -103,6 +106,9 @@ export interface UIState {
   setDraggingTool: (tool: BenchTool | null) => void;
   setHoveredTool: (tool: BenchTool | null) => void;
   setHoveredModUid: (uid: string | null) => void;
+  setHoveredVaalOutcome: (outcome: VaalHoverOutcome) => void;
+  triggerVaalResultPulse: (outcome: VaalOutcomeId) => void;
+  clearVaalResultPulse: () => void;
   // Convenience orb setters (keep Phase 1 API intact)
   setHeldCurrency: (key: CurrencyKey | null) => void;
   setDraggingCurrency: (key: CurrencyKey | null) => void;
@@ -158,6 +164,8 @@ export const useUI = create<UIState>((set, get) => ({
   draggingTool: null,
   hoveredTool: null,
   hoveredModUid: null,
+  hoveredVaalOutcome: null,
+  vaalResultPulse: null,
   isOverAltar: false,
   appearanceOpen: false,
   basePickerOpen: false,
@@ -187,11 +195,24 @@ export const useUI = create<UIState>((set, get) => ({
   pendingRestoreSnapshot: null,
 
   setTrayTab: (trayTab) => set({ trayTab }),
-  setHeldTool: (heldTool) => set({ heldTool, ...(heldTool ? {} : { hoveredModUid: null }) }),
+  setHeldTool: (heldTool) =>
+    set({
+      heldTool,
+      ...(heldTool ? {} : { hoveredModUid: null, hoveredVaalOutcome: null }),
+    }),
   setDraggingTool: (draggingTool) =>
-    set({ draggingTool, ...(draggingTool ? {} : { hoveredModUid: null }) }),
+    set({
+      draggingTool,
+      ...(draggingTool ? {} : { hoveredModUid: null, hoveredVaalOutcome: null }),
+    }),
   setHoveredTool: (hoveredTool) => set({ hoveredTool }),
   setHoveredModUid: (hoveredModUid) => set({ hoveredModUid }),
+  setHoveredVaalOutcome: (hoveredVaalOutcome) => set({ hoveredVaalOutcome }),
+  triggerVaalResultPulse: (outcome) =>
+    set((s) => ({
+      vaalResultPulse: { outcome, nonce: (s.vaalResultPulse?.nonce ?? 0) + 1 },
+    })),
+  clearVaalResultPulse: () => set({ vaalResultPulse: null }),
   setHeldCurrency: (key) => set({ heldTool: key ? { kind: 'orb', key } : null }),
   setDraggingCurrency: (key) => set({ draggingTool: key ? { kind: 'orb', key } : null }),
   setHoveredCurrency: (key) => set({ hoveredTool: key ? { kind: 'orb', key } : null }),

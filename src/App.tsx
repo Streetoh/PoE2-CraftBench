@@ -360,6 +360,24 @@ export function App() {
       const out = applyTool(tool, craftCtx, opts);
       if (out.applied) {
         triggerApplyFlash();
+        // Brief result pulse on the winning Vaal outcome card before settling
+        if (tool.kind === 'orb' && tool.key === 'vaal' && !reduced) {
+          const st = useBench.getState();
+          const latest = st.historyEntries[st.cursor];
+          const co = latest?.corruptedOutcome;
+          const mappedOutcome =
+            co === 'implicit'
+              ? 'implicit'
+              : co === 'reroll'
+              ? 'reroll'
+              : co === 'exceed-socket' || co === 'exceed-quality'
+              ? 'exceed'
+              : 'nothing';
+          useUI.getState().triggerVaalResultPulse(mappedOutcome);
+          window.setTimeout(() => {
+            useUI.getState().clearVaalResultPulse();
+          }, 680);
+        }
         const cur = useBench.getState().item;
         if (cur) {
           const validUids = new Set([

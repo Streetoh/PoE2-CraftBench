@@ -31,6 +31,7 @@ interface CraftChecklistWidgetProps {
   base: BaseItem | null;
   classData: ClassData | null;
   corruptedData: CorruptedData | null;
+  forceCollapsed?: boolean;
 }
 
 function clonePracticeBase(template: Item): Item {
@@ -56,6 +57,7 @@ export function CraftChecklistWidget({
   base,
   classData,
   corruptedData,
+  forceCollapsed = false,
 }: CraftChecklistWidgetProps) {
   const { t, dataLang } = useT();
   const plan = useUI((s) => s.practicePlan);
@@ -168,7 +170,7 @@ export function CraftChecklistWidget({
     }
   };
 
-  if (plan.collapsed) {
+  if (plan.collapsed || forceCollapsed) {
     return (
       <div
         className={`${styles.checklistPillWrap} ${
