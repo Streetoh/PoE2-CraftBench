@@ -16,8 +16,9 @@ import { computeDisplayStats } from '../lib/engine/stats';
 import { buildTierLookup } from '../lib/engine/tiers';
 import { renderModInlineTokens, renderModLines, renderModRangeText, type InlineToken } from '../lib/i18n-data/render';
 import {
-  buildSimpleExplicitLines,
+  buildSimpleExplicitLineEntries,
   buildSimpleRuneLines,
+  resolveSimpleLinePreview,
   type SimpleLineTone,
 } from '../lib/i18n-data/simple-view';
 import type { LinePreview, Preview } from '../lib/preview/risk';
@@ -559,7 +560,7 @@ export function ItemCard({
     .filter(Boolean) as Array<{ idx: number; lines: string[] }>;
 
   const simpleExplicitLines = useMemo(
-    () => (isSimpleView ? buildSimpleExplicitLines(item, allMods, statsIndex, dataLang) : []),
+    () => (isSimpleView ? buildSimpleExplicitLineEntries(item, allMods, statsIndex, dataLang) : []),
     [isSimpleView, item, allMods, statsIndex, dataLang],
   );
   const simpleRuneLines = useMemo(
@@ -1037,9 +1038,22 @@ export function ItemCard({
                   const lines = def
                     ? renderModLines(imp, def, dataLang, statsIndex)
                     : [imp.modId];
+                  const impPrev = preview?.implicitLines?.[imp.uid];
+                  const isReroll = impPrev?.kind === 'reroll';
                   return lines.map((ln, li) => (
-                    <div key={`${imp.uid}-${li}`} className={styles.simpleModLine}>
-                      {ln}
+                    <div
+                      key={`${imp.uid}-${li}`}
+                      data-simple-risk={impPrev?.kind ?? ''}
+                      className={`${styles.simpleModLine} ${isReroll ? styles.modReroll : ''}`}
+                    >
+                      <div>{ln}</div>
+                      {isReroll && li === lines.length - 1 && (
+                        <div className={styles.poe2StatusChips}>
+                          <span className={styles.rerollChip}>
+                            {t('card.rerollChip', { pct: fmtPct(impPrev.pChange) })}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   ));
                 })}
@@ -1108,15 +1122,106 @@ export function ItemCard({
             <>
               <div className={styles.cardDivider} />
               <div className={styles.simpleBlock} data-simple-block="explicits">
-                {simpleExplicitLines.map((line, idx) => (
-                  <div
-                    key={`sexp-${idx}`}
-                    data-simple-tone={line.tone}
-                    className={`${styles.simpleModLine} ${SIMPLE_TONE_CLASS[line.tone]}`}
-                  >
-                    {line.text}
-                  </div>
-                ))}
+                {simpleExplicitLines.map((line, idx) => {
+                  const linePreview = resolveSimpleLinePreview(line.sourceUids, preview?.lines);
+                  const isReroll = linePreview?.kind === 'reroll';
+                  const isRemove = linePreview?.kind === 'remove';
+                  const isVaalRisk = linePreview?.kind === 'vaal-risk';
+                  const isWhittlingGuaranteed = isRemove && Boolean(linePreview.guaranteed);
+                  const isWhittlingTie = isRemove && Boolean(linePreview.whittlingTie);
+                  const isProtected = linePreview?.kind === 'protected';
+                  const isProtectedByOmen = isProtected && Boolean(linePreview.byOmen);
+                  const isFracture = linePreview?.kind === 'fracture';
+                  const isForgemarkTarget = linePreview?.kind === 'forgemark-target';
+
+                  const previewClass = isWhittlingGuaranteed
+                    ? styles.modWhittlingGuaranteed
+                    : isRemove || isVaalRisk
+                    ? styles.modRiskRemove
+                    : isProtectedByOmen
+                    ? styles.modProtectedOmen
+                    : isProtected
+                    ? styles.modProtected
+                    : isReroll
+                    ? styles.modReroll
+                    : isFracture
+                    ? styles.modFractureCand
+                    : isForgemarkTarget
+                    ? styles.modForgemarkTarget
+                    : '';
+
+                  return (
+                    <div
+                      key={`sexp-${idx}`}
+                      data-simple-tone={line.tone}
+                      data-simple-risk={linePreview?.kind ?? ''}
+                      data-mod-uid={line.sourceUids.length === 1 ? line.sourceUids[0] : undefined}
+                      className={`${styles.simpleModLine} ${SIMPLE_TONE_CLASS[line.tone]} ${previewClass} ${
+                        previewClass ? styles.simpleModLineRisked : ''
+                      }`}
+                      onClick={(e) => {
+                        if (isForgemarkTarget && onModRowClick && line.sourceUids.length === 1) {
+                          e.stopPropagation();
+                          onModRowClick(line.sourceUids[0]);
+                        }
+                      }}
+                    >
+                      <div>{line.text}</div>
+                      {linePreview && (
+                        <div className={styles.poe2StatusChips}>
+                          {isWhittlingGuaranteed && (
+                            <span className={styles.whittlingGuaranteedChip}>
+                              {t('card.whittlingTarget')}
+                            </span>
+                          )}
+                          {isWhittlingTie && !isWhittlingGuaranteed && (
+                            <span className={styles.whittlingGuaranteedChip}>
+                              {t('card.whittlingTie', { pct: fmtPct(linePreview.p) })}
+                            </span>
+                          )}
+                          {isRemove && !isWhittlingGuaranteed && !isWhittlingTie && (
+                            <span className={styles.riskChip}>
+                              {t('card.riskChip', { pct: fmtPct(linePreview.p) })}
+                            </span>
+                          )}
+                          {isVaalRisk && (
+                            <span className={styles.vaalRiskChip}>{t('card.vaalRiskChip')}</span>
+                          )}
+                          {isProtected && (
+                            <span
+                              className={
+                                isProtectedByOmen ? styles.protectedOmenChip : styles.protectedChip
+                              }
+                            >
+                              <svg width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+                                <path
+                                  d="M6 1L10.5 3V6.2C10.5 8.7 8.4 10.6 6 11.2C3.6 10.6 1.5 8.7 1.5 6.2V3L6 1Z"
+                                  fill="currentColor"
+                                />
+                              </svg>
+                              {isProtectedByOmen ? t('card.protectedOmen') : t('card.protected')}
+                            </span>
+                          )}
+                          {isFracture && (
+                            <span className={styles.fractureChip}>
+                              {t('card.fractureChip', { pct: fmtPct(linePreview.p) })}
+                            </span>
+                          )}
+                          {isReroll && (
+                            <span className={styles.rerollChip}>
+                              {t('card.rerollChip', { pct: fmtPct(linePreview.pChange) })}
+                            </span>
+                          )}
+                          {isForgemarkTarget && (
+                            <span className={styles.forgemarkBadge}>
+                              {linePreview.label} · {t('card.forgemarkClick')}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </>
           )

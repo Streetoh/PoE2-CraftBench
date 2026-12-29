@@ -1,5 +1,6 @@
 import type { AugmentMeta, BaseItem, Item, ModDef, ModRoll, StatIndex } from '../data/types';
 import { matchAugmentEffectForBase } from '../engine/augments-quality';
+import type { LinePreview } from '../preview/risk';
 import { renderModLines, renderStatValuesMap, type DataLang } from './render';
 
 export type SimpleLineTone = 'normal' | 'desecrated' | 'conqueror' | 'cow-locked' | 'fractured';
@@ -7,6 +8,11 @@ export type SimpleLineTone = 'normal' | 'desecrated' | 'conqueror' | 'cow-locked
 export interface SimpleModLine {
   text: string;
   tone: SimpleLineTone;
+}
+
+export interface SimpleModLineEntry extends SimpleModLine {
+  /** Roll UIDs that contributed to this aggregated Simple View line (used for risk/preview overlays) */
+  sourceUids: string[];
 }
 
 const TONE_ORDER: SimpleLineTone[] = [
@@ -33,12 +39,12 @@ export function getSimpleLineTone(roll: ModRoll): SimpleLineTone {
  *   Conqueror (red), and Desecrated (emerald) lines never silently merge into plain blue lines.
  * - Formats cleanly without `(min-max)` ranges or Tier/iLvl metadata in canonical PoE 2 stat order.
  */
-export function buildSimpleExplicitLines(
+export function buildSimpleExplicitLineEntries(
   item: Item,
   allMods: Record<string, ModDef>,
   statsIndex: StatIndex,
   lang: DataLang,
-): SimpleModLine[] {
+): SimpleModLineEntry[] {
   const rolls: ModRoll[] = [...item.prefixes, ...item.suffixes];
   if (rolls.length === 0) return [];
 
@@ -50,19 +56,20 @@ export function buildSimpleExplicitLines(
     else buckets.set(tone, [roll]);
   }
 
-  const out: SimpleModLine[] = [];
+  const out: SimpleModLineEntry[] = [];
 
   for (const tone of TONE_ORDER) {
     const toneRolls = buckets.get(tone);
     if (!toneRolls || toneRolls.length === 0) continue;
 
     const summedStats = new Map<string, number>();
+    const statContributors = new Map<string, Set<string>>();
     const fallbackRefs: Array<{ roll: ModRoll; def: ModDef }> = [];
 
     for (const roll of toneRolls) {
       const def = allMods[roll.modId];
       if (!def) {
-        out.push({ text: roll.modId, tone });
+        out.push({ text: roll.modId, tone, sourceUids: [roll.uid] });
         continue;
       }
       fallbackRefs.push({ roll, def });
@@ -70,12 +77,23 @@ export function buildSimpleExplicitLines(
         const st = def.stats[i];
         const v = roll.values[i] ?? Math.round((st.min + st.max) / 2);
         summedStats.set(st.id, (summedStats.get(st.id) ?? 0) + v);
+        let contributors = statContributors.get(st.id);
+        if (!contributors) {
+          contributors = new Set<string>();
+          statContributors.set(st.id, contributors);
+        }
+        contributors.add(roll.uid);
       }
     }
 
-    const { lines, usedStatIds } = renderStatValuesMap(summedStats, statsIndex);
-    for (const text of lines) {
-      out.push({ text, tone });
+    const { detailedLines, usedStatIds } = renderStatValuesMap(summedStats, statsIndex);
+    for (const { text, statIds } of detailedLines) {
+      const uids = new Set<string>();
+      for (const sid of statIds) {
+        const c = statContributors.get(sid);
+        if (c) for (const uid of c) uids.add(uid);
+      }
+      out.push({ text, tone, sourceUids: [...uids] });
     }
 
     // Fallback for any stat IDs missing from statsIndex (e.g. class-specific mod.text-only stats)
@@ -90,15 +108,109 @@ export function buildSimpleExplicitLines(
       const summedVals = def.stats.map(
         (st) => summedStats.get(st.id) ?? Math.round((st.min + st.max) / 2),
       );
+      const uids = new Set<string>();
+      for (const st of def.stats) {
+        const c = statContributors.get(st.id);
+        if (c) for (const uid of c) uids.add(uid);
+      }
       const rendered = renderModLines({ values: summedVals }, def, lang, statsIndex);
       for (const text of rendered) {
-        out.push({ text, tone });
+        out.push({ text, tone, sourceUids: [...uids] });
       }
       def.stats.forEach((st) => usedStatIds.add(st.id));
     }
   }
 
   return out;
+}
+
+export function buildSimpleExplicitLines(
+  item: Item,
+  allMods: Record<string, ModDef>,
+  statsIndex: StatIndex,
+  lang: DataLang,
+): SimpleModLine[] {
+  return buildSimpleExplicitLineEntries(item, allMods, statsIndex, lang).map(({ text, tone }) => ({
+    text,
+    tone,
+  }));
+}
+
+/**
+ * Resolves the effective crafting risk/preview overlay for a Simple View line
+ * backed by one or more contributing `ModRoll` UIDs.
+ */
+export function resolveSimpleLinePreview(
+  sourceUids: string[],
+  previewLines?: Record<string, LinePreview>,
+): LinePreview | undefined {
+  if (!previewLines || sourceUids.length === 0) return undefined;
+  const previews = sourceUids
+    .map((uid) => previewLines[uid])
+    .filter((p): p is LinePreview => Boolean(p));
+  if (previews.length === 0) return undefined;
+  if (previews.length === 1) return previews[0];
+
+  const removes = previews.filter(
+    (p): p is Extract<LinePreview, { kind: 'remove' }> => p.kind === 'remove',
+  );
+  if (removes.length > 0) {
+    const guaranteed = removes.find((r) => r.guaranteed);
+    if (guaranteed) return guaranteed;
+    const combinedP = Math.min(
+      1,
+      removes.reduce((sum, r) => sum + r.p, 0),
+    );
+    return {
+      kind: 'remove',
+      p: combinedP,
+      whittlingTie: removes.some((r) => r.whittlingTie),
+    };
+  }
+
+  if (previews.some((p) => p.kind === 'vaal-risk')) {
+    return { kind: 'vaal-risk' };
+  }
+
+  const forgemark = previews.find(
+    (p): p is Extract<LinePreview, { kind: 'forgemark-target' }> => p.kind === 'forgemark-target',
+  );
+  if (forgemark) return forgemark;
+
+  const fractures = previews.filter(
+    (p): p is Extract<LinePreview, { kind: 'fracture' }> => p.kind === 'fracture',
+  );
+  if (fractures.length > 0) {
+    return {
+      kind: 'fracture',
+      p: Math.min(
+        1,
+        fractures.reduce((sum, f) => sum + f.p, 0),
+      ),
+    };
+  }
+
+  const rerolls = previews.filter(
+    (p): p is Extract<LinePreview, { kind: 'reroll' }> => p.kind === 'reroll',
+  );
+  if (rerolls.length > 0) {
+    return {
+      kind: 'reroll',
+      pChange: Math.max(...rerolls.map((r) => r.pChange)),
+    };
+  }
+
+  const protectedList = previews.filter(
+    (p): p is Extract<LinePreview, { kind: 'protected' }> => p.kind === 'protected',
+  );
+  if (protectedList.length === previews.length) {
+    return {
+      kind: 'protected',
+      byOmen: protectedList.some((p) => p.byOmen),
+    };
+  }
+
+  return previews[0];
 }
 
 /**

@@ -374,9 +374,14 @@ export function inlineTokensToString(lines: InlineToken[][]): string[] {
 export function renderStatValuesMap(
   statValues: Map<string, number>,
   statsIndex: StatIndex,
-): { lines: string[]; usedStatIds: Set<string> } {
+): {
+  lines: string[];
+  detailedLines: Array<{ text: string; statIds: string[] }>;
+  usedStatIds: Set<string>;
+} {
   const usedStatIds = new Set<string>();
   const lines: string[] = [];
+  const detailedLines: Array<{ text: string; statIds: string[] }> = [];
 
   for (const entry of Object.values(statsIndex)) {
     if (entry.ids.length === 0) continue;
@@ -400,10 +405,13 @@ export function renderStatValuesMap(
     }
 
     const rendered = inlineTokensToString(tokenizeTemplate(variant.string, tokensByIdx));
-    lines.push(...rendered);
+    for (const text of rendered) {
+      lines.push(text);
+      detailedLines.push({ text, statIds: [...entry.ids] });
+    }
   }
 
-  return { lines, usedStatIds };
+  return { lines, detailedLines, usedStatIds };
 }
 
 /**

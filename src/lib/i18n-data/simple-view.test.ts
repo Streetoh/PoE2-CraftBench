@@ -11,7 +11,12 @@ import phase2Raw from '../../../public/data/1.0.1.2.2/phase2.json';
 import type { AugmentMeta, BaseItem, ClassData, Item, ModDef, Phase2Data, StatIndex } from '../data/types';
 import { parseItemTextWithData } from '../io/item-parser';
 import { renderModLinesWithRanges } from './render';
-import { buildSimpleExplicitLines, buildSimpleRuneLines } from './simple-view';
+import {
+  buildSimpleExplicitLineEntries,
+  buildSimpleExplicitLines,
+  buildSimpleRuneLines,
+  resolveSimpleLinePreview,
+} from './simple-view';
 
 const baBases = baBasesRaw.bases as BaseItem[];
 const baClassData: ClassData = {
@@ -250,5 +255,78 @@ describe('Simple View Stat Aggregation (PoE 2 no-Alt tooltip)', () => {
     expect(lines.filter((l) => l.tone === 'desecrated').map((l) => l.text)).toEqual([
       '+34% to Lightning Resistance',
     ]);
+  });
+
+  it('tracks contributing sourceUids and resolves Simple View risk previews (17% single, combined stacked risk, Whittling, Protected, Vaal)', () => {
+    const mods = baModsRaw.mods as Record<string, ModDef>;
+    const item: Item = {
+      uid: 'i-risk-simple',
+      baseId: baBases[0].id,
+      classSlug: 'body-armour',
+      ilvl: 78,
+      rarity: 'rare',
+      corrupted: false,
+      mirrored: false,
+      quality: 0,
+      sockets: 0,
+      socketedAugments: [],
+      affixLimits: { prefix: 3, suffix: 3 },
+      implicits: [],
+      corruptedImplicits: [],
+      prefixes: [
+        { uid: 'p1', modId: 'LocalBaseArmourAndEvasionRating3', values: [50, 45], fractured: false, favorite: false },
+        { uid: 'p2', modId: 'LocalIncreasedArmourAndEvasionAndBase4', values: [30, 25, 22], fractured: false, favorite: false },
+      ],
+      suffixes: [
+        { uid: 's1', modId: 'ColdResist5', values: [30], fractured: false, favorite: false },
+        { uid: 's2', modId: 'LightningResist6', values: [34], fractured: true, favorite: false },
+      ],
+      patch: '1.0.1.2.2',
+    };
+
+    const entries = buildSimpleExplicitLineEntries(item, mods, baClassData.statsEn, 'en');
+    const armourLine = entries.find((e) => e.text === '+75 to Armour')!;
+    const coldLine = entries.find((e) => e.text === '+30% to Cold Resistance')!;
+    const fracturedLightLine = entries.find((e) => e.text === '+34% to Lightning Resistance')!;
+
+    expect(armourLine.sourceUids.sort()).toEqual(['p1', 'p2']);
+    expect(coldLine.sourceUids).toEqual(['s1']);
+    expect(fracturedLightLine.sourceUids).toEqual(['s2']);
+
+    // Chaos Orb preview: 1/3 each on p1, p2, s1; s2 protected
+    const chaosLines = {
+      p1: { kind: 'remove' as const, p: 1 / 6 },
+      p2: { kind: 'remove' as const, p: 1 / 6 },
+      s1: { kind: 'remove' as const, p: 1 / 6 },
+      s2: { kind: 'protected' as const },
+    };
+
+    // Single-mod line keeps exact 1/6 (~17%) risk
+    const coldPrev = resolveSimpleLinePreview(coldLine.sourceUids, chaosLines);
+    expect(coldPrev).toEqual({ kind: 'remove', p: 1 / 6 });
+
+    // Stacked 2-mod Armour line sums mutually exclusive removal risk -> 2/6 (~33%)
+    const armourPrev = resolveSimpleLinePreview(armourLine.sourceUids, chaosLines);
+    expect(armourPrev?.kind).toBe('remove');
+    if (armourPrev?.kind === 'remove') {
+      expect(armourPrev.p).toBeCloseTo(2 / 6, 5);
+    }
+
+    // Fractured line resolves to protected
+    expect(resolveSimpleLinePreview(fracturedLightLine.sourceUids, chaosLines)).toEqual({
+      kind: 'protected',
+    });
+
+    // Whittling guaranteed takes priority on merged line
+    const whittlingPrev = resolveSimpleLinePreview(['p1', 'p2'], {
+      p1: { kind: 'remove', p: 1, guaranteed: true },
+      p2: { kind: 'protected', byOmen: true },
+    });
+    expect(whittlingPrev).toEqual({ kind: 'remove', p: 1, guaranteed: true });
+
+    // Vaal risk resolves cleanly
+    expect(
+      resolveSimpleLinePreview(['s1'], { s1: { kind: 'vaal-risk' } }),
+    ).toEqual({ kind: 'vaal-risk' });
   });
 });
