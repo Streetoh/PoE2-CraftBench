@@ -2006,10 +2006,11 @@ export function parseItemTextWithData(
     const side: AffixSide =
       sideHint ?? (best.variant.mod.side === 'suffix' ? 'suffix' : 'prefix');
     const finalDes = isDesecrated || best.variant.origin === 'desecrated';
-    const finalConq = isConqueror || best.variant.origin === 'conqueror';
+    const finalConq = isConqueror || isForgemarkExplicit || best.variant.origin === 'conqueror';
     const finalEss = isEssence || best.variant.origin === 'essence';
     const finalForgemark = isForgemarkExplicit || (finalConq && isFractured);
-    const finalFractured = isFractured || isForgemarkExplicit;
+    // Keep `fractured` strictly for standard Fractured mods (not CoW/Forgemark locked mods)
+    const finalFractured = isFractured && !finalForgemark && !finalConq;
 
     const roll: ModRoll = {
       uid: nextUid('impmod'),
@@ -2225,6 +2226,21 @@ export function parseItemTextWithData(
     }
   }
 
+  // PoE 2 Ctrl+Alt+C disambiguation:
+  // A standard Fracturing Orb allows at most 1 Fractured modifier per item.
+  // Conquerors of Wraeclast (CoW) Forgemark-reforged items serialize their locked
+  // Forgemark modifiers as `{ Fractured Prefix/Suffix Modifier ... }` in the clipboard.
+  // Whenever an item has >= 2 explicit `{ Fractured ... }` modifiers, reclassify them
+  // cleanly as CoW / Forgemark locked modifiers (`conqueror: true, forgemark: true, fractured: false`).
+  const rawFracturedRolls = [...item.prefixes, ...item.suffixes].filter((r) => r.fractured);
+  if (rawFracturedRolls.length >= 2) {
+    for (const r of rawFracturedRolls) {
+      r.fractured = false;
+      r.conqueror = true;
+      r.forgemark = true;
+    }
+  }
+
   const totalExp = item.prefixes.length + item.suffixes.length;
   if (!rarityMatch) {
     item.rarity = totalExp === 0 ? 'normal' : totalExp <= 2 ? 'magic' : 'rare';
@@ -2346,7 +2362,9 @@ export function exportItemToText(
     for (const roll of [...item.prefixes, ...item.suffixes]) {
       const def = allMods[roll.modId];
       if (!def) continue;
-      const suffix = roll.fractured
+      const suffix = roll.forgemark
+        ? ' (forgemark)'
+        : roll.fractured
         ? ' (fractured)'
         : roll.desecrated
         ? ' (desecrated)'

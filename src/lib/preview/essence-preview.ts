@@ -133,11 +133,9 @@ export function resolveEssencePreviewForItem(
     }
   }
 
-  const conflictBehavior: EssenceConflictBehavior = !hasGroupConflict
-    ? 'none'
-    : essence.mode === 'upgrade_magic'
+  const conflictBehavior: EssenceConflictBehavior = hasGroupConflict
     ? 'blocked_duplicate'
-    : 'reroll_allows_replace';
+    : 'none';
 
   return {
     essence,

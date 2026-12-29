@@ -1,17 +1,62 @@
 import type {
   AugmentMeta,
   BaseItem,
+  BenchTool,
   CurrencyMeta,
   EssenceMeta,
   Item,
   LeagueItemMeta,
   OmenMeta,
   QualityCurrencyMeta,
+  ReasonKey,
 } from '../data/types';
 import { canApplyQualityCurrency, canSocketAugment } from '../engine/augments-quality';
-import { canApply, type CraftContext } from '../engine/currency';
+import { canApply, isModLocked, type CraftContext } from '../engine/currency';
 import { canApplyEssence } from '../engine/essences';
 import { canApplyBone, canApplyConquerorItem } from '../engine/leagues';
+
+/**
+ * Single source of truth for whether any BenchTool (Orb, Essence, Quality, Augment, League item)
+ * can be applied to the current item — delegates 1:1 to the real crafting engine validators.
+ */
+export function canApplyCurrencyTool(
+  item: Item | null,
+  tool: BenchTool,
+  ctx: CraftContext | null,
+): { ok: true } | { ok: false; reason: ReasonKey } {
+  if (!item || !ctx) return { ok: false, reason: 'reason.wrongItemClass' };
+  switch (tool.kind) {
+    case 'orb':
+      return canApply(item, tool.key, ctx);
+    case 'essence': {
+      const ess = ctx.phase2?.essences.find((e) => e.key === tool.key);
+      if (!ess) return { ok: false, reason: 'reason.essenceIncompatible' };
+      const res = canApplyEssence(item, ess, ctx);
+      return res.ok ? { ok: true } : res;
+    }
+    case 'quality': {
+      const q = ctx.phase2?.qualityCurrencies.find((x) => x.key === tool.key);
+      if (!q) return { ok: false, reason: 'reason.wrongItemClass' };
+      return canApplyQualityCurrency(item, q, ctx.base);
+    }
+    case 'augment': {
+      const aug = ctx.phase2?.augments.find((a) => a.id === tool.id);
+      if (!aug) return { ok: false, reason: 'reason.augmentIncompatible' };
+      const res = canSocketAugment(item, aug, ctx.base);
+      return res.ok ? { ok: true } : res;
+    }
+    case 'league': {
+      const li = ctx.phase2?.leagueItems.find((x) => x.key === tool.key);
+      if (!li) return { ok: false, reason: 'reason.wrongItemClass' };
+      if (li.action === 'desecrate') {
+        const res = canApplyBone(item, li, ctx);
+        return res.ok ? { ok: true } : res;
+      }
+      const res = canApplyConquerorItem(item, li, ctx);
+      return res.ok ? { ok: true } : res;
+    }
+  }
+}
 
 /**
  * Pure usability check for Ritual Omens given the current item & base.
@@ -27,8 +72,8 @@ export function isOmenUsableOnItem(
 
   const fullP = item.prefixes.length >= item.affixLimits.prefix;
   const fullS = item.suffixes.length >= item.affixLimits.suffix;
-  const hasNonFracP = item.prefixes.some((r) => !r.fractured);
-  const hasNonFracS = item.suffixes.some((r) => !r.fractured);
+  const hasNonFracP = item.prefixes.some((r) => !isModLocked(r));
+  const hasNonFracS = item.suffixes.some((r) => !isModLocked(r));
   const hasAnyNonFrac = hasNonFracP || hasNonFracS;
 
   switch (omen.group) {
@@ -55,7 +100,7 @@ export function isOmenUsableOnItem(
       if (omen.key === 'sinistral_annulment') return hasNonFracP;
       if (omen.key === 'dextral_annulment') return hasNonFracS;
       if (omen.key === 'omen_of_light') {
-        return [...item.prefixes, ...item.suffixes].some((r) => !r.fractured && Boolean(r.desecrated));
+        return [...item.prefixes, ...item.suffixes].some((r) => !isModLocked(r) && Boolean(r.desecrated));
       }
       return true;
     case 'essence':

@@ -122,12 +122,16 @@ describe('Essence outcome banner on ItemCard & Essence list preview in CurrencyT
     useUI.getState().clearPracticePlan();
   });
 
-  it('renders both replacement risk and exact added mod + conflict notice when holding Perfect Essence of the Body (EN & ES)', async () => {
+  it('renders exact added mod + blocked conflict notice for duplicate group, and risk + added mod for non-conflicting Perfect Essence (EN & ES)', async () => {
     const item = buildSixModGreathelm();
     const perfBody = phase2.essences.find(
       (e) => e.tier === 'perfect' && e.name.en.includes('Body'),
     )!;
-    const tool = { kind: 'essence' as const, key: perfBody.key };
+    const perfCold = phase2.essences.find(
+      (e) => e.tier === 'perfect' && e.name.en.includes('Ice'),
+    )!;
+    const bodyTool = { kind: 'essence' as const, key: perfBody.key };
+    const coldTool = { kind: 'essence' as const, key: perfCold.key };
     const ctx = {
       base: warmongerBase,
       mods: helmClass.mods,
@@ -140,15 +144,15 @@ describe('Essence outcome banner on ItemCard & Essence list preview in CurrencyT
       implicitMods: helmClass.implicitMods,
       phase2,
     };
-    const preview = previewTool(item, tool, ctx);
 
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
 
     try {
+      // Case 1: Holding Perfect Essence of the Body when item already has maximum Life -> blocked conflict + added mod shown
       await act(async () => {
-        useUI.getState().setHeldTool(tool);
+        useUI.getState().setHeldTool(bodyTool);
         root.render(
           <AltarWorkbench
             manifest={manifest}
@@ -158,7 +162,34 @@ describe('Essence outcome banner on ItemCard & Essence list preview in CurrencyT
             classData={helmClass}
             corruptedData={corruptedData}
             ctx={ctx}
-            preview={preview}
+            preview={previewTool(item, bodyTool, ctx)}
+            reduced={true}
+            AltarStage={StubAltar}
+            DangerBanner={StubDanger}
+            onApplyToItem={() => {}}
+          />,
+        );
+      });
+
+      const outcomeBanner = container.querySelector('[data-essence-outcome-banner="true"]');
+      const conflictBanner = container.querySelector('[data-essence-conflict-banner="true"]');
+      expect(outcomeBanner?.textContent).toContain('Adds [Prefix]:');
+      expect(outcomeBanner?.textContent?.toLowerCase()).toContain('maximum life');
+      expect(conflictBanner?.textContent).toContain('Mod group conflict');
+
+      // Case 2: Holding Perfect Essence of Ice (Cold Resistance NOT on helmet) -> 17% replacement risk + exact added mod
+      await act(async () => {
+        useUI.getState().setHeldTool(coldTool);
+        root.render(
+          <AltarWorkbench
+            manifest={manifest}
+            phase2={phase2}
+            item={item}
+            base={warmongerBase}
+            classData={helmClass}
+            corruptedData={corruptedData}
+            ctx={ctx}
+            preview={previewTool(item, coldTool, ctx)}
             reduced={true}
             AltarStage={StubAltar}
             DangerBanner={StubDanger}
@@ -168,17 +199,31 @@ describe('Essence outcome banner on ItemCard & Essence list preview in CurrencyT
       });
 
       const riskBanner = container.querySelector('[data-action-risk-banner="true"]');
-      const outcomeBanner = container.querySelector('[data-essence-outcome-banner="true"]');
-      const conflictBanner = container.querySelector('[data-essence-conflict-banner="true"]');
-
+      const coldOutcome = container.querySelector('[data-essence-outcome-banner="true"]');
       expect(riskBanner?.textContent).toContain('17%');
-      expect(outcomeBanner?.textContent).toContain('Adds [Prefix]:');
-      expect(outcomeBanner?.textContent?.toLowerCase()).toContain('maximum life');
-      expect(conflictBanner?.textContent).toContain('Mod group conflict');
+      expect(coldOutcome?.textContent).toContain('Adds [Suffix]:');
+      expect(coldOutcome?.textContent?.toLowerCase()).toContain('cold resistance');
 
-      // Switch to ES and verify translated outcome & conflict banners
+      // Switch to ES and verify translated outcome & conflict banners on Body
       await act(async () => {
         useBench.getState().setLangMode('es');
+        useUI.getState().setHeldTool(bodyTool);
+        root.render(
+          <AltarWorkbench
+            manifest={manifest}
+            phase2={phase2}
+            item={item}
+            base={warmongerBase}
+            classData={helmClass}
+            corruptedData={corruptedData}
+            ctx={ctx}
+            preview={previewTool(item, bodyTool, ctx)}
+            reduced={true}
+            AltarStage={StubAltar}
+            DangerBanner={StubDanger}
+            onApplyToItem={() => {}}
+          />,
+        );
       });
 
       const outcomeEs = container.querySelector('[data-essence-outcome-banner="true"]');

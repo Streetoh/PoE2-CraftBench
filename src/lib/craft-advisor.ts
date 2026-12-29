@@ -232,6 +232,7 @@ export interface AnalyzedMod {
   tier?: number;
   totalTiers?: number;
   fractured: boolean;
+  forgemark: boolean;
   desecrated: boolean;
   conqueror: boolean;
   essence: boolean;
@@ -608,9 +609,10 @@ export function diagnoseItem(
       reqLevel: def?.reqLevel ?? 1,
       tier: ti?.tier,
       totalTiers: ti?.totalTiers,
-      fractured: Boolean(roll.fractured),
+      fractured: Boolean(roll.fractured && !roll.forgemark && !roll.conqueror),
+      forgemark: Boolean(roll.forgemark),
       desecrated: Boolean(roll.desecrated),
-      conqueror: Boolean(roll.conqueror),
+      conqueror: Boolean(roll.conqueror || roll.forgemark),
       essence: Boolean(roll.essence),
       favorite: Boolean(roll.favorite),
       text: { en: textEn, es: textEs },
@@ -649,9 +651,9 @@ export function diagnoseItem(
   }
   const ilvlOverleveled = item.ilvl > optimalIlvl && (item.ilvl - optimalIlvl >= 3 || eliminatedTiersCount > 0);
 
-  const fracturedMod = allAnalyzed.find((m) => m.fractured) ?? null;
+  const fracturedMod = allAnalyzed.find((m) => m.fractured && !m.forgemark && !m.conqueror) ?? null;
   const desecratedMod = allAnalyzed.find((m) => m.desecrated) ?? null;
-  const conquerorMods = allAnalyzed.filter((m) => m.conqueror);
+  const conquerorMods = allAnalyzed.filter((m) => m.conqueror || m.forgemark);
 
   const compatibleBone = selectCompatibleBone(base, optimalIlvl, ctx.phase2);
   const { bloodvial: compatibleCowBloodvial, forgemark: compatibleCowForgemark } =
@@ -1681,7 +1683,7 @@ export function analyzeNextSteps(
     const unwantedVictim = whittlingVictims.find((v) => replaceSet.has(v.uid));
     const safeImplicitVictim =
       !unwantedVictim && whittlingRes.isUniqueGuaranteed
-        ? whittlingVictims.find((v) => !keepSet.has(v.uid) && !v.fractured)
+        ? whittlingVictims.find((v) => !keepSet.has(v.uid) && !v.fractured && !v.forgemark)
         : undefined;
     const victim = unwantedVictim ?? safeImplicitVictim;
 
@@ -1726,7 +1728,7 @@ export function analyzeNextSteps(
   }
 
   // 4. Unwanted mods concentrated on one side while the other side has kept mods -> Sinistral/Dextral Erasure
-  const replaceMods = allAnalyzed.filter((m) => replaceSet.has(m.uid) && !m.fractured);
+  const replaceMods = allAnalyzed.filter((m) => replaceSet.has(m.uid) && !m.fractured && !m.forgemark);
   if (replaceMods.length > 0 && phase2) {
     const allReplacePrefixes = replaceMods.every((m) => m.side === 'prefix');
     const allReplaceSuffixes = replaceMods.every((m) => m.side === 'suffix');
@@ -1734,7 +1736,7 @@ export function analyzeNextSteps(
     const keptPrefixes = diag.prefixes.some((m) => keepSet.has(m.uid));
 
     if (allReplacePrefixes && keptSuffixes && !steps.some((s) => s.kind === 'whittling')) {
-      const removablePrefCount = diag.prefixes.filter((m) => !m.fractured).length;
+      const removablePrefCount = diag.prefixes.filter((m) => !m.fractured && !m.forgemark).length;
       const sinTools = compactTools([omenChip(phase2, 'sinistral_erasure'), orbChip(manifest, 'chaos')]);
       const sinProb = estimateLiveBenchUpgradeProb(item, base, ctx, {
         allowFullSideIfRemovable: true,
@@ -1764,7 +1766,7 @@ export function analyzeNextSteps(
         },
       });
     } else if (allReplaceSuffixes && keptPrefixes && !steps.some((s) => s.kind === 'whittling')) {
-      const removableSuffCount = diag.suffixes.filter((m) => !m.fractured).length;
+      const removableSuffCount = diag.suffixes.filter((m) => !m.fractured && !m.forgemark).length;
       const dexTools = compactTools([omenChip(phase2, 'dextral_erasure'), orbChip(manifest, 'chaos')]);
       const dexProb = estimateLiveBenchUpgradeProb(item, base, ctx, {
         allowFullSideIfRemovable: true,
@@ -1894,9 +1896,12 @@ export function analyzeNextSteps(
     });
   }
 
-  // 7. Conquerors Bloodvial on unwanted non-fractured suffix
-  const unwantedSuffix = diag.suffixes.find((m) => replaceSet.has(m.uid) && !m.fractured);
-  if (unwantedSuffix && diag.compatibleCowBloodvial) {
+  // 7. Conquerors Bloodvial on unwanted non-locked suffix (only if item has no CoW/Forgemark or Fractured mod)
+  const canApplyCowToItem = diag.conquerorMods.length === 0 && !diag.fracturedMod;
+  const unwantedSuffix = diag.suffixes.find(
+    (m) => replaceSet.has(m.uid) && !m.fractured && !m.forgemark && !m.conqueror,
+  );
+  if (canApplyCowToItem && unwantedSuffix && diag.compatibleCowBloodvial) {
     steps.push({
       id: 'next-cow-bloodvial',
       priority: 80,
@@ -1917,7 +1922,7 @@ export function analyzeNextSteps(
 
   // 8. Divine Orb numeric polish when item has ≥ 3 mods and no pending unwanted replacement
   const hasMutableRoll = allAnalyzed.some((m) => {
-    if (m.fractured) return false;
+    if (m.fractured || m.forgemark) return false;
     const def = lookup.mods[m.modId];
     return Boolean(def?.stats.some((s) => s.max > s.min));
   });
@@ -1939,10 +1944,13 @@ export function analyzeNextSteps(
   }
 
   // 9. Priority Volume Craft Verdict: Discard & restart on a fresh base when unfractured & poor mods OR rescue > basePrice
-  const hasKeptFractured = Boolean(diag.fracturedMod && keepSet.has(diag.fracturedMod.uid));
+  const hasKeptFractured = Boolean(
+    (diag.fracturedMod && keepSet.has(diag.fracturedMod.uid)) ||
+      diag.conquerorMods.some((m) => m.forgemark && keepSet.has(m.uid)),
+  );
   if (!hasKeptFractured) {
     const keptCount = allAnalyzed.filter((m) => keepSet.has(m.uid)).length;
-    const unwantedCount = allAnalyzed.filter((m) => !keepSet.has(m.uid) && !m.fractured).length;
+    const unwantedCount = allAnalyzed.filter((m) => !keepSet.has(m.uid) && !m.fractured && !m.forgemark).length;
     const rescueExceedsBase = steps.find(
       (s) =>
         (s.kind === 'whittling' || s.kind === 'directed-clean') &&

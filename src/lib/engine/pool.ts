@@ -115,10 +115,10 @@ export function computeModPool(
 
   const hasNonFracturedPrefix = opts.removableSides
     ? opts.removableSides.prefix
-    : prefixRolls.some((r) => !r.fractured);
+    : prefixRolls.some((r) => !r.fractured && !r.forgemark);
   const hasNonFracturedSuffix = opts.removableSides
     ? opts.removableSides.suffix
-    : suffixRolls.some((r) => !r.fractured);
+    : suffixRolls.some((r) => !r.fractured && !r.forgemark);
 
   const prefixOpen =
     prefixRolls.length < caps.prefix || (Boolean(opts.allowFullSideIfRemovable) && hasNonFracturedPrefix);

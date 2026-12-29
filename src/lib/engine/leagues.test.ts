@@ -199,7 +199,7 @@ describe('Rise of the Abyssal (0.3.0) & Conquerors of Wraeclast (1.0)', () => {
     expect(glovesPool.prefixEligibleCount).toBeGreaterThan(10);
   });
 
-  it('replaces an existing non-fractured Desecrated modifier cleanly on selection and flags willOverwriteDesecrated in canApplyBone', () => {
+  it('blocks applying another Well of Souls bone when the item already has a Desecrated modifier (max 1)', () => {
     const rib = phase2.leagueItems.find((x) => x.key === 'preserved_rib')!;
     const pMod = Object.values(mods).find((m) => m.side === 'prefix')!;
     const item = createItemFromBase(base, 82, fixture.patch, { prefix: 3, suffix: 3 });
@@ -209,19 +209,6 @@ describe('Rise of the Abyssal (0.3.0) & Conquerors of Wraeclast (1.0)', () => {
     ];
 
     const check = canApplyBone(item, rib, { base, mods, phase2 });
-    expect(check.ok).toBe(true);
-    if (check.ok) {
-      expect(check.willOverwriteDesecrated?.uid).toBe('old-des');
-    }
-
-    const boneRes = applyBone(item, rib, { base, mods, phase2 }, 909);
-    // Existing desecrated mod remains visible until user confirms an option in Well of Souls
-    expect(boneRes.item.prefixes.some((r) => r.uid === 'old-des')).toBe(true);
-
-    const chosen = chooseDesecrationOption(boneRes.item, 0, { base, mods, phase2 });
-    expect(chosen.item.prefixes.some((r) => r.uid === 'old-des')).toBe(false);
-    expect(chosen.historyPayload?.removed.length).toBe(1);
-    expect(chosen.historyPayload?.removed[0].modId).toBe(pMod.id);
-    expect([...chosen.item.prefixes, ...chosen.item.suffixes].filter((r) => r.desecrated).length).toBe(1);
+    expect(check).toEqual({ ok: false, reason: 'reason.alreadyDesecrated' });
   });
 });

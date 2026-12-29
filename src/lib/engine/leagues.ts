@@ -10,7 +10,7 @@ import type {
   PendingDesecration,
   ReasonKey,
 } from '../data/types';
-import { cloneItem, getAllExplicitRolls, nextUid, type ApplyResult, type CraftContext } from './currency';
+import { cloneItem, getAllExplicitRolls, isModLocked, nextUid, type ApplyResult, type CraftContext } from './currency';
 import { computeEffectiveWeight } from './community-weights';
 import { getOmenLichTag, getRelevantOmensForBone, getRestrictedSideFromOmens } from './omens';
 import { computeModPool } from './pool';
@@ -346,15 +346,19 @@ export function canApplyBone(
   if (!matchesLeagueSlot(ctx.base, bone.targetSlot)) {
     return { ok: false, reason: 'reason.wrongItemClass' };
   }
+  const existingDes = findReplaceableDesecratedRoll(item);
+  const hasAnyDesecrated = [...item.prefixes, ...item.suffixes].some((r) => Boolean(r.desecrated));
+  if (hasAnyDesecrated || existingDes) {
+    return { ok: false, reason: 'reason.alreadyDesecrated' };
+  }
   const activeOmens = getRelevantOmensForBone(ctx.activeOmens ?? []);
   const restrictedSide = getRestrictedSideFromOmens(
     activeOmens,
     'sinistral_necromancy',
     'dextral_necromancy',
   );
-  const existingDes = findReplaceableDesecratedRoll(item);
-  const effP = item.prefixes.length - (existingDes?.side === 'prefix' ? 1 : 0);
-  const effS = item.suffixes.length - (existingDes?.side === 'suffix' ? 1 : 0);
+  const effP = item.prefixes.length;
+  const effS = item.suffixes.length;
   const fullP = effP >= item.affixLimits.prefix;
   const fullS = effS >= item.affixLimits.suffix;
   const mustRemoveFirst =
@@ -374,8 +378,7 @@ export function canApplyBone(
     const allowedRemoveSides = new Set(eligibleAny.map((e) => e.side));
     const removable = getAllExplicitRolls(item).filter(
       (e) =>
-        !e.roll.fractured &&
-        (!existingDes || e.roll.uid !== existingDes.roll.uid) &&
+        !isModLocked(e.roll) &&
         (!restrictedSide || e.side === restrictedSide) &&
         (mustRemoveFirst || allowedRemoveSides.has(e.side)),
     );
@@ -389,9 +392,6 @@ export function canApplyBone(
   return {
     ok: true,
     willRemoveFirst,
-    willOverwriteDesecrated: existingDes
-      ? { uid: existingDes.roll.uid, modId: existingDes.roll.modId, side: existingDes.side }
-      : undefined,
     activeOmens,
   };
 }
@@ -428,13 +428,13 @@ export function applyBone(
     );
     const remPool = getAllExplicitRolls(item).filter(
       (e) =>
-        !e.roll.fractured &&
+        !isModLocked(e.roll) &&
         (!existingDes || e.roll.uid !== existingDes.roll.uid) &&
         (!restrictedSide || e.side === restrictedSide) &&
         (needSide.size === 0 || needSide.has(e.side)),
     );
     const fallbackPool =
-      remPool.length > 0 ? remPool : getAllExplicitRolls(item).filter((e) => !e.roll.fractured);
+      remPool.length > 0 ? remPool : getAllExplicitRolls(item).filter((e) => !isModLocked(e.roll));
     const picked = pickUniform(cur, fallbackPool);
     cur = picked.state;
     const t = picked.item;
@@ -561,7 +561,7 @@ export function getEligibleConquerorTargets(
   if (!matchesLeagueSlot(ctx.base, leagueItem.targetSlot)) return [];
 
   const tierLookup = buildTierLookup(ctx.mods);
-  const explicits = getAllExplicitRolls(item).filter((e) => !e.roll.fractured);
+  const explicits = getAllExplicitRolls(item).filter((e) => !isModLocked(e.roll));
 
   if (leagueItem.action === 'forgemark') {
     return explicits.map((e) => ({
@@ -575,6 +575,7 @@ export function getEligibleConquerorTargets(
   if (leagueItem.action === 'upgrade_tier') {
     const out: ConquerorTargetInfo[] = [];
     for (const e of explicits) {
+      if (e.roll.desecrated || e.roll.conqueror) continue;
       const def = ctx.mods[e.roll.modId];
       const ti = tierLookup.get(e.roll.modId);
       if (!def || !ti || ti.tier <= 1) continue;
@@ -604,7 +605,7 @@ export function getEligibleConquerorTargets(
     );
     if (!hasEligible) return [];
     return explicits
-      .filter((e) => e.side === 'suffix')
+      .filter((e) => e.side === 'suffix' && !e.roll.conqueror)
       .map((e) => ({
         roll: e.roll,
         side: e.side,
@@ -625,6 +626,25 @@ export function canApplyConquerorItem(
   if (item.mirrored) return { ok: false, reason: 'reason.mirrored' };
   if (!matchesLeagueSlot(ctx.base, leagueItem.targetSlot)) {
     return { ok: false, reason: 'reason.wrongItemClass' };
+  }
+  const allRolls = [...item.prefixes, ...item.suffixes];
+  if (leagueItem.action === 'forgemark' || leagueItem.action === 'upgrade_tier') {
+    if (allRolls.some((r) => Boolean(r.forgemark || r.conqueror))) {
+      return { ok: false, reason: 'reason.alreadyForgemarked' };
+    }
+    if (allRolls.some((r) => Boolean(r.fractured))) {
+      return { ok: false, reason: 'reason.cannotForgemarkFractured' };
+    }
+  } else if (leagueItem.action === 'bloodvial') {
+    if (
+      item.suffixes.some((r) => Boolean(r.conqueror || r.forgemark)) ||
+      allRolls.some((r) => Boolean(r.forgemark))
+    ) {
+      return { ok: false, reason: 'reason.alreadyConquerorSuffix' };
+    }
+    if (allRolls.some((r) => Boolean(r.fractured))) {
+      return { ok: false, reason: 'reason.cannotForgemarkFractured' };
+    }
   }
   const targets = getEligibleConquerorTargets(item, leagueItem, ctx);
   if (targets.length === 0) {
@@ -709,7 +729,8 @@ export function applyConquerorItem(
     values,
     fractured: false,
     favorite: false,
-    conqueror: isConqueror,
+    conqueror: true,
+    forgemark: true,
   };
 
   if (side === 'prefix') item.prefixes.push(roll);

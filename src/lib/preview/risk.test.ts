@@ -26,8 +26,8 @@ function makeMods(side: 'prefix' | 'suffix', count: number): ModDef[] {
 
 describe('deterministic risk preview engine', () => {
   it('computes exact Annulment risk percentages and protects fractured mods', () => {
-    const [p1, p2] = makeMods('prefix', 2);
-    const [s1, s2] = makeMods('suffix', 2);
+    const [p1, p2, p3] = makeMods('prefix', 3);
+    const [s1, s2, s3] = makeMods('suffix', 3);
     const item = createItemFromBase(base, 82, fixture.patch, { prefix: 3, suffix: 3 });
     item.rarity = 'rare';
     item.prefixes = [
@@ -83,8 +83,8 @@ describe('deterministic risk preview engine', () => {
   });
 
   it('blocks Fracturing on items with < 4 mods and exposes exact 25% lock chance at 4 mods', () => {
-    const [p1, p2] = makeMods('prefix', 2);
-    const [s1, s2] = makeMods('suffix', 2);
+    const [p1, p2, p3] = makeMods('prefix', 3);
+    const [s1, s2, s3] = makeMods('suffix', 3);
     const item = createItemFromBase(base, 82, fixture.patch, { prefix: 3, suffix: 3 });
     item.rarity = 'rare';
     item.prefixes = [
@@ -120,8 +120,8 @@ describe('deterministic risk preview engine', () => {
   });
 
   it('getActionRiskSummary evaluates exact probabilities, Fractured protection, Omens, Essences, and Well of Souls replacement', () => {
-    const [p1, p2] = makeMods('prefix', 2);
-    const [s1, s2] = makeMods('suffix', 2);
+    const [p1, p2, p3] = makeMods('prefix', 3);
+    const [s1, s2, s3] = makeMods('suffix', 3);
     const item = createItemFromBase(base, 82, fixture.patch, { prefix: 3, suffix: 3 });
     item.rarity = 'rare';
     item.prefixes = [
@@ -158,14 +158,29 @@ describe('deterministic risk preview engine', () => {
     expect(annulRisk.atRiskMods).toHaveLength(3);
     expect(annulRisk.maxProbability).toBeCloseTo(1 / 3, 4);
 
-    // 4. Well of Souls Bone warns 100% replacement of existing desecrated mod s2
-    const ribRisk = getActionRiskSummary(item, { kind: 'league', key: 'preserved_rib' }, ctx);
+    // 4. Well of Souls Bone is blocked when item already has a Desecrated mod (s2),
+    // and warns replacement risk on a full 6/6 Rare item with NO Desecrated mod
+    const ribBlocked = getActionRiskSummary(item, { kind: 'league', key: 'preserved_rib' }, ctx);
+    expect(ribBlocked.hasRisk).toBe(false);
+
+    const cleanFullItem = {
+      ...item,
+      prefixes: [
+        ...item.prefixes,
+        { uid: 'p3', modId: p3.id, values: [10], fractured: false, favorite: false },
+      ],
+      suffixes: [
+        item.suffixes[0],
+        { ...item.suffixes[1], desecrated: false },
+        { uid: 's3', modId: s3.id, values: [10], fractured: false, favorite: false },
+      ],
+    };
+    const ribRisk = getActionRiskSummary(cleanFullItem, { kind: 'league', key: 'preserved_rib' }, ctx);
     expect(ribRisk.hasRisk).toBe(true);
     expect(ribRisk.severity).toBe('replace');
-    expect(ribRisk.isGuaranteedSingle).toBe(true);
-    expect(ribRisk.atRiskMods).toHaveLength(1);
-    expect(ribRisk.atRiskMods[0].uid).toBe('s2');
-    expect(ribRisk.atRiskMods[0].probability).toBe(1);
+    expect(ribRisk.protectedUids).toContain('p1');
+    expect(ribRisk.atRiskMods).toHaveLength(5);
+    expect(ribRisk.maxProbability).toBeCloseTo(1 / 5, 4);
 
     // 5. Perfect Essence on Rare warns replacement risk on non-fractured mods
     const perfEss = phase2.essences.find((e) => e.tier === 'perfect' && e.mode === 'reroll_rare')!;

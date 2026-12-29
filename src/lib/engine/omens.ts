@@ -85,7 +85,7 @@ export function resolveChaosRemovalTargets(
     appliedOmens.push('dextral_erasure');
   }
 
-  let pool = allExplicit.filter((t) => !t.roll.fractured);
+  let pool = allExplicit.filter((t) => !t.roll.fractured && !t.roll.forgemark);
   if (restrictedSide) {
     pool = pool.filter((t) => t.side === restrictedSide);
   }
@@ -132,7 +132,7 @@ export function resolveAnnulRemovalTargets(
     appliedOmens.push('dextral_annulment');
   }
 
-  let pool = allExplicit.filter((t) => !t.roll.fractured);
+  let pool = allExplicit.filter((t) => !t.roll.fractured && !t.roll.forgemark);
   if (restrictedSide) {
     pool = pool.filter((t) => t.side === restrictedSide);
   }
@@ -178,7 +178,7 @@ export function resolveEssenceRemovalTargets(
     appliedOmens.push('dextral_crystallisation');
   }
 
-  let pool = allExplicit.filter((t) => !t.roll.fractured);
+  let pool = allExplicit.filter((t) => !t.roll.fractured && !t.roll.forgemark);
   if (restrictedSide) {
     pool = pool.filter((t) => t.side === restrictedSide);
   }

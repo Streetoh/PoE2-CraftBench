@@ -144,13 +144,19 @@ export function getAllExplicitRolls(item: Item): Array<{ roll: ModRoll; side: Af
   return out;
 }
 
+export function isModLocked(roll: ModRoll): boolean {
+  return Boolean(roll.fractured || roll.forgemark);
+}
+
 export function hasMutableRange(mod: ModDef | undefined): boolean {
   if (!mod) return false;
   return mod.stats.some((s) => s.max > s.min);
 }
 
 export function getMutableExplicitRolls(item: Item, mods: Record<string, ModDef>): ModRoll[] {
-  return [...item.prefixes, ...item.suffixes].filter((r) => !r.fractured && hasMutableRange(mods[r.modId]));
+  return [...item.prefixes, ...item.suffixes].filter(
+    (r) => !isModLocked(r) && hasMutableRange(mods[r.modId]),
+  );
 }
 
 export function getMutableImplicitRolls(item: Item, implicitMods: Record<string, ModDef> = {}): ModRoll[] {
@@ -163,7 +169,7 @@ export function canApply(item: Item, currencyKey: CurrencyKey, ctx: CraftContext
 
   const activeOmens = ctx.activeOmens ?? [];
   const explicits = getAllExplicitRolls(item);
-  const nonFractured = explicits.filter((e) => !e.roll.fractured);
+  const nonFractured = explicits.filter((e) => !isModLocked(e.roll));
   const minModLevel = CURRENCY_MIN_MOD_LEVEL[currencyKey];
 
   const getModMap = () => ({ ...(ctx.allMods ?? ctx.mods), ...ctx.mods });
@@ -305,7 +311,9 @@ export function canApply(item: Item, currencyKey: CurrencyKey, ctx: CraftContext
 
     case 'fracturing': {
       if (item.rarity !== 'rare') return { ok: false, reason: 'reason.fractureMinMods' };
-      if (explicits.some((e) => e.roll.fractured)) return { ok: false, reason: 'reason.fractureAlreadyHas' };
+      if (explicits.some((e) => isModLocked(e.roll))) {
+        return { ok: false, reason: 'reason.fractureAlreadyHas' };
+      }
       if (explicits.length < 4) return { ok: false, reason: 'reason.fractureMinMods' };
       return { ok: true };
     }
@@ -690,9 +698,9 @@ export function applyCurrency(
         };
       }
 
-      // Standard Phase 1 rule: Explicit non-fractured mods ONLY.
+      // Standard Phase 1 rule: Explicit non-locked mods ONLY.
       for (const roll of [...item.prefixes, ...item.suffixes]) {
-        if (roll.fractured) continue;
+        if (isModLocked(roll)) continue;
         const def = fullMods[roll.modId];
         if (!hasMutableRange(def)) continue;
         const beforeValues = [...roll.values];
@@ -758,7 +766,7 @@ export function applyCurrency(
       const corruptedPool = computeCorruptedPool(item, ctx.base, ctx.corruptedMods, ctx.weightMode);
       const eligibleCorrupted = corruptedPool.candidates;
       if (eligibleCorrupted.length > 0) outcomes.push('implicit');
-      if (getAllExplicitRolls(item).some((e) => !e.roll.fractured)) outcomes.push('reroll');
+      if (getAllExplicitRolls(item).some((e) => !isModLocked(e.roll))) outcomes.push('reroll');
 
       const canExceedSocket = VAAL_EXCEED_SOCKET_CLASSES.has(ctx.base.classSlug);
       const canExceedQuality = VAAL_EXCEED_QUALITY_CLASSES.has(ctx.base.classSlug);
@@ -853,14 +861,14 @@ export function applyCurrency(
       }
 
       if (chosen.item === 'reroll') {
-        const removable = getAllExplicitRolls(item).filter((e) => !e.roll.fractured);
+        const removable = getAllExplicitRolls(item).filter((e) => !isModLocked(e.roll));
         const maxSwap = Math.min(3, removable.length);
         const countRoll = nextInt(cur, 1, maxSwap);
         cur = countRoll.state;
         const removedRecs: HistoryModRecord[] = [];
         const addedRecs: HistoryModRecord[] = [];
         for (let i = 0; i < countRoll.value; i++) {
-          const curRem = getAllExplicitRolls(item).filter((e) => !e.roll.fractured);
+          const curRem = getAllExplicitRolls(item).filter((e) => !isModLocked(e.roll));
           if (curRem.length === 0) break;
           const remPick = pickUniform(cur, curRem);
           cur = remPick.state;

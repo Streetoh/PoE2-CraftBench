@@ -15,7 +15,7 @@ import {
   VAAL_OUTCOMES,
   type VaalOutcomeSpec,
 } from '../engine/currency-rules';
-import { canApply, getAllExplicitRolls, hasMutableRange, type CraftContext } from '../engine/currency';
+import { canApply, getAllExplicitRolls, hasMutableRange, isModLocked, type CraftContext } from '../engine/currency';
 import {
   collectItemExplicitModTags,
   getRelevantOmensForBone,
@@ -257,7 +257,7 @@ export function previewCurrency(item: Item, currencyKey: CurrencyKey, ctx: Craft
       const pRemove = rem.targets.length > 0 ? 1 / rem.targets.length : 0;
 
       for (const e of explicits) {
-        if (e.roll.fractured) {
+        if (isModLocked(e.roll)) {
           lines[e.roll.uid] = { kind: 'protected' };
         } else if (targetUids.has(e.roll.uid)) {
           const line: LinePreview = { kind: 'remove', p: pRemove };
@@ -310,7 +310,7 @@ export function previewCurrency(item: Item, currencyKey: CurrencyKey, ctx: Craft
       const targetUids = new Set(rem.targets.map((t) => t.roll.uid));
       const pRemove = rem.targets.length > 0 ? Math.min(1, rem.removeCount / rem.targets.length) : 0;
       for (const e of explicits) {
-        if (e.roll.fractured) {
+        if (isModLocked(e.roll)) {
           lines[e.roll.uid] = { kind: 'protected' };
         } else if (targetUids.has(e.roll.uid)) {
           const line: LinePreview = { kind: 'remove', p: pRemove };
@@ -355,9 +355,9 @@ export function previewCurrency(item: Item, currencyKey: CurrencyKey, ctx: Craft
         };
       }
 
-      // Standard Phase 1 rule: explicit non-fractured mods only
+      // Standard Phase 1 rule: explicit non-locked mods only
       for (const e of explicits) {
-        if (e.roll.fractured) {
+        if (isModLocked(e.roll)) {
           lines[e.roll.uid] = { kind: 'protected' };
           continue;
         }
@@ -397,12 +397,12 @@ export function previewCurrency(item: Item, currencyKey: CurrencyKey, ctx: Craft
       });
 
       const removableSides = {
-        prefix: item.prefixes.some((r) => !r.fractured),
-        suffix: item.suffixes.some((r) => !r.fractured),
+        prefix: item.prefixes.some((r) => !isModLocked(r)),
+        suffix: item.suffixes.some((r) => !isModLocked(r)),
       };
 
       for (const e of explicits) {
-        if (e.roll.fractured) {
+        if (isModLocked(e.roll)) {
           lines[e.roll.uid] = { kind: 'protected' };
         } else {
           lines[e.roll.uid] = { kind: 'vaal-risk' };
@@ -482,7 +482,7 @@ export function previewTool(item: Item, tool: BenchTool, ctx: CraftContext): Pre
       const targetUids = new Set(rem.targets.map((t) => t.roll.uid));
       const pRemove = rem.targets.length > 0 ? 1 / rem.targets.length : 0;
       for (const e of getAllExplicitRolls(item)) {
-        if (e.roll.fractured) {
+        if (isModLocked(e.roll)) {
           lines[e.roll.uid] = { kind: 'protected' };
         } else if (targetUids.has(e.roll.uid)) {
           lines[e.roll.uid] = {
@@ -577,20 +577,20 @@ export function previewTool(item: Item, tool: BenchTool, ctx: CraftContext): Pre
       const pool = check.willRemoveFirst
         ? getAllExplicitRolls(item).filter(
             (e) =>
-              !e.roll.fractured &&
+              !isModLocked(e.roll) &&
               (!overwriteUid || e.roll.uid !== overwriteUid) &&
               (!restrictedSide || e.side === restrictedSide),
           )
         : [];
       const targetPool =
         check.willRemoveFirst && pool.length === 0
-          ? getAllExplicitRolls(item).filter((e) => !e.roll.fractured)
+          ? getAllExplicitRolls(item).filter((e) => !isModLocked(e.roll))
           : pool;
       const p = targetPool.length > 0 ? 1 / targetPool.length : 0;
       const targetUids = new Set(targetPool.map((t) => t.roll.uid));
 
       for (const e of getAllExplicitRolls(item)) {
-        if (e.roll.fractured) {
+        if (isModLocked(e.roll)) {
           lines[e.roll.uid] = { kind: 'protected' };
         } else if (overwriteUid && e.roll.uid === overwriteUid) {
           lines[e.roll.uid] = { kind: 'remove', p: 1, guaranteed: true };
@@ -644,7 +644,7 @@ export function previewTool(item: Item, tool: BenchTool, ctx: CraftContext): Pre
     lines[t.roll.uid] = { kind: 'forgemark-target', label: t.label };
   }
   for (const e of getAllExplicitRolls(item)) {
-    if (e.roll.fractured) lines[e.roll.uid] = { kind: 'protected' };
+    if (isModLocked(e.roll)) lines[e.roll.uid] = { kind: 'protected' };
   }
   return {
     legal: true,
@@ -751,7 +751,7 @@ export function getActionRiskSummary(
 
   if (preview.terminal) {
     for (const e of explicits) {
-      if (!e.roll.fractured) {
+      if (!isModLocked(e.roll)) {
         atRiskMods.push({
           uid: e.roll.uid,
           modId: e.roll.modId,

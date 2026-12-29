@@ -481,7 +481,7 @@ describe('PoE 2 Ctrl+C / Ctrl+Alt+C Item Parser & Exporter (EN/ES)', () => {
     const cowDex = res.item?.suffixes.find((r) => r.values[0] === 14 && r.conqueror);
     expect(cowDex).toBeDefined();
     expect(cowDex?.conqueror).toBe(true);
-    expect(cowDex?.fractured).toBe(true);
+    expect(cowDex?.fractured).toBe(false);
     expect(cowDex?.forgemark).toBe(true);
 
     const augMap = new Map(phase2.augments.map((a) => [a.id, a]));

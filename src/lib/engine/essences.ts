@@ -230,6 +230,13 @@ export function canApplyEssence(
 
   // reroll_rare (Perfect / Corrupted / Conquerors Essences)
   if (item.rarity !== 'rare') return { ok: false, reason: 'reason.requiresRare' };
+  const existingGroupsRare = new Set<string>();
+  for (const r of [...item.prefixes, ...item.suffixes]) {
+    for (const g of allMods[r.modId]?.groups ?? []) existingGroupsRare.add(g);
+  }
+  if (resolved.mod.groups.some((g) => existingGroupsRare.has(g))) {
+    return { ok: false, reason: 'reason.essenceGroupConflict' };
+  }
   const rem = resolveEssenceRemovalTargets(item, activeOmens);
   if (rem.targets.length === 0) {
     return { ok: false, reason: rem.restrictedSide ? 'reason.noOmenTarget' : 'reason.noRemovableMod' };

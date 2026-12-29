@@ -178,7 +178,7 @@ describe('resolveEssencePreviewForItem (dynamic per-base RePoE resolution)', () 
     );
     expect(rarePrev.applicable).toBe(true);
     expect(rarePrev.hasGroupConflict).toBe(true);
-    expect(rarePrev.conflictBehavior).toBe('reroll_allows_replace');
+    expect(rarePrev.conflictBehavior).toBe('blocked_duplicate');
     expect(rarePrev.conflictingModText?.en).toContain('151');
 
     // Case 2: Magic Warmonger Greathelm with maximum Life + Greater Essence of the Body
