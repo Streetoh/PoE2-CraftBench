@@ -16,6 +16,7 @@ import type {
 } from '../lib/data/types';
 import type { CraftContext } from '../lib/engine/currency';
 import { renderModLinesWithRanges, renderModRangeText } from '../lib/i18n-data/render';
+import { resolveEssencePreviewForItem } from '../lib/preview/essence-preview';
 import { getActionRiskSummary, type Preview } from '../lib/preview/risk';
 import { useBench } from '../store/useBench';
 import { useUI } from '../store/useUI';
@@ -294,6 +295,18 @@ export function AltarWorkbench({
     return summary.hasRisk ? summary : null;
   }, [item, ctx, preview]);
 
+  const activeEssencePreview = useMemo(() => {
+    const activeTool = draggingTool ?? heldTool;
+    if (!activeTool || activeTool.kind !== 'essence' || !phase2 || !base || !classData) return null;
+    const ess = phase2.essences.find((e) => e.key === activeTool.key);
+    if (!ess) return null;
+    return resolveEssencePreviewForItem(ess, item, base, classData.mods, phase2, {
+      allMods,
+      statsEn: classData.statsEn,
+      statsEs: classData.statsEs,
+    });
+  }, [draggingTool, heldTool, phase2, base, classData, item, allMods]);
+
   const hasBanners = Boolean(
     item &&
       (activeOmens.length > 0 ||
@@ -301,6 +314,7 @@ export function AltarWorkbench({
         (preview && !preview.legal && preview.reason) ||
         favBanner ||
         (actionRisk && !preview?.terminal && !preview?.alchemyFromMagic) ||
+        (activeEssencePreview && activeEssencePreview.applicable) ||
         (preview?.legal && preview.alchemyFromMagic) ||
         (preview?.legal && preview.terminal)),
   );
@@ -388,6 +402,44 @@ export function AltarWorkbench({
                         : undefined
                     }
                   />
+                </div>
+              )}
+
+              {activeEssencePreview && activeEssencePreview.applicable && (
+                <div
+                  className={styles.essenceOutcomeBanner}
+                  role="status"
+                  data-essence-outcome-banner="true"
+                >
+                  <div className={styles.essenceOutcomeMain}>
+                    <span className={styles.essenceOutcomeArrow}>→</span>
+                    <span className={styles.essenceOutcomeVerb}>
+                      {t('tray.essences.bannerAdds', {
+                        side:
+                          activeEssencePreview.side === 'prefix'
+                            ? t('tray.essences.sidePrefix')
+                            : t('tray.essences.sideSuffix'),
+                      })}
+                    </span>
+                    <strong className={styles.essenceOutcomeMod}>
+                      {activeEssencePreview.compactModText[dataLang]}
+                    </strong>
+                  </div>
+                  {activeEssencePreview.hasGroupConflict && (
+                    <div
+                      className={styles.essenceOutcomeConflict}
+                      data-essence-conflict-banner="true"
+                    >
+                      ⚠{' '}
+                      {activeEssencePreview.conflictBehavior === 'blocked_duplicate'
+                        ? t('tray.essences.conflictBlocked', {
+                            mod: activeEssencePreview.conflictingModText?.[dataLang] ?? '',
+                          })
+                        : t('tray.essences.conflictReroll', {
+                            mod: activeEssencePreview.conflictingModText?.[dataLang] ?? '',
+                          })}
+                    </div>
+                  )}
                 </div>
               )}
 

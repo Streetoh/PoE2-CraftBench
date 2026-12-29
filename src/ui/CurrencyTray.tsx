@@ -8,6 +8,7 @@ import {
 import type {
   BaseItem,
   BenchTool,
+  ClassData,
   CurrencyGroup,
   CurrencyMeta,
   EssenceTier,
@@ -21,6 +22,12 @@ import { CURRENCY_MIN_MOD_LEVEL } from '../lib/engine/currency-rules';
 import { canApplyEssence } from '../lib/engine/essences';
 import { canApplyQualityCurrency, canSocketAugment, matchAugmentEffectForBase } from '../lib/engine/augments-quality';
 import { canApplyBone, canApplyConquerorItem } from '../lib/engine/leagues';
+import {
+  matchesEssenceSearch,
+  resolveEssencePreviewForItem,
+  type EssencePreviewForItem,
+} from '../lib/preview/essence-preview';
+import { resolveLeagueItemInfo, resolveOmenLiveNote } from '../lib/preview/tray-tooltips';
 import { isOmenUsableOnItem } from '../lib/preview/usable-filter';
 import { useBench } from '../store/useBench';
 import { useUI } from '../store/useUI';
@@ -33,10 +40,18 @@ interface CurrencyTrayProps {
   phase2: Phase2Data | null;
   item: Item | null;
   base: BaseItem | null;
+  classData?: ClassData | null;
   ctx: CraftContext | null;
   PanelFrame: ComponentType<PanelFrameProps>;
   Heading: ComponentType<HeadingProps>;
   onStartDrag: (tool: BenchTool, e: ReactPointerEvent<HTMLButtonElement>) => void;
+}
+
+interface TrayHoverTip {
+  kind: 'essence' | 'omen' | 'league';
+  key: string;
+  top: number;
+  left: number;
 }
 
 const GROUP_ORDER: Array<{ id: CurrencyGroup; labelKey: `tray.group.${CurrencyGroup}` }> = [
@@ -78,6 +93,7 @@ export function CurrencyTray({
   phase2,
   item,
   base,
+  classData,
   ctx,
   PanelFrame,
   Heading,
@@ -96,6 +112,24 @@ export function CurrencyTray({
   const [augQuery, setAugQuery] = useState('');
   const [augCompatibleOnly, setAugCompatibleOnly] = useState(true);
   const [showCatalysts, setShowCatalysts] = useState(false);
+  const [hoverTip, setHoverTip] = useState<TrayHoverTip | null>(null);
+
+  const showHoverTip = (
+    kind: TrayHoverTip['kind'],
+    key: string,
+    targetEl: HTMLElement,
+  ) => {
+    const r = targetEl.getBoundingClientRect();
+    const trayRect = trayRootRef.current?.getBoundingClientRect();
+    const left = Math.round((trayRect ? trayRect.right : r.right) + 8);
+    const maxTop = typeof window !== 'undefined' ? window.innerHeight - 230 : 760;
+    const top = Math.max(76, Math.min(maxTop, Math.round(r.top)));
+    setHoverTip({ kind, key, top, left });
+  };
+
+  useEffect(() => {
+    setHoverTip(null);
+  }, [tab]);
 
   const heldTool = useUI((s) => s.heldTool);
   const draggingTool = useUI((s) => s.draggingTool);
@@ -249,18 +283,35 @@ export function CurrencyTray({
     return phase2?.leagueItems.find((l) => l.key === heldTool.key)?.name[dataLang] ?? heldTool.key;
   }, [heldTool, currencies, phase2, dataLang]);
 
+  const classLabel = classData?.classMeta.label[dataLang] ?? base?.itemClass ?? '';
+
+  const essencePreviewMap = useMemo(() => {
+    const map = new Map<string, EssencePreviewForItem>();
+    for (const ess of phase2?.essences ?? []) {
+      map.set(
+        ess.key,
+        resolveEssencePreviewForItem(ess, item, base, ctx?.mods ?? null, phase2, {
+          allMods: ctx?.allMods,
+          statsEn: classData?.statsEn,
+          statsEs: classData?.statsEs,
+        }),
+      );
+    }
+    return map;
+  }, [phase2, item, base, ctx?.mods, ctx?.allMods, classData?.statsEn, classData?.statsEs]);
+
   const filteredEssences = useMemo(() => {
     const list = phase2?.essences ?? [];
-    const q = essQuery.trim().toLowerCase();
     return list.filter((e) => {
       if (essTier !== 'all' && e.tier !== essTier) return false;
       if (usableOnly && (!item || !ctxWithOmens || !canApplyEssence(item, e, ctxWithOmens).ok)) {
         return false;
       }
-      if (!q) return true;
-      return e.name.en.toLowerCase().includes(q) || e.name.es.toLowerCase().includes(q) || e.familyKey.includes(q);
+      const prev = essencePreviewMap.get(e.key);
+      if (!prev) return true;
+      return matchesEssenceSearch(prev, essQuery);
     });
-  }, [phase2, essTier, essQuery, usableOnly, item, ctxWithOmens]);
+  }, [phase2, essTier, essQuery, usableOnly, item, ctxWithOmens, essencePreviewMap]);
 
   const filteredAugments = useMemo(() => {
     const list = phase2?.augments ?? [];
@@ -564,6 +615,14 @@ export function CurrencyTray({
                           const isUnusable = !isOmenUsableOnItem(item, om, ctxWithOmens);
                           const targetId = `omen:${om.key}`;
                           const isAdvisorHL = highlightedTargetIds.has(targetId);
+                          const liveNote = resolveOmenLiveNote(
+                            om,
+                            item,
+                            ctx?.allMods ?? ctx?.mods ?? null,
+                            ctx?.implicitMods ?? null,
+                            classData?.statsEn,
+                            classData?.statsEs,
+                          );
                           return (
                             <div
                               key={om.key}
@@ -573,7 +632,8 @@ export function CurrencyTray({
                               className={`${styles.omenRow} ${isOn ? styles.omenRowActive : ''} ${
                                 isUnusable ? styles.orbTileIllegal : ''
                               } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
-                              title={om.description[dataLang]}
+                              onMouseEnter={(e) => showHoverTip('omen', om.key, e.currentTarget)}
+                              onMouseLeave={() => setHoverTip((cur) => (cur?.key === om.key ? null : cur))}
                             >
                               {isAdvisorHL && activeStepBadgeText && (
                                 <span className={styles.advisorStepMicroTag} aria-hidden="true">
@@ -597,6 +657,12 @@ export function CurrencyTray({
                                 <span className={styles.omenTextCol}>
                                   <span className={styles.omenName}>{om.name[dataLang]}</span>
                                   <span className={styles.omenDesc}>{om.description[dataLang]}</span>
+                                  {liveNote && (
+                                    <span className={styles.trayLiveTargetNote} data-omen-live-note={om.key}>
+                                      {t(liveNote.summaryKey, liveNote.summaryParams)}
+                                      {liveNote.targetModText ? `: ${liveNote.targetModText[dataLang]}` : ''}
+                                    </span>
+                                  )}
                                 </span>
                               </button>
                               <button
@@ -661,22 +727,29 @@ export function CurrencyTray({
                       const isActive = toolEquals(heldTool, tool) || toolEquals(draggingTool, tool);
                       const targetId = `essence:${ess.key}`;
                       const isAdvisorHL = highlightedTargetIds.has(targetId);
+                      const essPrev = essencePreviewMap.get(ess.key);
+                      const sideTag = essPrev?.side === 'prefix' ? 'P' : essPrev?.side === 'suffix' ? 'S' : null;
                       return (
                         <button
                           key={ess.key}
                           type="button"
                           data-essence-key={ess.key}
                           data-essence-tier={ess.tier}
+                          data-essence-applicable={essPrev?.applicable ? 'true' : 'false'}
+                          data-essence-conflict={essPrev?.hasGroupConflict ? 'true' : 'false'}
                           data-advisor-target-id={targetId}
                           data-advisor-highlight={isAdvisorHL ? 'true' : undefined}
                           className={`${styles.essenceRow} ${isActive ? styles.orbTileActive : ''} ${
                             isIllegal ? styles.orbTileIllegal : ''
                           } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
-                          title={`${ess.name[dataLang]}\n${ess.description[dataLang]}${
-                            isIllegal && legalRes && !legalRes.ok ? `\n⚠ ${t(legalRes.reason)}` : ''
-                          }`}
-                          onMouseEnter={() => setHoveredTool(tool)}
-                          onMouseLeave={() => setHoveredTool(null)}
+                          onMouseEnter={(e) => {
+                            setHoveredTool(tool);
+                            showHoverTip('essence', ess.key, e.currentTarget);
+                          }}
+                          onMouseLeave={() => {
+                            setHoveredTool(null);
+                            setHoverTip((cur) => (cur?.key === ess.key ? null : cur));
+                          }}
                           onMouseDown={preventShiftSelection}
                           onPointerDown={(e) => {
                             if (e.button !== 0) return;
@@ -699,8 +772,42 @@ export function CurrencyTray({
                           <span className={styles.omenTextCol}>
                             <span className={styles.omenName}>{ess.name[dataLang]}</span>
                             <span className={styles.omenDesc}>
-                              {ess.mode === 'reroll_rare' ? 'Rare −1/+1' : 'Magic → Rare'} · {ess.tier}
+                              {ess.mode === 'reroll_rare' ? 'Rare −1/+1' : 'Magic → Rare'} · {t(`tray.essences.tier.${ess.tier}`)}
                             </span>
+                            {essPrev?.applicable ? (
+                              <span
+                                className={styles.essenceModLine}
+                                data-essence-mod-line="true"
+                              >
+                                {sideTag && (
+                                  <span
+                                    className={`${styles.essenceSidePill} ${
+                                      sideTag === 'P' ? styles.essenceSidePrefix : styles.essenceSideSuffix
+                                    }`}
+                                  >
+                                    {sideTag}
+                                  </span>
+                                )}
+                                <span className={styles.essenceModText}>
+                                  {essPrev.compactModText[dataLang]}
+                                </span>
+                              </span>
+                            ) : (
+                              <span
+                                className={styles.essenceNotApplicable}
+                                data-essence-mod-line="true"
+                              >
+                                {t('tray.essences.notApplicable', { cls: classLabel })}
+                              </span>
+                            )}
+                            {essPrev?.hasGroupConflict && (
+                              <span
+                                className={styles.essenceConflictTag}
+                                data-essence-conflict-badge="true"
+                              >
+                                ⚠ {t('tray.essences.conflictBadge')}
+                              </span>
+                            )}
                           </span>
                         </button>
                       );
@@ -900,6 +1007,7 @@ export function CurrencyTray({
                           const isActive = toolEquals(heldTool, tool) || toolEquals(draggingTool, tool);
                           const targetId = `league:${li.key}`;
                           const isAdvisorHL = highlightedTargetIds.has(targetId);
+                          const leagueInfo = resolveLeagueItemInfo(li, base);
                           return (
                             <button
                               key={li.key}
@@ -911,11 +1019,14 @@ export function CurrencyTray({
                               className={`${styles.essenceRow} ${isActive ? styles.orbTileActive : ''} ${
                                 isIllegal ? styles.orbTileIllegal : ''
                               } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
-                              title={`${li.name[dataLang]}\n${li.description[dataLang]}${
-                                isIllegal && legalRes && !legalRes.ok ? `\n⚠ ${t(legalRes.reason)}` : ''
-                              }`}
-                              onMouseEnter={() => setHoveredTool(tool)}
-                              onMouseLeave={() => setHoveredTool(null)}
+                              onMouseEnter={(e) => {
+                                setHoveredTool(tool);
+                                showHoverTip('league', li.key, e.currentTarget);
+                              }}
+                              onMouseLeave={() => {
+                                setHoveredTool(null);
+                                setHoverTip((cur) => (cur?.key === li.key ? null : cur));
+                              }}
                               onMouseDown={preventShiftSelection}
                               onPointerDown={(e) => {
                                 if (e.button !== 0) return;
@@ -931,7 +1042,19 @@ export function CurrencyTray({
                               <ItemSprite icon={li.icon} remoteIcon={li.remoteIcon} alt="" className={styles.omenSprite} draggable={false} />
                               <span className={styles.omenTextCol}>
                                 <span className={styles.omenName}>{li.name[dataLang]}</span>
-                                <span className={styles.omenDesc}>{li.description[dataLang]}</span>
+                                <span className={styles.leagueMetaRow}>
+                                  <span
+                                    className={`${styles.leagueSlotPill} ${
+                                      leagueInfo.matchesCurrentBase ? styles.leagueSlotMatch : styles.leagueSlotMismatch
+                                    }`}
+                                  >
+                                    {t(leagueInfo.slotLabelKey)}
+                                  </span>
+                                  {leagueInfo.minModLevel > 0 && (
+                                    <span className={styles.leagueMinLvlTag}>iLvl {leagueInfo.minModLevel}+</span>
+                                  )}
+                                </span>
+                                <span className={styles.omenDesc}>{t(leagueInfo.actionSummaryKey)}</span>
                               </span>
                             </button>
                           );
@@ -951,6 +1074,7 @@ export function CurrencyTray({
                           const isActive = toolEquals(heldTool, tool) || toolEquals(draggingTool, tool);
                           const targetId = `league:${li.key}`;
                           const isAdvisorHL = highlightedTargetIds.has(targetId);
+                          const leagueInfo = resolveLeagueItemInfo(li, base);
                           return (
                             <button
                               key={li.key}
@@ -962,11 +1086,14 @@ export function CurrencyTray({
                               className={`${styles.essenceRow} ${isActive ? styles.orbTileActive : ''} ${
                                 isIllegal ? styles.orbTileIllegal : ''
                               } ${isAdvisorHL ? `${styles.advisorHighlight} is-advisor-highlight` : ''}`}
-                              title={`${li.name[dataLang]}\n${li.description[dataLang]}${
-                                isIllegal && legalRes && !legalRes.ok ? `\n⚠ ${t(legalRes.reason)}` : ''
-                              }`}
-                              onMouseEnter={() => setHoveredTool(tool)}
-                              onMouseLeave={() => setHoveredTool(null)}
+                              onMouseEnter={(e) => {
+                                setHoveredTool(tool);
+                                showHoverTip('league', li.key, e.currentTarget);
+                              }}
+                              onMouseLeave={() => {
+                                setHoveredTool(null);
+                                setHoverTip((cur) => (cur?.key === li.key ? null : cur));
+                              }}
                               onMouseDown={preventShiftSelection}
                               onPointerDown={(e) => {
                                 if (e.button !== 0) return;
@@ -982,7 +1109,19 @@ export function CurrencyTray({
                               <ItemSprite icon={li.icon} remoteIcon={li.remoteIcon} alt="" className={styles.omenSprite} draggable={false} />
                               <span className={styles.omenTextCol}>
                                 <span className={styles.omenName}>{li.name[dataLang]}</span>
-                                <span className={styles.omenDesc}>{li.description[dataLang]}</span>
+                                <span className={styles.leagueMetaRow}>
+                                  <span
+                                    className={`${styles.leagueSlotPill} ${
+                                      leagueInfo.matchesCurrentBase ? styles.leagueSlotMatch : styles.leagueSlotMismatch
+                                    }`}
+                                  >
+                                    {t(leagueInfo.slotLabelKey)}
+                                  </span>
+                                  {leagueInfo.minModLevel > 0 && (
+                                    <span className={styles.leagueMinLvlTag}>iLvl {leagueInfo.minModLevel}+</span>
+                                  )}
+                                </span>
+                                <span className={styles.omenDesc}>{t(leagueInfo.actionSummaryKey)}</span>
                               </span>
                             </button>
                           );
@@ -997,6 +1136,158 @@ export function CurrencyTray({
           )}
         </div>
       </PanelFrame>
+
+      {/* Rich Theme-Adaptive Floating Hover Tooltip for Essences, Omens & Leagues */}
+      {hoverTip && (() => {
+        if (hoverTip.kind === 'essence') {
+          const essPrev = essencePreviewMap.get(hoverTip.key);
+          if (!essPrev) return null;
+          const ess = essPrev.essence;
+          const legalRes = item && ctxWithOmens ? canApplyEssence(item, ess, ctxWithOmens) : null;
+          return (
+            <div
+              className={styles.trayRichTooltip}
+              style={{ top: hoverTip.top, left: hoverTip.left }}
+              role="tooltip"
+              data-tray-rich-tooltip="essence"
+            >
+              <div className={styles.trayTipHeader}>
+                <strong className={styles.trayTipTitle}>{ess.name[dataLang]}</strong>
+                <span className={styles.trayTipBadge}>
+                  {ess.mode === 'reroll_rare' ? 'Rare −1/+1' : 'Magic → Rare'} · {t(`tray.essences.tier.${ess.tier}`)}
+                </span>
+              </div>
+              {essPrev.applicable ? (
+                <>
+                  <div className={styles.trayTipModBox}>
+                    <div className={styles.trayTipSideRow}>
+                      <span
+                        className={`${styles.essenceSidePill} ${
+                          essPrev.side === 'prefix' ? styles.essenceSidePrefix : styles.essenceSideSuffix
+                        }`}
+                      >
+                        {essPrev.side === 'prefix' ? t('tray.essences.sidePrefix') : t('tray.essences.sideSuffix')}
+                      </span>
+                      {essPrev.tier && (
+                        <span className={styles.trayTipMeta}>
+                          {t('card.mod.tier', { tier: essPrev.tier })}
+                        </span>
+                      )}
+                      {classLabel && (
+                        <span className={styles.trayTipMeta}>{classLabel}</span>
+                      )}
+                    </div>
+                    <div className={styles.trayTipModText}>{essPrev.modText[dataLang]}</div>
+                    {essPrev.tags.length > 0 && (
+                      <div className={styles.trayTipTagRow}>
+                        {essPrev.tags.map((tg) => (
+                          <span key={tg} className={styles.trayTipTagChip}>
+                            {tg}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {essPrev.hasGroupConflict && (
+                    <div className={styles.trayTipConflict}>
+                      ⚠{' '}
+                      {essPrev.conflictBehavior === 'blocked_duplicate'
+                        ? t('tray.essences.conflictBlocked', {
+                            mod: essPrev.conflictingModText?.[dataLang] ?? '',
+                          })
+                        : t('tray.essences.conflictReroll', {
+                            mod: essPrev.conflictingModText?.[dataLang] ?? '',
+                          })}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className={styles.trayTipWarn}>
+                  ⚠ {t('tray.essences.notApplicable', { cls: classLabel })}
+                </div>
+              )}
+              {legalRes && !legalRes.ok && (
+                <div className={styles.trayTipWarn}>⚠ {t(legalRes.reason)}</div>
+              )}
+            </div>
+          );
+        }
+
+        if (hoverTip.kind === 'omen') {
+          const om = phase2?.omens.find((x) => x.key === hoverTip.key);
+          if (!om) return null;
+          const liveNote = resolveOmenLiveNote(
+            om,
+            item,
+            ctx?.allMods ?? ctx?.mods ?? null,
+            ctx?.implicitMods ?? null,
+            classData?.statsEn,
+            classData?.statsEs,
+          );
+          return (
+            <div
+              className={styles.trayRichTooltip}
+              style={{ top: hoverTip.top, left: hoverTip.left }}
+              role="tooltip"
+              data-tray-rich-tooltip="omen"
+            >
+              <div className={styles.trayTipHeader}>
+                <strong className={styles.trayTipTitle}>{om.name[dataLang]}</strong>
+                <span className={styles.trayTipBadge}>{t(`tray.omens.group.${om.group}`)}</span>
+              </div>
+              <p className={styles.trayTipBody}>{om.description[dataLang]}</p>
+              {liveNote && (
+                <div className={styles.trayTipLiveBox}>
+                  <strong>{t('tray.omens.live.label')}:</strong>{' '}
+                  {t(liveNote.summaryKey, liveNote.summaryParams)}
+                  {liveNote.targetModText ? ` — ${liveNote.targetModText[dataLang]}` : ''}
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        const li = phase2?.leagueItems.find((x) => x.key === hoverTip.key);
+        if (!li) return null;
+        const leagueInfo = resolveLeagueItemInfo(li, base);
+        const legalRes =
+          item && ctxWithOmens
+            ? li.action === 'desecrate'
+              ? canApplyBone(item, li, ctxWithOmens)
+              : canApplyConquerorItem(item, li, ctxWithOmens)
+            : null;
+        return (
+          <div
+            className={styles.trayRichTooltip}
+            style={{ top: hoverTip.top, left: hoverTip.left }}
+            role="tooltip"
+            data-tray-rich-tooltip="league"
+          >
+            <div className={styles.trayTipHeader}>
+              <strong className={styles.trayTipTitle}>{li.name[dataLang]}</strong>
+              <span
+                className={`${styles.leagueSlotPill} ${
+                  leagueInfo.matchesCurrentBase ? styles.leagueSlotMatch : styles.leagueSlotMismatch
+                }`}
+              >
+                {leagueInfo.matchesCurrentBase
+                  ? `✓ ${t(leagueInfo.slotLabelKey)}`
+                  : t(leagueInfo.slotLabelKey)}
+              </span>
+            </div>
+            <p className={styles.trayTipBody}>{t(leagueInfo.actionSummaryKey)}</p>
+            <p className={styles.trayTipSubBody}>{li.description[dataLang]}</p>
+            {leagueInfo.minModLevel > 0 && (
+              <div className={styles.trayTipMeta}>
+                {t('tray.minModLvl')}: {leagueInfo.minModLevel}+
+              </div>
+            )}
+            {legalRes && !legalRes.ok && (
+              <div className={styles.trayTipWarn}>⚠ {t(legalRes.reason)}</div>
+            )}
+          </div>
+        );
+      })()}
     </aside>
   );
 }

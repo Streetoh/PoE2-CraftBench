@@ -872,6 +872,7 @@ export function App() {
               phase2={phase2}
               item={item}
               base={activeBase}
+              classData={classData}
               ctx={craftCtx}
               PanelFrame={PanelFrame}
               Heading={Heading}
