@@ -188,6 +188,8 @@ function ModLineRow({
   onToggleFracture,
   onRemove,
   onRowClick,
+  onHoverEnter,
+  onHoverLeave,
   onDismissHighlight,
   tutorialCowHighlight,
 }: {
@@ -206,6 +208,8 @@ function ModLineRow({
   onToggleFracture: () => void;
   onRemove: () => void;
   onRowClick?: () => void;
+  onHoverEnter?: () => void;
+  onHoverLeave?: () => void;
   onDismissHighlight: () => void;
   tutorialCowHighlight?: boolean;
 }) {
@@ -275,6 +279,10 @@ function ModLineRow({
       }}
       onMouseEnter={() => {
         if (highlightKind) onDismissHighlight();
+        onHoverEnter?.();
+      }}
+      onMouseLeave={() => {
+        onHoverLeave?.();
       }}
     >
       {/* Left column: discreet section label on row 0 only */}
@@ -457,6 +465,7 @@ export function ItemCard({
   const storeViewMode = useBench((s) => s.settings.itemCardViewMode);
   const savedViewMode = viewModeOverride ?? storeViewMode;
   const setArchitectSlot = useUI((s) => s.setArchitectSlot);
+  const setHoveredModUid = useUI((s) => s.setHoveredModUid);
   const modHighlights = useUI((s) => s.modHighlights);
   const dismissModHighlight = useUI((s) => s.dismissModHighlight);
   const tutorialCowUid = useUI((s) => s.tutorial?.cowChange?.newModUid ?? null);
@@ -1165,6 +1174,12 @@ export function ItemCard({
                           onModRowClick(line.sourceUids[0]);
                         }
                       }}
+                      onMouseEnter={() => {
+                        if (line.sourceUids.length === 1) setHoveredModUid(line.sourceUids[0]);
+                      }}
+                      onMouseLeave={() => {
+                        if (line.sourceUids.length === 1) setHoveredModUid(null);
+                      }}
                     >
                       <div>{line.text}</div>
                       {linePreview && (
@@ -1265,6 +1280,8 @@ export function ItemCard({
                   onToggleFracture={() => toggleFracture(roll.uid)}
                   onRemove={() => architectRemoveMod(roll.uid)}
                   onRowClick={onModRowClick ? () => onModRowClick(roll.uid) : undefined}
+                  onHoverEnter={() => setHoveredModUid(roll.uid)}
+                  onHoverLeave={() => setHoveredModUid(null)}
                   onDismissHighlight={() => dismissModHighlight(roll.uid)}
                   tutorialCowHighlight={roll.uid === tutorialCowUid}
                 />
@@ -1370,6 +1387,8 @@ export function ItemCard({
                   onToggleFracture={() => toggleFracture(roll.uid)}
                   onRemove={() => architectRemoveMod(roll.uid)}
                   onRowClick={onModRowClick ? () => onModRowClick(roll.uid) : undefined}
+                  onHoverEnter={() => setHoveredModUid(roll.uid)}
+                  onHoverLeave={() => setHoveredModUid(null)}
                   onDismissHighlight={() => dismissModHighlight(roll.uid)}
                   tutorialCowHighlight={roll.uid === tutorialCowUid}
                 />

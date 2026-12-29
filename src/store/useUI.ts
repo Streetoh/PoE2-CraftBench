@@ -69,6 +69,7 @@ export interface UIState {
   heldTool: BenchTool | null;
   draggingTool: BenchTool | null;
   hoveredTool: BenchTool | null;
+  hoveredModUid: string | null;
   isOverAltar: boolean;
   appearanceOpen: boolean;
   basePickerOpen: boolean;
@@ -101,6 +102,7 @@ export interface UIState {
   setHeldTool: (tool: BenchTool | null) => void;
   setDraggingTool: (tool: BenchTool | null) => void;
   setHoveredTool: (tool: BenchTool | null) => void;
+  setHoveredModUid: (uid: string | null) => void;
   // Convenience orb setters (keep Phase 1 API intact)
   setHeldCurrency: (key: CurrencyKey | null) => void;
   setDraggingCurrency: (key: CurrencyKey | null) => void;
@@ -155,6 +157,7 @@ export const useUI = create<UIState>((set, get) => ({
   heldTool: null,
   draggingTool: null,
   hoveredTool: null,
+  hoveredModUid: null,
   isOverAltar: false,
   appearanceOpen: false,
   basePickerOpen: false,
@@ -184,9 +187,11 @@ export const useUI = create<UIState>((set, get) => ({
   pendingRestoreSnapshot: null,
 
   setTrayTab: (trayTab) => set({ trayTab }),
-  setHeldTool: (heldTool) => set({ heldTool }),
-  setDraggingTool: (draggingTool) => set({ draggingTool }),
+  setHeldTool: (heldTool) => set({ heldTool, ...(heldTool ? {} : { hoveredModUid: null }) }),
+  setDraggingTool: (draggingTool) =>
+    set({ draggingTool, ...(draggingTool ? {} : { hoveredModUid: null }) }),
   setHoveredTool: (hoveredTool) => set({ hoveredTool }),
+  setHoveredModUid: (hoveredModUid) => set({ hoveredModUid }),
   setHeldCurrency: (key) => set({ heldTool: key ? { kind: 'orb', key } : null }),
   setDraggingCurrency: (key) => set({ draggingTool: key ? { kind: 'orb', key } : null }),
   setHoveredCurrency: (key) => set({ hoveredTool: key ? { kind: 'orb', key } : null }),

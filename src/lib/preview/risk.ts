@@ -276,11 +276,14 @@ export function previewCurrency(item: Item, currencyKey: CurrencyKey, ctx: Craft
         prefix: rem.targets.some((t) => t.side === 'prefix'),
         suffix: rem.targets.some((t) => t.side === 'suffix'),
       };
+      const guaranteedUid =
+        rem.isUniqueGuaranteed && rem.targets.length === 1 ? rem.targets[0].roll.uid : undefined;
       pool = computeModPool(item, ctx.base, ctx.mods, {
         minModLevel,
         weightMode: ctx.weightMode,
         allowFullSideIfRemovable: true,
         removableSides,
+        ignoreRollUid: guaranteedUid,
         capMode: 'rare',
       });
       const isFull =

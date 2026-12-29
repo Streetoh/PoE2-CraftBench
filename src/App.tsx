@@ -899,10 +899,13 @@ export function App() {
 
             <ModPoolInspector
               manifest={manifest}
+              phase2={phase2}
               item={item}
               base={activeBase}
               classData={classData}
               corruptedData={corruptedData}
+              ctx={craftCtx}
+              activeTool={activePreviewTool}
               preview={preview}
               PanelFrame={PanelFrame}
               Heading={Heading}
